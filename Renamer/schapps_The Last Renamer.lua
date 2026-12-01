@@ -1,6 +1,6 @@
 -- @description Schapps Renamer - a fork of The Last Renamer
 -- @author Aaron Cendan, modified by Stephen Schappler
--- @version 1.29
+-- @version 1.30
 -- @about
 --   # The Last Renamer (schapps fork)
 --   Based on acendan_The Last Renamer v2.32 by Aaron Cendan
@@ -11,6 +11,7 @@
 --   Meta/*.{yaml}
 --   Lib/*.{lua}
 -- @changelog
+--   v1.30 The clear buttons next to dropdowns and the Predictive Naming name box now use the same x icon as the Visual Editor
 --   v1.29 New "Files" target: rename audio (or any) files on disk. Pick Target > Files and a pane opens on the right; drag files or folders in from Finder/Explorer (or use + to pick several), then rename them with your scheme like items. The pane previews each file's current and new name, flags problems in red (empty names, two files getting the same name, a name that already exists), and refuses the whole batch until they're fixed. Extensions are kept. Takes in the open project that use a renamed file are pointed at the new name. "Undo Rename" (top right of the pane) puts the names back (REAPER's own Undo can't touch files on disk). Capture Name and Auto Populate read the selected file's name. The divider between the naming fields and the pane can be dragged.
 --   v1.28 Visual Editor: the Enumeration "Singles" checkbox is now "Number single items (e.g. _01)", with a tooltip explaining it
 --         Fixed: with overlap grouping on, a single stack of overlapping items still got a number when "Number single items" was off
@@ -452,8 +453,9 @@ function acendan.ImGui_SmallIconButtonSize()
   return reaper.ImGui_GetFrameHeight(ctx)
 end
 
-function acendan.ImGui_SmallIconButton(icon, id, tooltip)
-  local size = reaper.ImGui_GetFrameHeight(ctx)
+-- `size` (optional) overrides the default frame-height square.
+function acendan.ImGui_SmallIconButton(icon, id, tooltip, size)
+  size = size or reaper.ImGui_GetFrameHeight(ctx)
   local glyph_size = math.floor(reaper.ImGui_GetFontSize(ctx) * 0.75 + 0.5)
   local clicked = reaper.ImGui_Button(ctx, "##" .. id, size, size)
   if tooltip then acendan.ImGui_Tooltip(tooltip) end

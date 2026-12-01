@@ -294,11 +294,10 @@ function SchemeEditorGui.ComboBox(ctx, field, source_path)
 
   reaper.ImGui_SameLine(ctx)
   reaper.ImGui_PushItemFlag(ctx, reaper.ImGui_ItemFlags_NoTabStop(), true)
-  if reaper.ImGui_SmallButton(ctx, 'x##' .. title) then
+  if Helpers.ImGui_SmallIconButton(Helpers.Icons.REMOVE, "clear_" .. title, "Clear selection.") then
     ret = { 0, "" }
   end
   reaper.ImGui_PopItemFlag(ctx)
-  Helpers.ImGui_Tooltip("Clear selection.")
 
   if ret then return true, ret[1], ret[2], reload_requests end
   return nil, nil, nil, reload_requests
@@ -368,12 +367,11 @@ function SchemeEditorGui.AutoFillComboBox(ctx, field, source_path, filter)
   end
   reaper.ImGui_SameLine(ctx)
   reaper.ImGui_PushItemFlag(ctx, reaper.ImGui_ItemFlags_NoTabStop(), true)
-  if reaper.ImGui_SmallButton(ctx, 'x##' .. title) then
+  if Helpers.ImGui_SmallIconButton(Helpers.Icons.REMOVE, "clear_" .. title, "Clear selection.") then
     ret = { 0, "" }
     reaper.ImGui_TextFilter_Clear(filter)
   end
   reaper.ImGui_PopItemFlag(ctx)
-  Helpers.ImGui_Tooltip("Clear selection.")
   if filteractive and (tabbed or clicked) then reaper.ImGui_SetKeyboardFocusHere(ctx) end
   if ret then
     reaper.ImGui_TextFilter_Set(filter, ret[2])
