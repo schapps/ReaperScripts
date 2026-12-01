@@ -1,6 +1,6 @@
 -- @description Schapps Renamer - a fork of The Last Renamer
 -- @author Aaron Cendan, modified by Stephen Schappler
--- @version 1.20
+-- @version 1.21
 -- @about
 --   # The Last Renamer (schapps fork)
 --   Based on acendan_The Last Renamer v2.32 by Aaron Cendan
@@ -11,6 +11,11 @@
 --   Meta/*.{yaml}
 --   Lib/*.{lua}
 -- @changelog
+--   v1.21 Visual Editor: editing a dropdown that uses a shared $wildcard now keeps the wildcard link. Its item names are greyed out (edit them via Manage Wildcards) and you can give each item a short code for this field only, when creating or editing the field.
+--         Fields sharing a $wildcard list keep their own short codes lined up with it when items are added, moved, or removed (main-window right-click menu or Manage Wildcards); a new item's code starts as its own name.
+--         Edit/Add Field, Add/Rename Item, Manage Wildcards and the other editor forms no longer vanish when you switch to another app and come back.
+--         Edit/Add Field form: Save/Cancel stay pinned at the bottom while the rest scrolls; Items/Options, "Show when parent is" and Settings are collapsible sections (remembered between runs), and the parent's options are laid out in columns.
+--         New icon button next to Settings opens the Visual Editor for the current scheme.
 --   v1.20 Fixed the script (including the Visual Editor) quitting when the main window was briefly hidden or minimized, e.g. on alt-tab
 --   v1.19 Friendlier ReaImGui check: if ReaImGui is missing or too old, the script now says which, explains how to install/update it, and offers to open ReaPack to it (shared check in Schapps ReaImGUI Theme v1.34).
 --   v1.18 Now uses the shared theme's Push/Pop, so the accent color and fonts from Theme Settings apply here too
@@ -1609,10 +1614,22 @@ function Main()
     -- why this (not a hardcoded pixel size) is what actually guarantees
     -- matching Smart Export Selected Items' icon buttons.
     local icon_size = reaper.ImGui_GetFontSize(ctx)
+    local editor_w = theme.IconButtonSize(ctx, icon_size)
     local settings_w = theme.IconButtonSize(ctx, icon_size)
     local info_w = theme.IconButtonSize(ctx, icon_size)
     local ICON_GAP = 6
-    reaper.ImGui_SetCursorPos(ctx, top_row_x + avail_w - settings_w - ICON_GAP - info_w, top_row_y)
+    -- fa-diagram-project; defined here rather than in theme.Icons so this
+    -- doesn't need a newer Schapps ReaImGUI Theme.
+    local ICON_DIAGRAM = "\u{f542}"
+    reaper.ImGui_SetCursorPos(ctx,
+      top_row_x + avail_w - editor_w - ICON_GAP - settings_w - ICON_GAP - info_w, top_row_y)
+    if theme.IconButton(ctx, ICON_DIAGRAM .. "##visual_editor_icon", nil, nil, icon_size) then
+      wgt.show_visual_editor = not wgt.show_visual_editor
+    end
+    if reaper.ImGui_IsItemHovered(ctx) then
+      reaper.ImGui_SetTooltip(ctx, "Visual Editor" .. (wgt.scheme and (" - " .. tostring(wgt.scheme)) or ""))
+    end
+    reaper.ImGui_SameLine(ctx, 0, ICON_GAP)
     if theme.IconButton(ctx, theme.Icons.SETTINGS .. "##settings_icon", nil, nil, icon_size) then
       wgt.show_settings = not wgt.show_settings
     end

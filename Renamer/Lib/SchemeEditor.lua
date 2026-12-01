@@ -474,11 +474,116 @@ local function FindWildcardDefLineNow(lines, name)
   return nil, "Could not find $" .. name .. "'s definition. Please reload the scheme and try again."
 end
 
+-- ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+-- ~~~~ SHARED-LIST SHORT CODES ~~~~~
+-- ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+-- Fields sharing a `$name` list each own a literal `short:` list that is
+-- index-aligned with the wildcard's items. Whenever the wildcard's items
+-- are added, removed or reordered, every such short list has to follow.
+
+-- The `short:` line belonging to the same YAML mapping as `value_line`
+-- (a sibling key at exactly the same indent), or nil.
+local function FindSiblingShortLine(lines, value_line)
+  local n = #(lines[value_line]:match("^(%s*)") or "")
+  for i = value_line - 1, 1, -1 do
+    local line = lines[i]
+    if line:match("%S") then
+      local indent = #(line:match("^(%s*)") or "")
+      if line:match("^%s*%-") then
+        if indent + 2 == n and line:match("^%s*%-%s*short%s*:%s*%[") then return i end
+        break
+      end
+      if indent < n then break end
+      if indent == n and line:match("^%s*short%s*:%s*%[") then return i end
+    end
+  end
+  for i = value_line + 1, #lines do
+    local line = lines[i]
+    if line:match("%S") then
+      local indent = #(line:match("^(%s*)") or "")
+      if indent < n then break end
+      if indent == n and not line:match("^%s*%-") and line:match("^%s*short%s*:%s*%[") then return i end
+    end
+  end
+  return nil
+end
+
+-- Rewrites, in the in-memory `lines`, the short list of every field whose
+-- value is `$name`, to match the wildcard's new item order. `origin[j]`
+-- says where new item j came from: a number is its old index (its code
+-- moves with it), a string is a brand-new item (its code defaults to that
+-- item's own text, so the name stays readable until someone sets a code).
+-- `exclude_line` skips one short line the caller already wrote itself.
+-- Returns true, or nil, err without having changed anything.
+local function RemapSharedShortLines(lines, name, origin, exclude_line)
+  local value_pattern = "^%s*value%s*:%s*%$" .. EscapePattern(name) .. "%s*$"
+  local updates = {}
+  for i, line in ipairs(lines) do
+    if line:match(value_pattern) then
+      local short_line = FindSiblingShortLine(lines, i)
+      if short_line and short_line ~= exclude_line then
+        local old = ParseInlineListLine(lines[short_line], "%-?%s*short") or {}
+        local new_shorts = {}
+        for j, o in ipairs(origin) do
+          if type(o) == "number" then
+            new_shorts[j] = old[o] or ""
+          else
+            new_shorts[j] = tostring(o)
+          end
+        end
+        -- SerializeListLine wants a plain `short: [...]` key, so a rare
+        -- "- short: [...]" dash line is rewritten without its dash, then
+        -- the dash is put back.
+        local dash_pre, rest = lines[short_line]:match("^(%s*%-%s*)(short.*)$")
+        local new_line, err
+        if dash_pre then
+          new_line, err = M.SerializeListLine(rest, new_shorts)
+          if new_line then new_line = dash_pre .. new_line end
+        else
+          new_line, err = M.SerializeListLine(lines[short_line], new_shorts)
+        end
+        if not new_line then
+          return nil, "Could not update the short codes on line " .. short_line .. ": " .. tostring(err)
+        end
+        updates[short_line] = new_line
+      end
+    end
+  end
+  for i, l in pairs(updates) do lines[i] = l end
+  return true
+end
+M.RemapSharedShortLines = RemapSharedShortLines
+
+-- File-level wrapper for the main window's add/move actions: backs up,
+-- remaps every other field's short list for `$name`, writes once.
+function M.RemapSharedShortsInFile(source_path, name, origin, exclude_line)
+  if not M.BackupSchemeFile(source_path) then return false, "Backup failed." end
+  local ok, result = pcall(function()
+    local f = assert(io.open(source_path, "rb"))
+    local content = f:read("*all")
+    f:close()
+    local newline = content:find("\r\n") and "\r\n" or "\n"
+    local lines = {}
+    for l in (content .. "\n"):gmatch("([^\r\n]*)\r?\n") do lines[#lines + 1] = l end
+    local rok, rerr = RemapSharedShortLines(lines, name, origin, exclude_line)
+    if not rok then error(rerr) end
+    local out = assert(io.open(source_path, "wb"))
+    out:write(table.concat(lines, newline))
+    out:close()
+  end)
+  if not ok then return false, tostring(result) end
+  return true
+end
+
 -- Rewrites $name's own "[ ... ]" definition line to reflect `new_items`,
 -- exactly like WriteSchemeList does for a field's own list - reuses
 -- SerializeListLine so existing items keep their original quoting/text and
 -- only genuinely new ones are freshly quoted.
-function M.CommitEditWildcardList(source_path, name, new_items)
+--
+-- `origin` (optional, see RemapSharedShortLines) maps each new item to the
+-- old item it came from, so every field's short codes that use $name are
+-- kept in line with the edited list in the same write.
+function M.CommitEditWildcardList(source_path, name, new_items, origin)
   local lines = ReadRawLines(source_path)
   if not lines then return false, "Could not read scheme file." end
 
@@ -487,6 +592,11 @@ function M.CommitEditWildcardList(source_path, name, new_items)
 
   local new_line, serr = M.SerializeListLine(lines[def_line], new_items)
   if not new_line then return false, serr end
+
+  if origin then
+    local rok, rerr = RemapSharedShortLines(lines, name, origin)
+    if not rok then return false, rerr end
+  end
 
   if not M.SnapshotSchemeFile(source_path) then
     return false, "Backup failed; no changes were made."
@@ -976,6 +1086,19 @@ function M.CommitAddItem(field, source_path, new_value, new_short)
     end
   end
 
+  -- Other fields sharing this $wildcard keep their own short lists the
+  -- same length as the list.
+  if field.__wildcard_key then
+    local origin = {}
+    for i = 1, #field.value do origin[i] = i end
+    origin[#origin + 1] = new_value
+    local rok, rerr = M.RemapSharedShortsInFile(source_path, field.__wildcard_key, origin, field.__short_line)
+    if not rok then
+      return false, "Value was saved, but other fields' short codes for $" .. field.__wildcard_key ..
+        " failed to update: " .. tostring(rerr)
+    end
+  end
+
   return true, nil, BuildReselectRequests(field, new_value)
 end
 
@@ -1053,6 +1176,17 @@ function M.CommitMoveItem(field, source_path, item_index, direction)
     new_shorts[item_index], new_shorts[target_index] = new_shorts[target_index], new_shorts[item_index]
     if not M.WriteSchemeList(source_path, field.__short_line, new_shorts) then
       return false, "Value order was saved, but the short-code order failed to save. Please check the YAML file."
+    end
+  end
+
+  if field.__wildcard_key then
+    local origin = {}
+    for i = 1, #field.value do origin[i] = i end
+    origin[item_index], origin[target_index] = target_index, item_index
+    local rok, rerr = M.RemapSharedShortsInFile(source_path, field.__wildcard_key, origin, field.__short_line)
+    if not rok then
+      return false, "Value order was saved, but other fields' short codes for $" .. field.__wildcard_key ..
+        " failed to update: " .. tostring(rerr)
     end
   end
 

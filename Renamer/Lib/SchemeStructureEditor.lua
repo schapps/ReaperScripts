@@ -112,12 +112,14 @@ function M.SerializeNewFieldBlock(field_spec, item_indent, style)
   if field_spec.type == "dropdown" then
     -- wildcard_ref: point straight at an already-existing "$name: [...]"
     -- definition instead of a literal list - the create-time equivalent of
-    -- "Link to $wildcard...", skipping the create-a-dummy-field-then-link
-    -- round trip. short: is never emitted alongside it (no wildcard in the
-    -- real scheme corpus has ever had a companion "short wildcard" - short
-    -- codes stay field-owned, same rule as linking an EXISTING field).
+    -- "Link to $wildcard...". short: stays a literal, field-owned list
+    -- (there's no "short wildcard"), so two fields sharing $name can each
+    -- carry their own codes, index-aligned with the wildcard's items.
     if field_spec.wildcard_ref then
       emit(pad_prop .. "value: $" .. field_spec.wildcard_ref)
+      if field_spec.short and #field_spec.short > 0 then
+        emit(pad_prop .. "short: [" .. SerializeList(field_spec.short, style) .. "]")
+      end
     else
       emit(pad_prop .. "value: [" .. SerializeList(field_spec.options, style) .. "]")
       if field_spec.short and #field_spec.short > 0 then
@@ -363,7 +365,12 @@ function M.ReplaceFieldProperties(source_path, field, field_spec)
   local own_props_end = FindOwnPropsEnd(lines, item_indent, block_start, block_end)
 
   for i = block_start, own_props_end do
-    if lines[i]:match("%$[%w_]+") then
+    -- A whole-line `value: $name` is the one reference the form understands:
+    -- it's regenerated from field_spec.wildcard_ref (or deliberately
+    -- unlinked, if the user unticked "Use an existing $wildcard").
+    local own_value_ref = field.__wildcard_key and
+      lines[i]:match("^%s*value%s*:%s*%$([%w_]+)%s*$") == field.__wildcard_key
+    if not own_value_ref and lines[i]:match("%$[%w_]+") then
       return false, "This field's properties include a shared $wildcard reference - editing it here " ..
         "would replace the reference with a fixed copy. Edit the wildcard-backed value directly " ..
         "(right-click the dropdown itself), or hand-edit the YAML for this property."
@@ -402,20 +409,30 @@ end
 -- ok, err, reload_requests (an empty array on success, same policy as
 -- CommitCreateField/CommitDeleteField - nothing meaningful to reselect).
 --
--- The field.__wildcard_key/__id_wildcard_key check here is a cheap,
--- early fast-fail for the common cases (avoids even reading the file);
+-- A wildcard-backed `value: $name` is editable: the form keeps the
+-- reference (field_spec.wildcard_ref) and only rewrites the field-owned
+-- short codes. A wildcard `id:` is still refused up front;
 -- ReplaceFieldProperties does the authoritative, general check covering
 -- any OTHER property that might also reference a wildcard.
 function M.CommitEditField(source_path, field, field_spec, is_child)
   if not source_path then return false, "No scheme file path available." end
-  if field.__wildcard_key or field.__id_wildcard_key then
-    return false, "This field's value or visibility condition is a shared $wildcard reference - " ..
-      "editing it here would replace the reference with a fixed copy. Edit the wildcard-backed " ..
-      "list directly (right-click the dropdown itself) instead."
+  if field.__id_wildcard_key then
+    return false, "This field's visibility condition is a shared $wildcard reference - " ..
+      "editing it here would replace the reference with a fixed copy. Hand-edit the YAML instead."
   end
 
   local vok, verr = ValidateFieldSpec(field_spec, is_child)
   if not vok then return false, verr end
+
+  if field_spec.wildcard_ref then
+    local found = false
+    for _, def in ipairs(Editor.ListWildcardDefinitions(source_path)) do
+      if def.name == field_spec.wildcard_ref and def.is_list then found = true; break end
+    end
+    if not found then
+      return false, "$" .. field_spec.wildcard_ref .. " is not a defined list-type wildcard in this file."
+    end
+  end
 
   local rok, rerr = M.ReplaceFieldProperties(source_path, field, field_spec)
   if not rok then return false, rerr end
@@ -1003,8 +1020,8 @@ function M.ListWildcardDefinitions(source_path)
   return Editor.ListWildcardDefinitions(source_path)
 end
 
-function M.CommitEditWildcardList(source_path, name, new_items)
-  return Editor.CommitEditWildcardList(source_path, name, new_items)
+function M.CommitEditWildcardList(source_path, name, new_items, origin)
+  return Editor.CommitEditWildcardList(source_path, name, new_items, origin)
 end
 
 function M.CommitEditWildcardScalar(source_path, name, new_value)

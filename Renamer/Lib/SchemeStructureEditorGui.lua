@@ -19,6 +19,30 @@ function SchemeStructureEditorGui.init(structure_editor, helpers)
   Helpers = helpers
 end
 
+-- Opens a form popup as a MODAL. A plain BeginPopup is closed by Dear ImGui
+-- whenever the app loses focus (switching to another app and back), which
+-- threw away half-filled forms; modals survive that. Centered on the window
+-- that opened it, no title bar (each form draws its own heading), and
+-- Escape still dismisses it like the old popups did, unless a text field
+-- is being edited.
+-- `keep_centered` re-centers every frame, for a form whose height changes
+-- as sections are expanded/collapsed.
+local function BeginFormModal(ctx, id, keep_centered)
+  if not reaper.ImGui_IsPopupOpen(ctx, id) then return false end
+  local x, y = reaper.ImGui_GetWindowPos(ctx)
+  local w, h = reaper.ImGui_GetWindowSize(ctx)
+  local cond = keep_centered and reaper.ImGui_Cond_Always() or reaper.ImGui_Cond_Appearing()
+  reaper.ImGui_SetNextWindowPos(ctx, x + w * 0.5, y + h * 0.5, cond, 0.5, 0.5)
+  local visible = reaper.ImGui_BeginPopupModal(ctx, id, nil,
+    reaper.ImGui_WindowFlags_NoTitleBar() | reaper.ImGui_WindowFlags_AlwaysAutoResize())
+  if visible and reaper.ImGui_IsWindowFocused(ctx, reaper.ImGui_FocusedFlags_ChildWindows()) and
+      not reaper.ImGui_IsAnyItemActive(ctx) and
+      reaper.ImGui_IsKeyPressed(ctx, reaper.ImGui_Key_Escape()) then
+    reaper.ImGui_CloseCurrentPopup(ctx)
+  end
+  return visible
+end
+
 local CAPITALIZATION_OPTIONS = { "None", "Title", "PascalCase", "UPPER", "lower" }
 local TYPE_OPTIONS = { "Dropdown", "Text", "Boolean", "Number" }
 local TYPE_KEYS = { "dropdown", "text", "boolean", "number" }
@@ -46,6 +70,8 @@ local form = {
   use_short = false,
   use_wildcard = false, -- dropdown: use an existing $wildcard instead of literal options
   wildcard_ref = nil,   -- dropdown: the selected wildcard's name (no leading $)
+  wildcard_shorts = {}, -- dropdown (wildcard mode): item value -> short code. Keyed by
+                        -- value, not index, so codes survive switching wildcards.
   text_value = "",
   hint = "",
   bool_value = false,
@@ -255,6 +281,7 @@ end
 
 local function ResetForm(mode, parent_field, target)
   form.pending_open = true
+  form.body_content_h = nil
   form.action = "create"
   form.target_field = nil
   form.mode = mode
@@ -271,6 +298,7 @@ local function ResetForm(mode, parent_field, target)
   form.use_short = false
   form.use_wildcard = false
   form.wildcard_ref = nil
+  form.wildcard_shorts = {}
   form.text_value = ""
   form.hint = ""
   form.bool_value = false
@@ -301,6 +329,7 @@ end
 -- layout, which already tracks it for edge-drawing purposes.
 local function ResetFormForEdit(field, parent_field)
   form.pending_open = true
+  form.body_content_h = nil
   form.action = "edit"
   form.target_field = field
   form.mode = field.id ~= nil and "child" or "top_level"
@@ -318,6 +347,7 @@ local function ResetFormForEdit(field, parent_field)
   form.use_short = false
   form.use_wildcard = false
   form.wildcard_ref = nil
+  form.wildcard_shorts = {}
   form.text_value = ""
   form.hint = ""
   form.bool_value = false
@@ -334,6 +364,13 @@ local function ResetFormForEdit(field, parent_field)
       form.options[i] = { value = tostring(v), short = field.short and field.short[i] or "" }
     end
     form.use_short = field.short ~= nil
+    -- A wildcard-backed dropdown opens in wildcard mode, so saving keeps the
+    -- `value: $name` reference and only the field-owned short codes change.
+    if field.__wildcard_key then
+      form.use_wildcard = true
+      form.wildcard_ref = field.__wildcard_key
+      for _, opt in ipairs(form.options) do form.wildcard_shorts[opt.value] = opt.short end
+    end
   elseif type(field.value) == "boolean" then
     form.type_idx = IndexOf(TYPE_KEYS, "boolean")
     form.bool_value = field.value
@@ -533,6 +570,17 @@ local function BuildIdValue()
   return BuildIdValueFrom(form.parent_field, form.id_checks)
 end
 
+-- List-type wildcard definitions of the scheme the form is editing, read
+-- fresh from disk once per frame by DrawDropdownFields (so BuildFieldSpec
+-- sees the exact items the user was just shown).
+local form_wildcard_defs = {}
+
+local function FindListWildcard(name)
+  for _, def in ipairs(form_wildcard_defs) do
+    if def.name == name then return def end
+  end
+end
+
 local function BuildFieldSpec()
   local type_key = TYPE_KEYS[form.type_idx]
   local spec = {
@@ -548,6 +596,15 @@ local function BuildFieldSpec()
   if type_key == "dropdown" then
     if form.use_wildcard then
       spec.wildcard_ref = form.wildcard_ref
+      if form.use_short and form.wildcard_ref then
+        local def = FindListWildcard(form.wildcard_ref)
+        if def then
+          spec.short = {}
+          for i, v in ipairs(def.items) do
+            spec.short[i] = form.wildcard_shorts[tostring(v)] or ""
+          end
+        end
+      end
     else
       spec.options, spec.short = {}, form.use_short and {} or nil
       for _, opt in ipairs(form.options) do
@@ -604,15 +661,49 @@ end
 -- ~~~~~~~~~~~~ THE FORM ~~~~~~~~~~~~
 -- ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+-- Fixed form width (scaled with the font), so nothing inside has to ask
+-- an auto-resizing window for "available width" (see QuickNamingGui.lua
+-- for the feedback loop that causes).
+local function FormWidth(ctx)
+  return math.floor(reaper.ImGui_GetFontSize(ctx) * 36)
+end
+
+-- Collapsible section whose open/closed state is remembered across runs.
+-- `label` may change (it carries a live summary); `key` is the stable id.
+local SECTION_STATE = "schapps_LastRenamer_FieldForm"
+local section_open = {}
+local function Section(ctx, label, key)
+  if section_open[key] == nil then
+    section_open[key] = reaper.GetExtState(SECTION_STATE, key) ~= "closed"
+  end
+  reaper.ImGui_SetNextItemOpen(ctx, section_open[key], reaper.ImGui_Cond_Always())
+  local open = reaper.ImGui_CollapsingHeader(ctx, label .. "###" .. key)
+  if open ~= section_open[key] then
+    section_open[key] = open
+    reaper.SetExtState(SECTION_STATE, key, open and "open" or "closed", true)
+  end
+  return open
+end
+
 local function DrawDropdownFields(ctx, source_path)
   local rv
+  local was_wildcard = form.use_wildcard
   rv, form.use_wildcard = reaper.ImGui_Checkbox(ctx, "Use an existing $wildcard", form.use_wildcard)
+  if form.use_wildcard and not was_wildcard then
+    -- Carry any codes already typed for literal options over to wildcard
+    -- items with the same name.
+    for _, opt in ipairs(form.options) do
+      local v = (opt.value or ""):match("^%s*(.-)%s*$")
+      if v ~= "" and form.wildcard_shorts[v] == nil then form.wildcard_shorts[v] = opt.short end
+    end
+  end
 
   if form.use_wildcard then
-    local defs = {}
+    form_wildcard_defs = {}
     for _, def in ipairs(Editor.ListWildcardDefinitions(source_path)) do
-      if def.is_list then defs[#defs + 1] = def end
+      if def.is_list then form_wildcard_defs[#form_wildcard_defs + 1] = def end
     end
+    local defs = form_wildcard_defs
     if #defs == 0 then
       reaper.ImGui_TextDisabled(ctx, "This scheme has no list-type $wildcards yet - create one via \"Extract to $wildcard...\" first.")
       return
@@ -620,8 +711,7 @@ local function DrawDropdownFields(ctx, source_path)
 
     if not form.wildcard_ref then form.wildcard_ref = defs[1].name end
     reaper.ImGui_Text(ctx, "Wildcard")
-    local current
-    for _, def in ipairs(defs) do if def.name == form.wildcard_ref then current = def end end
+    local current = FindListWildcard(form.wildcard_ref)
     if reaper.ImGui_BeginCombo(ctx, "##FormWildcard", current and ("$" .. current.name) or "") then
       for i, def in ipairs(defs) do
         if reaper.ImGui_Selectable(ctx, "$" .. def.name .. "##" .. i, form.wildcard_ref == def.name) then
@@ -633,23 +723,58 @@ local function DrawDropdownFields(ctx, source_path)
 
     if current then
       reaper.ImGui_Spacing(ctx)
-      reaper.ImGui_Text(ctx, "Items:")
-      for _, v in ipairs(current.items) do
-        reaper.ImGui_BulletText(ctx, tostring(v))
+      local n = #current.items
+      if not Section(ctx, "Items (" .. n .. ")", "items") then return end
+      reaper.ImGui_TextDisabled(ctx, "From $" .. current.name)
+      Helpers.ImGui_HelpMarker("Item names come from the shared $" .. current.name ..
+        " list and can't be changed here; edit them via Manage Wildcards.\n\n" ..
+        "Short codes belong to this field only, so each field using $" .. current.name ..
+        " can have its own.")
+      rv, form.use_short = reaper.ImGui_Checkbox(ctx, "Use short codes", form.use_short)
+
+      local spacing = reaper.ImGui_GetStyleVar(ctx, reaper.ImGui_StyleVar_ItemSpacing())
+      local avail = reaper.ImGui_GetContentRegionAvail(ctx)
+      local col_w = form.use_short and (avail - spacing) / 2 or avail
+      for i, v in ipairs(current.items) do
+        local name = tostring(v)
+        reaper.ImGui_PushID(ctx, i)
+        -- Greyed-out, read-only name: the list is shared, not this field's.
+        reaper.ImGui_BeginDisabled(ctx)
+        reaper.ImGui_SetNextItemWidth(ctx, col_w)
+        reaper.ImGui_InputText(ctx, "##WcItem", name, reaper.ImGui_InputTextFlags_ReadOnly())
+        reaper.ImGui_EndDisabled(ctx)
+        if form.use_short then
+          reaper.ImGui_SameLine(ctx)
+          reaper.ImGui_SetNextItemWidth(ctx, col_w)
+          local short
+          rv, short = reaper.ImGui_InputText(ctx, "##WcShort", form.wildcard_shorts[name] or "")
+          if rv then form.wildcard_shorts[name] = short end
+        end
+        reaper.ImGui_PopID(ctx)
       end
     end
     return
   end
 
-  reaper.ImGui_Text(ctx, "Options")
+  reaper.ImGui_Spacing(ctx)
+  if not Section(ctx, "Options (" .. #form.options .. ")", "items") then return end
   rv, form.use_short = reaper.ImGui_Checkbox(ctx, "Use short codes", form.use_short)
+
+  -- Room for the three small ^ v x buttons, then split the rest.
+  local spacing = reaper.ImGui_GetStyleVar(ctx, reaper.ImGui_StyleVar_ItemSpacing())
+  local pad_x = reaper.ImGui_GetStyleVar(ctx, reaper.ImGui_StyleVar_FramePadding())
+  local btn_w = reaper.ImGui_CalcTextSize(ctx, "^") + pad_x * 2
+  local avail = reaper.ImGui_GetContentRegionAvail(ctx) - 3 * (btn_w + spacing) - spacing
+  local col_w = form.use_short and (avail - spacing) / 2 or avail
 
   local remove_idx, swap_idx = nil, nil
   for i, opt in ipairs(form.options) do
     reaper.ImGui_PushID(ctx, i)
+    reaper.ImGui_SetNextItemWidth(ctx, col_w)
     rv, opt.value = reaper.ImGui_InputText(ctx, "##OptValue", opt.value)
     if form.use_short then
       reaper.ImGui_SameLine(ctx)
+      reaper.ImGui_SetNextItemWidth(ctx, col_w)
       rv, opt.short = reaper.ImGui_InputText(ctx, "##OptShort", opt.short)
     end
     reaper.ImGui_SameLine(ctx)
@@ -677,17 +802,40 @@ end
 -- `form.*` directly) so both the create/edit form AND DrawMoveToPopup's
 -- separate `move_state` can share this without duplicating the
 -- boolean-vs-dropdown branching.
-local function DrawIdConditionPicker(ctx, parent_field, id_checks)
-  reaper.ImGui_Text(ctx, "Show when parent is:")
-  local rv
+--
+-- Long parent lists are laid out in as many columns as fit `width`.
+-- With `as_section`, the picker is a collapsible section whose header
+-- shows what's currently selected.
+local function DrawIdConditionPicker(ctx, parent_field, id_checks, width, as_section)
+  local opts = {}
   if type(parent_field.value) == "boolean" then
-    rv, id_checks["true"]  = reaper.ImGui_Checkbox(ctx, "True",  id_checks["true"]  or false)
-    reaper.ImGui_SameLine(ctx)
-    rv, id_checks["false"] = reaper.ImGui_Checkbox(ctx, "False", id_checks["false"] or false)
+    opts = { { key = "true", label = "True" }, { key = "false", label = "False" } }
   else
-    for _, opt in ipairs(parent_field.value) do
-      rv, id_checks[opt] = reaper.ImGui_Checkbox(ctx, tostring(opt), id_checks[opt] or false)
-    end
+    for _, opt in ipairs(parent_field.value) do opts[#opts + 1] = { key = opt, label = tostring(opt) } end
+  end
+
+  if as_section then
+    local picked = {}
+    for _, o in ipairs(opts) do if id_checks[o.key] then picked[#picked + 1] = o.label end end
+    local summary = #picked == 0 and "(none)" or table.concat(picked, ", ")
+    if #summary > 40 then summary = summary:sub(1, 37) .. "..." end
+    if not Section(ctx, "Show when parent is: " .. summary, "show_when") then return end
+  else
+    reaper.ImGui_Text(ctx, "Show when parent is:")
+  end
+
+  local spacing = reaper.ImGui_GetStyleVar(ctx, reaper.ImGui_StyleVar_ItemSpacing())
+  local inner = reaper.ImGui_GetStyleVar(ctx, reaper.ImGui_StyleVar_ItemInnerSpacing())
+  local widest = 0
+  for _, o in ipairs(opts) do widest = math.max(widest, (reaper.ImGui_CalcTextSize(ctx, o.label))) end
+  local col_w = reaper.ImGui_GetFrameHeight(ctx) + inner + widest + spacing * 2
+  local cols = math.max(1, math.floor((width or FormWidth(ctx)) / col_w))
+
+  local rv
+  for i, o in ipairs(opts) do
+    local col = (i - 1) % cols
+    if col > 0 then reaper.ImGui_SameLine(ctx, col * col_w) end
+    rv, id_checks[o.key] = reaper.ImGui_Checkbox(ctx, o.label .. "##idc" .. i, id_checks[o.key] or false)
   end
 end
 
@@ -706,7 +854,7 @@ function SchemeStructureEditorGui.DrawCreatePopup(ctx, source_path, top_level_fi
   end
 
   local reload_requests = nil
-  if reaper.ImGui_BeginPopup(ctx, "CreateFieldPopup") then
+  if BeginFormModal(ctx, "CreateFieldPopup", true) then
     local title
     if form.action == "edit" then
       title = "Edit \"" .. form.target_field.field .. "\""
@@ -718,77 +866,99 @@ function SchemeStructureEditorGui.DrawCreatePopup(ctx, source_path, top_level_fi
     reaper.ImGui_Text(ctx, title)
     reaper.ImGui_Separator(ctx)
 
-    local rv
-    reaper.ImGui_Text(ctx, "Name")
-    rv, form.label = reaper.ImGui_InputText(ctx, "##NewFieldLabel", form.label)
+    -- Everything between the title and the Save/Cancel row scrolls, so the
+    -- buttons stay visible however long the option lists get. The body is
+    -- as tall as its content (measured last frame), capped so the whole
+    -- form fits in about 3/4 of the screen.
+    local form_w = FormWidth(ctx)
+    local _, screen_h = reaper.ImGui_Viewport_GetWorkSize(reaper.ImGui_GetMainViewport(ctx))
+    local chrome_h = reaper.ImGui_GetFrameHeightWithSpacing(ctx) * 5
+    local max_body_h = math.max(150, screen_h * 0.75 - chrome_h)
+    local body_h = math.min(form.body_content_h or max_body_h, max_body_h)
 
-    -- Changing a field's fundamental type isn't supported (delete + recreate
-    -- is the agreed workaround) - shown but disabled in edit mode so the
-    -- user can still SEE the type without being able to change it.
-    reaper.ImGui_Text(ctx, "Type")
-    if form.action == "edit" then reaper.ImGui_BeginDisabled(ctx) end
-    if reaper.ImGui_BeginCombo(ctx, "##NewFieldType", TYPE_OPTIONS[form.type_idx]) then
-      for i, label in ipairs(TYPE_OPTIONS) do
-        if reaper.ImGui_Selectable(ctx, label, form.type_idx == i) then form.type_idx = i end
+    local body_visible = reaper.ImGui_BeginChild(ctx, "##FormBody", form_w, body_h)
+    if body_visible then
+      local rv
+      reaper.ImGui_Text(ctx, "Name")
+      rv, form.label = reaper.ImGui_InputText(ctx, "##NewFieldLabel", form.label)
+
+      -- Changing a field's fundamental type isn't supported (delete + recreate
+      -- is the agreed workaround) - shown but disabled in edit mode so the
+      -- user can still SEE the type without being able to change it.
+      reaper.ImGui_Text(ctx, "Type")
+      if form.action == "edit" then reaper.ImGui_BeginDisabled(ctx) end
+      if reaper.ImGui_BeginCombo(ctx, "##NewFieldType", TYPE_OPTIONS[form.type_idx]) then
+        for i, label in ipairs(TYPE_OPTIONS) do
+          if reaper.ImGui_Selectable(ctx, label, form.type_idx == i) then form.type_idx = i end
+        end
+        reaper.ImGui_EndCombo(ctx)
       end
-      reaper.ImGui_EndCombo(ctx)
-    end
-    if form.action == "edit" then
-      reaper.ImGui_EndDisabled(ctx)
-      Helpers.ImGui_Tooltip("To change a field's type, delete it and create a new one.")
-    end
+      if form.action == "edit" then
+        reaper.ImGui_EndDisabled(ctx)
+        Helpers.ImGui_Tooltip("To change a field's type, delete it and create a new one.")
+      end
 
-    reaper.ImGui_Spacing(ctx)
-    local type_key = TYPE_KEYS[form.type_idx]
-    if type_key == "dropdown" then
-      DrawDropdownFields(ctx, source_path)
-    elseif type_key == "text" then
-      reaper.ImGui_Text(ctx, "Initial Value")
-      rv, form.text_value = reaper.ImGui_InputText(ctx, "##TextValue", form.text_value)
-      reaper.ImGui_Text(ctx, "Hint")
-      rv, form.hint = reaper.ImGui_InputText(ctx, "##Hint", form.hint)
-    elseif type_key == "boolean" then
-      rv, form.bool_value = reaper.ImGui_Checkbox(ctx, "Initial Value (checked)", form.bool_value)
-      reaper.ImGui_Text(ctx, "True Suffix")
-      rv, form.btrue = reaper.ImGui_InputText(ctx, "##BTrue", form.btrue)
-      reaper.ImGui_Text(ctx, "False Suffix")
-      rv, form.bfalse = reaper.ImGui_InputText(ctx, "##BFalse", form.bfalse)
-    elseif type_key == "number" then
-      reaper.ImGui_Text(ctx, "Initial Value")
-      rv, form.num_value = reaper.ImGui_InputText(ctx, "##NumValue", form.num_value)
-      reaper.ImGui_Text(ctx, "Zero Padding")
-      rv, form.zeroes = reaper.ImGui_InputText(ctx, "##Zeroes", form.zeroes)
-      rv, form.singles = reaper.ImGui_Checkbox(ctx, "Singles", form.singles)
-    end
-
-    reaper.ImGui_Spacing(ctx)
-    reaper.ImGui_Separator(ctx)
-
-    if form.mode == "child" then
-      DrawIdConditionPicker(ctx, form.parent_field, form.id_checks)
       reaper.ImGui_Spacing(ctx)
-      reaper.ImGui_Separator(ctx)
-    end
-
-    rv, form.required = reaper.ImGui_Checkbox(ctx, "Required", form.required)
-    reaper.ImGui_SameLine(ctx)
-    rv, form.skip = reaper.ImGui_Checkbox(ctx, "Skip (don't include in name)", form.skip)
-
-    reaper.ImGui_Text(ctx, "Capitalization")
-    if reaper.ImGui_BeginCombo(ctx, "##Capitalization", CAPITALIZATION_OPTIONS[form.capitalization_idx]) then
-      for i, c in ipairs(CAPITALIZATION_OPTIONS) do
-        if reaper.ImGui_Selectable(ctx, c, form.capitalization_idx == i) then form.capitalization_idx = i end
+      local type_key = TYPE_KEYS[form.type_idx]
+      if type_key == "dropdown" then
+        DrawDropdownFields(ctx, source_path)
+      elseif type_key == "text" then
+        reaper.ImGui_Text(ctx, "Initial Value")
+        rv, form.text_value = reaper.ImGui_InputText(ctx, "##TextValue", form.text_value)
+        reaper.ImGui_Text(ctx, "Hint")
+        rv, form.hint = reaper.ImGui_InputText(ctx, "##Hint", form.hint)
+      elseif type_key == "boolean" then
+        rv, form.bool_value = reaper.ImGui_Checkbox(ctx, "Initial Value (checked)", form.bool_value)
+        reaper.ImGui_Text(ctx, "True Suffix")
+        rv, form.btrue = reaper.ImGui_InputText(ctx, "##BTrue", form.btrue)
+        reaper.ImGui_Text(ctx, "False Suffix")
+        rv, form.bfalse = reaper.ImGui_InputText(ctx, "##BFalse", form.bfalse)
+      elseif type_key == "number" then
+        reaper.ImGui_Text(ctx, "Initial Value")
+        rv, form.num_value = reaper.ImGui_InputText(ctx, "##NumValue", form.num_value)
+        reaper.ImGui_Text(ctx, "Zero Padding")
+        rv, form.zeroes = reaper.ImGui_InputText(ctx, "##Zeroes", form.zeroes)
+        rv, form.singles = reaper.ImGui_Checkbox(ctx, "Singles", form.singles)
       end
-      reaper.ImGui_EndCombo(ctx)
+
+      reaper.ImGui_Spacing(ctx)
+
+      if form.mode == "child" then
+        DrawIdConditionPicker(ctx, form.parent_field, form.id_checks,
+          reaper.ImGui_GetContentRegionAvail(ctx), true)
+        reaper.ImGui_Spacing(ctx)
+      end
+
+      if Section(ctx, "Settings", "settings") then
+        rv, form.required = reaper.ImGui_Checkbox(ctx, "Required", form.required)
+        reaper.ImGui_SameLine(ctx)
+        rv, form.skip = reaper.ImGui_Checkbox(ctx, "Skip (don't include in name)", form.skip)
+
+        reaper.ImGui_Text(ctx, "Capitalization")
+        if reaper.ImGui_BeginCombo(ctx, "##Capitalization", CAPITALIZATION_OPTIONS[form.capitalization_idx]) then
+          for i, c in ipairs(CAPITALIZATION_OPTIONS) do
+            if reaper.ImGui_Selectable(ctx, c, form.capitalization_idx == i) then form.capitalization_idx = i end
+          end
+          reaper.ImGui_EndCombo(ctx)
+        end
+
+        reaper.ImGui_Text(ctx, "Separator (optional)")
+        rv, form.separator = reaper.ImGui_InputText(ctx, "##Separator", form.separator)
+
+        reaper.ImGui_Text(ctx, "Help Text (optional)")
+        rv, form.help = reaper.ImGui_InputText(ctx, "##Help", form.help)
+      end
+
+      -- GetCursorPosY is in window coordinates including scroll, so this is
+      -- the body's full content height, scrolled or not.
+      -- (A borderless child has no window padding of its own.)
+      local _, item_spacing_y = reaper.ImGui_GetStyleVar(ctx, reaper.ImGui_StyleVar_ItemSpacing())
+      form.body_content_h = reaper.ImGui_GetCursorPosY(ctx) - item_spacing_y
     end
+    reaper.ImGui_EndChild(ctx)
 
-    reaper.ImGui_Text(ctx, "Separator (optional)")
-    rv, form.separator = reaper.ImGui_InputText(ctx, "##Separator", form.separator)
-
-    reaper.ImGui_Text(ctx, "Help Text (optional)")
-    rv, form.help = reaper.ImGui_InputText(ctx, "##Help", form.help)
-
-    reaper.ImGui_Spacing(ctx)
+    -- Pinned footer.
+    reaper.ImGui_Separator(ctx)
     local field_spec, id_value = BuildFieldSpec()
     local err = ValidateForSubmit(field_spec, id_value)
 
@@ -840,7 +1010,7 @@ function SchemeStructureEditorGui.DrawDeleteConfirmPopup(ctx, source_path)
   end
 
   local reload_requests = nil
-  if reaper.ImGui_BeginPopup(ctx, "DeleteFieldPopup") then
+  if BeginFormModal(ctx, "DeleteFieldPopup") then
     local field = delete_state.field
     reaper.ImGui_Text(ctx, "Delete \"" .. field.field .. "\"?")
 
@@ -892,7 +1062,7 @@ function SchemeStructureEditorGui.DrawExtractToWildcardPopup(ctx, source_path)
   end
 
   local reload_requests = nil
-  if reaper.ImGui_BeginPopup(ctx, "ExtractToWildcardPopup") then
+  if BeginFormModal(ctx, "ExtractToWildcardPopup") then
     reaper.ImGui_Text(ctx, "Extract \"" .. extract_state.field.field .. "\" to a shared $wildcard")
     reaper.ImGui_Separator(ctx)
 
@@ -942,7 +1112,7 @@ function SchemeStructureEditorGui.DrawLinkToWildcardPopup(ctx, source_path)
   end
 
   local reload_requests = nil
-  if reaper.ImGui_BeginPopup(ctx, "LinkToWildcardPopup") then
+  if BeginFormModal(ctx, "LinkToWildcardPopup") then
     reaper.ImGui_Text(ctx, "Link \"" .. link_state.field.field .. "\" to an existing $wildcard")
     reaper.ImGui_Separator(ctx)
 
@@ -1019,7 +1189,7 @@ function SchemeStructureEditorGui.DrawMoveToPopup(ctx, source_path, top_level_fi
   end
 
   local reload_requests = nil
-  if reaper.ImGui_BeginPopup(ctx, "MoveToPopup") then
+  if BeginFormModal(ctx, "MoveToPopup") then
     reaper.ImGui_Text(ctx, "Move \"" .. move_state.field.field .. "\" to...")
     reaper.ImGui_Separator(ctx)
 
@@ -1113,15 +1283,16 @@ local function RefreshWildcardRows(source_path)
   local defs = Editor.ListWildcardDefinitions(source_path)
   local rows = {}
   for i, def in ipairs(defs) do
-    local items = nil
+    local items, origin = nil, nil
     if def.is_list then
-      items = {}
-      for j, v in ipairs(def.items) do items[j] = tostring(v) end
+      items, origin = {}, {}
+      for j, v in ipairs(def.items) do items[j] = tostring(v); origin[j] = j end
     end
     rows[i] = {
       name = def.name,
       is_list = def.is_list,
       items = items,
+      origin = origin,     -- origin[i]: old index of items[i], or false if added here
       scalar_value = def.raw_value,
       rename_buf = def.name,
       error = nil,
@@ -1153,7 +1324,7 @@ function SchemeStructureEditorGui.DrawWildcardsPopup(ctx, source_path)
   end
 
   local reload_requests = nil
-  if reaper.ImGui_BeginPopup(ctx, "ManageWildcardsPopup") then
+  if BeginFormModal(ctx, "ManageWildcardsPopup") then
     reaper.ImGui_Text(ctx, "Manage Wildcards")
     reaper.ImGui_Separator(ctx)
 
@@ -1177,18 +1348,27 @@ function SchemeStructureEditorGui.DrawWildcardsPopup(ctx, source_path)
           if reaper.ImGui_SmallButton(ctx, "x") then remove_idx = i end
           reaper.ImGui_PopID(ctx)
         end
-        if remove_idx then table.remove(row.items, remove_idx) end
+        if remove_idx then
+          table.remove(row.items, remove_idx)
+          table.remove(row.origin, remove_idx)
+        end
         if reaper.ImGui_Button(ctx, "+ Add Item") then
           row.items[#row.items + 1] = ""
+          row.origin[#row.origin + 1] = false
         end
         reaper.ImGui_SameLine(ctx)
         if reaper.ImGui_Button(ctx, "Save List") then
-          local final_items = {}
-          for _, v in ipairs(row.items) do
+          -- origin keeps every field's own short codes attached to the
+          -- items they belonged to (an edited item keeps its code).
+          local final_items, final_origin = {}, {}
+          for i, v in ipairs(row.items) do
             local trimmed = (v or ""):match("^%s*(.-)%s*$")
-            if trimmed ~= "" then final_items[#final_items + 1] = trimmed end
+            if trimmed ~= "" then
+              final_items[#final_items + 1] = trimmed
+              final_origin[#final_origin + 1] = row.origin[i] or trimmed
+            end
           end
-          local ok, err = Editor.CommitEditWildcardList(source_path, row.name, final_items)
+          local ok, err = Editor.CommitEditWildcardList(source_path, row.name, final_items, final_origin)
           if ok then
             RefreshWildcardRows(source_path)
             reload_requests = {}
@@ -1320,7 +1500,7 @@ function SchemeStructureEditorGui.DrawRootSettingsPopup(ctx, source_path)
   end
 
   local reload_requests = nil
-  if reaper.ImGui_BeginPopup(ctx, "RootSettingsPopup") then
+  if BeginFormModal(ctx, "RootSettingsPopup") then
     reaper.ImGui_Text(ctx, "Root Settings")
     reaper.ImGui_Separator(ctx)
 
