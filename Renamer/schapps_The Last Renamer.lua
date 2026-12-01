@@ -1,6 +1,6 @@
 -- @description Schapps Renamer - a fork of The Last Renamer
 -- @author Aaron Cendan, modified by Stephen Schappler
--- @version 1.27
+-- @version 1.28
 -- @about
 --   # The Last Renamer (schapps fork)
 --   Based on acendan_The Last Renamer v2.32 by Aaron Cendan
@@ -11,6 +11,8 @@
 --   Meta/*.{yaml}
 --   Lib/*.{lua}
 -- @changelog
+--   v1.28 Visual Editor: the Enumeration "Singles" checkbox is now "Number single items (e.g. _01)", with a tooltip explaining it
+--         Fixed: with overlap grouping on, a single stack of overlapping items still got a number when "Number single items" was off
 --   v1.27 Visual Editor: clearer node connections. Each parent has its own vertical trunk with a branch into each child, and the condition label (e.g. "Feet") sits on that branch right next to its child. A parent's first child shares its row. Hovering or selecting a node highlights its connections.
 --   v1.26 Dropdowns can be linked: give them the same link group (Visual Editor field form, or `link:` in the scheme) and picking an item in one picks the item with the same name in the others, each writing its own short code
 --         Visual Editor: fixed a crash ("attempt to call a nil value (field 'FindSharedShorts')") when ticking "Use an existing $wildcard" in the field form
@@ -2820,9 +2822,19 @@ function ProcessItems(mode, num_items, name, enumeration, meta, preview)
 
   if #queue > 0 then
     if meta then return queue end
-    enumeration.num = #queue
     local rows = preview and {} or nil
     local group_of   = wgt.overlap and GetOverlapGroups(queue) or nil
+    -- "Singles" counts renaming targets: with overlap grouping, a stack of
+    -- overlapping items is one target, so count groups rather than items.
+    if group_of then
+      local seen, count = {}, 0
+      for _, g in pairs(group_of) do
+        if not seen[g] then seen[g] = true; count = count + 1 end
+      end
+      enumeration.num = count
+    else
+      enumeration.num = #queue
+    end
     local group_nums = {}
     for idx, item_data in ipairs(queue) do
       local item, take, wildcards, item_start, item_end, item_num, item_name = table.unpack(item_data)

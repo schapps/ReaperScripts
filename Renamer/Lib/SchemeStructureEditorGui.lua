@@ -974,7 +974,11 @@ function SchemeStructureEditorGui.DrawCreatePopup(ctx, source_path, top_level_fi
         rv, form.num_value = reaper.ImGui_InputText(ctx, "##NumValue", form.num_value)
         reaper.ImGui_Text(ctx, "Zero Padding")
         rv, form.zeroes = reaper.ImGui_InputText(ctx, "##Zeroes", form.zeroes)
-        rv, form.singles = reaper.ImGui_Checkbox(ctx, "Singles", form.singles)
+        rv, form.singles = reaper.ImGui_Checkbox(ctx, "Number single items (e.g. _01)", form.singles)
+        Helpers.ImGui_Tooltip("When on, a lone item, region or track still gets a number " ..
+          "(Mud_Step_01).\n\nWhen off, the number is left out if only one target is being " ..
+          "renamed (Mud_Step), and only added when renaming two or more.\n\n" ..
+          "With overlap grouping on, a stack of overlapping items counts as one target.")
       end
 
       reaper.ImGui_Spacing(ctx)
