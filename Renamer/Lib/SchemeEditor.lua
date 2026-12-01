@@ -446,12 +446,12 @@ end
 -- references $name - not just `value:`/`id:`, since the real substitution
 -- pass is a blind textual replace that can hit ANY scalar property (see
 -- SchemeStructureEditor's ReplaceFieldProperties, which discovered
--- Example.yaml's `hint: $bodyHint`). The trailing `%f[%W]` frontier is a
+-- Example.yaml's `hint: $bodyHint`). The trailing `%f[^%w_]` frontier is a
 -- zero-width assertion (matches a position, consumes no characters) so a
 -- search for "$countries" doesn't false-positive on some other, longer
 -- name that happens to share that prefix (e.g. "$countriesExtra").
 function M.FindWildcardUsageLines(lines, name)
-  local pattern = "%$" .. EscapePattern(name) .. "%f[%W]"
+  local pattern = "%$" .. EscapePattern(name) .. "%f[^%w_]"
   local usages = {}
   for i, line in ipairs(lines) do
     if not (line:sub(1, 1) == "$" and line:match("^%$" .. EscapePattern(name) .. "%s*:")) then
@@ -705,7 +705,7 @@ function M.CommitRenameWildcard(source_path, old_name, new_name)
   end
 
   local ok, result = pcall(function()
-    local pattern = "%$" .. EscapePattern(old_name) .. "%f[%W]"
+    local pattern = "%$" .. EscapePattern(old_name) .. "%f[^%w_]"
     local replacement = "$" .. new_name
     lines[def_line] = lines[def_line]:gsub(pattern, replacement)
     for _, i in ipairs(usage_lines) do

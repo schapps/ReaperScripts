@@ -1,6 +1,6 @@
 -- @description Schapps Renamer - a fork of The Last Renamer
 -- @author Aaron Cendan, modified by Stephen Schappler
--- @version 1.22
+-- @version 1.23
 -- @about
 --   # The Last Renamer (schapps fork)
 --   Based on acendan_The Last Renamer v2.32 by Aaron Cendan
@@ -11,6 +11,7 @@
 --   Meta/*.{yaml}
 --   Lib/*.{lua}
 -- @changelog
+--   v1.23 Fixed dropdowns turning into text fields in schemes where one $wildcard name starts with another (e.g. $Character and $CharacterSEType); it could appear or vanish whenever the scheme reloaded, such as after adding a field. Wildcards defined further down the file, written as "$Name : [...]", or containing a % now load correctly too.
 --   v1.22 Visual Editor: picking a $wildcard for a dropdown now prefills the short codes other fields already use for it
 --   v1.21 Visual Editor: editing a dropdown that uses a shared $wildcard now keeps the wildcard link. Its item names are greyed out (edit them via Manage Wildcards) and you can give each item a short code for this field only, when creating or editing the field.
 --         Fields sharing a $wildcard list keep their own short codes lined up with it when items are added, moved, or removed (main-window right-click menu or Manage Wildcards); a new item's code starts as its own name.
@@ -472,25 +473,27 @@ acendan.loadYaml = function(filename)
   end
   local content = readAll(filename)
 
-  -- Replace $wildcards
-  local new_content = ""
-  local wildcards = {}
+  -- Replace $wildcards. Pass 1 collects every "$name: value" definition
+  -- (column 0) wherever it sits in the file; pass 2 replaces each $name
+  -- reference with its value. Each reference is matched as a WHOLE name
+  -- ("%$([%w_]+)" is greedy), so $Character never eats the start of
+  -- $CharacterSEType - the old per-wildcard gsub did, depending on pairs()
+  -- order, turning that dropdown into a text field. The replacement is a
+  -- function, so a '%' in a wildcard's items is taken literally. Unknown
+  -- names are left as they are.
+  local lines, wildcards = {}, {}
   for line in content:gmatch("([^\r\n]*)\r?\n?") do
     if line:sub(1, 1) == "$" and line:find(":") then
-      local wc_key = line:match("%$(.-):")
-      local wc_val = line:match(": (.*)")
-      wildcards[wc_key] = wc_val
-      line = ""
-    else
-      for k, v in pairs(wildcards) do
-        line = line:gsub("%$" .. k, v)
-      end
-    end
-    if #line > 0 then
-      new_content = new_content .. line .. "\r\n"
+      local wc_key, wc_val = line:match("^%$([%w_]+)%s*:%s*(.-)%s*$")
+      if wc_key then wildcards[wc_key] = wc_val end
+    elseif #line > 0 then
+      lines[#lines + 1] = line
     end
   end
-  content = new_content
+  for i, line in ipairs(lines) do
+    lines[i] = line:gsub("%$([%w_]+)", function(name) return wildcards[name] end)
+  end
+  content = table.concat(lines, "\r\n") .. "\r\n"
 
   return yaml.eval(content)
 end
