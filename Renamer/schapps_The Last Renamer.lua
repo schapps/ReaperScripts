@@ -1,6 +1,6 @@
 -- @description Schapps Renamer - a fork of The Last Renamer
 -- @author Aaron Cendan, modified by Stephen Schappler
--- @version 1.23
+-- @version 1.24
 -- @about
 --   # The Last Renamer (schapps fork)
 --   Based on acendan_The Last Renamer v2.32 by Aaron Cendan
@@ -11,6 +11,10 @@
 --   Meta/*.{yaml}
 --   Lib/*.{lua}
 -- @changelog
+--   v1.24 Visual Editor: "Show when parent is" (field form and Move to...) has an "All" checkbox that ticks or clears every option at once
+--         Manage Wildcards: list items can be reordered with ^/v; Save List moves every field's short codes with their items and keeps each field's selected item
+--         Manage Wildcards: each wildcard is a collapsible section (remembered between runs), and the Close button stays pinned at the bottom while the list scrolls
+--         Visual Editor: move up / move down / remove buttons on list rows (field options, Manage Wildcards, Root Settings) use proper icons instead of ^ v x
 --   v1.23 Fixed dropdowns turning into text fields in schemes where one $wildcard name starts with another (e.g. $Character and $CharacterSEType); it could appear or vanish whenever the scheme reloaded, such as after adding a field. Wildcards defined further down the file, written as "$Name : [...]", or containing a % now load correctly too.
 --   v1.22 Visual Editor: picking a $wildcard for a dropdown now prefills the short codes other fields already use for it
 --   v1.21 Visual Editor: editing a dropdown that uses a shared $wildcard now keeps the wildcard link. Its item names are greyed out (edit them via Manage Wildcards) and you can give each item a short code for this field only, when creating or editing the field.
@@ -422,6 +426,37 @@ function acendan.ImGui_Tooltip(desc, wrap_pos)
       reaper.ImGui_EndTooltip(ctx)
     end
   end
+end
+
+-- Small square icon button (a Font Awesome glyph from the shared theme),
+-- as tall as an InputText row so it lines up beside one. Used for the
+-- move up / move down / remove buttons on list rows. Unlike
+-- theme.IconButton, the glyph is drawn with ImGui_GetColor, which applies
+-- the current style alpha, so it dims inside BeginDisabled like the
+-- button does. `id` must be unique within the current ID scope.
+acendan.Icons = {
+  UP     = theme.Icons.CHEVRON_UP,
+  DOWN   = theme.Icons.CHEVRON_DOWN,
+  REMOVE = theme.Icons.CLOSE,
+}
+
+function acendan.ImGui_SmallIconButtonSize()
+  return reaper.ImGui_GetFrameHeight(ctx)
+end
+
+function acendan.ImGui_SmallIconButton(icon, id, tooltip)
+  local size = reaper.ImGui_GetFrameHeight(ctx)
+  local glyph_size = math.floor(reaper.ImGui_GetFontSize(ctx) * 0.75 + 0.5)
+  local clicked = reaper.ImGui_Button(ctx, "##" .. id, size, size)
+  if tooltip then acendan.ImGui_Tooltip(tooltip) end
+  local x0, y0 = reaper.ImGui_GetItemRectMin(ctx)
+  theme.PushIconFont(ctx, glyph_size)
+  local gw, gh = reaper.ImGui_CalcTextSize(ctx, icon)
+  reaper.ImGui_DrawList_AddText(reaper.ImGui_GetWindowDrawList(ctx),
+    x0 + (size - gw) * 0.5, y0 + (size - gh) * 0.5,
+    reaper.ImGui_GetColor(ctx, reaper.ImGui_Col_Text()), icon)
+  theme.PopIconFont(ctx)
+  return clicked
 end
 
 function acendan.ImGui_Button(label, callback, color)
@@ -1532,7 +1567,11 @@ function Main()
       -- one per field whose selection needs re-resolving after the edit.
       for _, req in ipairs(p.requests) do
         local field = SchemeEditor.LookupFieldByPath(root, req.path)
-        if field and req.new_value then
+        if field and req.clear then
+          -- Its selected item was removed from a shared list.
+          field.selected = nil
+          DeleteCurrentValue((p.is_meta and "Metadata" or wgt.data.title) .. " - " .. field.field)
+        elseif field and req.new_value then
           local idx = acendan.tableContainsVal(field.value, req.new_value)
           if idx then
             field.selected = idx

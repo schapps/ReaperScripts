@@ -355,7 +355,7 @@ function SchemeVisualizer.DrawWindow(ctx, data)
     reaper.ImGui_SameLine(ctx)
     reaper.ImGui_TextDisabled(ctx, "Right-click the canvas or a node to add fields.")
 
-    local wildcards_reload_requests = StructureGui.DrawWildcardsPopup(ctx, source_path)
+    local wildcards_reload_requests = StructureGui.DrawWildcardsPopup(ctx, source_path, data.fields)
     if wildcards_reload_requests then
       reload = { is_meta = false, requests = wildcards_reload_requests }
     end
