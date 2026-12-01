@@ -66,6 +66,7 @@ local form = {
   capitalization_idx = 1,
   separator = "",
   help = "",
+  link = "",            -- dropdown: link group name ("" = not linked)
   options = {},         -- dropdown: array of { value = "", short = "" }
   use_short = false,
   use_wildcard = false, -- dropdown: use an existing $wildcard instead of literal options
@@ -294,6 +295,7 @@ local function ResetForm(mode, parent_field, target)
   form.capitalization_idx = 1
   form.separator = ""
   form.help = ""
+  form.link = ""
   form.options = { { value = "", short = "" } }
   form.use_short = false
   form.use_wildcard = false
@@ -343,6 +345,7 @@ local function ResetFormForEdit(field, parent_field)
   form.capitalization_idx = IndexOf(CAPITALIZATION_OPTIONS, field.capitalization)
   form.separator = field.separator or ""
   form.help = field.help or ""
+  form.link = field.link ~= nil and tostring(field.link) or ""
 
   form.options = { { value = "", short = "" } }
   form.use_short = false
@@ -597,6 +600,8 @@ local function BuildFieldSpec()
   }
 
   if type_key == "dropdown" then
+    local link = (form.link or ""):match("^%s*(.-)%s*$")
+    spec.link = link ~= "" and link or nil
     if form.use_wildcard then
       spec.wildcard_ref = form.wildcard_ref
       if form.use_short and form.wildcard_ref then
@@ -876,6 +881,28 @@ end
 --
 -- Returns a reload_requests array (non-nil) once a field is successfully
 -- created this frame, else nil.
+-- Lists the other dropdowns already in the form's link group, so it's clear
+-- what typing a group name will link this field to.
+local function DrawLinkGroupMembers(ctx, top_level_fields)
+  local group = (form.link or ""):match("^%s*(.-)%s*$")
+  if group == "" then return end
+  local names = {}
+  local function walk(fields)
+    for _, f in ipairs(fields or {}) do
+      if f ~= form.target_field and f.link ~= nil and tostring(f.link) == group and type(f.value) == "table" then
+        names[#names + 1] = tostring(f.field)
+      end
+      walk(f.fields)
+    end
+  end
+  walk(top_level_fields)
+  if #names == 0 then
+    reaper.ImGui_TextDisabled(ctx, "No other dropdowns in this group yet.")
+  else
+    reaper.ImGui_TextDisabled(ctx, "Linked with: " .. table.concat(names, ", "))
+  end
+end
+
 function SchemeStructureEditorGui.DrawCreatePopup(ctx, source_path, top_level_fields)
   if form.pending_open then
     form.pending_open = false
@@ -976,6 +1003,15 @@ function SchemeStructureEditorGui.DrawCreatePopup(ctx, source_path, top_level_fi
 
         reaper.ImGui_Text(ctx, "Help Text (optional)")
         rv, form.help = reaper.ImGui_InputText(ctx, "##Help", form.help)
+
+        if type_key == "dropdown" then
+          reaper.ImGui_Text(ctx, "Link Group (optional)")
+          rv, form.link = reaper.ImGui_InputTextWithHint(ctx, "##LinkGroup", "e.g. character", form.link)
+          Helpers.ImGui_Tooltip("Dropdowns with the same link group pick the same item: choosing one\n" ..
+            "selects the item with the same name in the others (or clears them if\n" ..
+            "they don't have it). Each field still uses its own short codes.")
+          DrawLinkGroupMembers(ctx, top_level_fields)
+        end
       end
 
       -- GetCursorPosY is in window coordinates including scroll, so this is

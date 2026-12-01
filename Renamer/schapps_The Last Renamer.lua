@@ -1,6 +1,6 @@
 -- @description Schapps Renamer - a fork of The Last Renamer
 -- @author Aaron Cendan, modified by Stephen Schappler
--- @version 1.25
+-- @version 1.26
 -- @about
 --   # The Last Renamer (schapps fork)
 --   Based on acendan_The Last Renamer v2.32 by Aaron Cendan
@@ -11,6 +11,8 @@
 --   Meta/*.{yaml}
 --   Lib/*.{lua}
 -- @changelog
+--   v1.26 Dropdowns can be linked: give them the same link group (Visual Editor field form, or `link:` in the scheme) and picking an item in one picks the item with the same name in the others, each writing its own short code
+--         Visual Editor: fixed a crash ("attempt to call a nil value (field 'FindSharedShorts')") when ticking "Use an existing $wildcard" in the field form
 --   v1.25 Visual Editor: middle-mouse drag pans the canvas (works over nodes too)
 --         Visual Editor: fixed an "ImGui_EndChild: Assertion failed" error after collapsing or shrinking the window, which kept coming back on every reopen
 --   v1.24 Visual Editor: "Show when parent is" (field form and Move to...) has an "All" checkbox that ticks or clears every option at once
@@ -729,6 +731,9 @@ function LoadField(field)
     if rv then
       field.selected = rownum
       AppendSerializedField(serialize, field.field, field.selected)
+      if field.link ~= nil then
+        PropagateLinkedSelection(meta and wgt.meta.fields or wgt.data.fields, field, serialize)
+      end
     end
     if reload_requests then
       wgt.__pending_reload = { is_meta = meta, requests = reload_requests }
@@ -774,6 +779,34 @@ function LoadField(field)
   elseif wildcard_help ~= "" then
     acendan.ImGui_HelpMarker("Wildcards\n" .. wildcard_help)
   end
+end
+
+-- Dropdowns sharing the same `link:` group name pick the same item: when
+-- `src` changes, every other dropdown in that group (anywhere in the scheme,
+-- visible or not) selects the item with the same text, or clears if it has
+-- no such item. Matched by text, not index, so a shorter list (e.g. just the
+-- enemies) can link to a full one. Each field keeps its own short codes.
+function PropagateLinkedSelection(root, src, serialize)
+  local group = tostring(src.link)
+  local text = src.selected and src.value[src.selected]
+  text = text ~= nil and tostring(text) or nil
+  local function walk(fields)
+    for _, f in ipairs(fields or {}) do
+      if f ~= src and f.link ~= nil and tostring(f.link) == group and type(f.value) == "table" then
+        local idx = 0
+        if text then
+          for i, v in ipairs(f.value) do
+            if tostring(v) == text then idx = i; break end
+          end
+        end
+        f.selected = idx
+        if f.filter then reaper.ImGui_TextFilter_Set(f.filter, f.value[idx] or "") end
+        AppendSerializedField(serialize, f.field, f.selected)
+      end
+      walk(f.fields)
+    end
+  end
+  walk(root)
 end
 
 function PassesIDCheck(field, parent)

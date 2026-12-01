@@ -129,6 +129,9 @@ function M.SerializeNewFieldBlock(field_spec, item_indent, style)
     if field_spec.default then
       emit(pad_prop .. "default: " .. tostring(math.floor(field_spec.default)))
     end
+    if field_spec.link and field_spec.link ~= "" then
+      emit(pad_prop .. 'link: "' .. EscapeDquote(field_spec.link) .. '"')
+    end
 
   elseif field_spec.type == "text" then
     local val_tok, verr = Editor.QuoteBareToken(field_spec.value or "", style.quote_char, false)
@@ -1059,6 +1062,12 @@ end
 -- thin-wrapper policy as the wildcard commits above.
 function M.CommitReorderOption(field, source_path, from_index, to_index)
   return Editor.CommitReorderItemTo(field, source_path, from_index, to_index)
+end
+
+-- Short codes other fields already use for $name's items (field form
+-- prefill when a dropdown picks an existing wildcard).
+function M.FindSharedShorts(source_path, name, exclude_line)
+  return Editor.FindSharedShorts(source_path, name, exclude_line)
 end
 
 -- ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
