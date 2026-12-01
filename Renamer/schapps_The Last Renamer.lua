@@ -1,6 +1,6 @@
 -- @description Schapps Renamer - a fork of The Last Renamer
 -- @author Aaron Cendan, modified by Stephen Schappler
--- @version 1.28
+-- @version 1.29
 -- @about
 --   # The Last Renamer (schapps fork)
 --   Based on acendan_The Last Renamer v2.32 by Aaron Cendan
@@ -11,6 +11,7 @@
 --   Meta/*.{yaml}
 --   Lib/*.{lua}
 -- @changelog
+--   v1.29 New "Files" target: rename audio (or any) files on disk. Pick Target > Files and a pane opens on the right; drag files or folders in from Finder/Explorer (or use + to pick several), then rename them with your scheme like items. The pane previews each file's current and new name, flags problems in red (empty names, two files getting the same name, a name that already exists), and refuses the whole batch until they're fixed. Extensions are kept. Takes in the open project that use a renamed file are pointed at the new name. "Undo Rename" (top right of the pane) puts the names back (REAPER's own Undo can't touch files on disk). Capture Name and Auto Populate read the selected file's name. The divider between the naming fields and the pane can be dragged.
 --   v1.28 Visual Editor: the Enumeration "Singles" checkbox is now "Number single items (e.g. _01)", with a tooltip explaining it
 --         Fixed: with overlap grouping on, a single stack of overlapping items still got a number when "Number single items" was off
 --   v1.27 Visual Editor: clearer node connections. Each parent has its own vertical trunk with a branch into each child, and the condition label (e.g. "Feet") sits on that branch right next to its child. A parent's first child shares its row. Hovering or selecting a node highlights its connections.
@@ -556,6 +557,10 @@ local SCRIPT_DIR  = ({ reaper.get_action_context() })[2]:sub(1,
 -- window is plainly resizable, same size regardless of which tab is active,
 -- and simply remembers the user's own last resize across sessions).
 local WINDOW_SIZE  = { width = 500, height = 700 }
+local FILES_PANE_WIDTH     = 460   -- default width of the Files target's pane (unscaled px)
+local FILES_PANE_MIN_WIDTH = 260
+local NAMING_MIN_WIDTH     = 320   -- the naming side never gets narrower than this
+local SPLITTER_WIDTH       = 8
 local WINDOW_FLAGS = reaper.ImGui_WindowFlags_NoCollapse()
 local CONFIG_FLAGS = reaper.ImGui_ConfigFlags_DockingEnable() | reaper.ImGui_ConfigFlags_NavEnableKeyboard()
 local SLIDER_FLAGS = reaper.ImGui_SliderFlags_AlwaysClamp()
@@ -618,6 +623,8 @@ local SchemeVisualizer          = dofile(script_path .. "Lib" .. SEP .. "SchemeV
 -- further down.
 local NamePredictor             = dofile(script_path .. "Lib" .. SEP .. "NamePredictor.lua")
 local QuickNamingGui            = dofile(script_path .. "Lib" .. SEP .. "QuickNamingGui.lua")
+-- Also init()'d at the bottom of this file, for the same reason.
+local FilesPane                 = dofile(script_path .. "Lib" .. SEP .. "FilesPane.lua")
 SchemeEditorGui.init(SchemeEditor, acendan)
 P4Integration.init({
   msg         = acendan.msg,
@@ -664,6 +671,12 @@ function Init()
   wgt.targets.Regions = { "Selected", "All", "Time Selection", "Edit Cursor" }
   wgt.targets.Items   = { "Selected", "All" }
   wgt.targets.Tracks  = { "Selected", "All" }
+  wgt.targets.Files   = { "Selected", "All" }
+  wgt.files_pane_w    = tonumber(GetPreviousValue("opt_files_pane_w", FILES_PANE_WIDTH))
+  -- Reopening with the Files target: start wide enough for its pane.
+  if GetPreviousValue("target", nil) == "Files" then
+    wgt.window_w = math.max(wgt.window_w, WINDOW_SIZE.width + wgt.files_pane_w)
+  end
 
   if not LoadScheme(wgt.scheme) then wgt.scheme = nil end
 
@@ -850,6 +863,10 @@ function LoadTargets()
         SetCurrentValue("target", target)
         wgt.mode = nil
         DeleteCurrentValue("mode")
+        -- Make room for the Files pane if the window is too narrow for it.
+        if target == "Files" and wgt.window_w < WINDOW_SIZE.width + wgt.files_pane_w then
+          wgt.__pending_resize = { WINDOW_SIZE.width + wgt.files_pane_w, wgt.window_h }
+        end
       end
     end
     reaper.ImGui_EndCombo(ctx)
@@ -1129,9 +1146,14 @@ function TabNaming()
 
   local capture_label = "Capture Name"
   Button(capture_label, function()
-    local sel_item = reaper.GetSelectedMediaItem(0, 0)
-    if sel_item then AutoFillFromItem(sel_item, true) end
-  end, "Captures the name of the currently selected item and populates the naming fields.\n\nUse this when Auto Populate is off, or to force-capture an item that doesn't match the current scheme.")
+    if wgt.target == "Files" then
+      local file = FilesPane.FirstSelected()
+      if file then AutoFillFromName(file.base, true) end
+    else
+      local sel_item = reaper.GetSelectedMediaItem(0, 0)
+      if sel_item then AutoFillFromItem(sel_item, true) end
+    end
+  end, "Captures the name of the currently selected item (or file, with the Files target) and populates the naming fields.\n\nUse this when Auto Populate is off, or to force-capture a name that doesn't match the current scheme.")
 
   reaper.ImGui_SameLine(ctx)
   local clear_label = "Clear All Fields"
@@ -1147,6 +1169,11 @@ function TabNaming()
 
   local preview_name = SanitizeName(wgt.name, wgt.enumeration, {}, true)
   ValidateFields(preview_name)
+  -- Feeds the Files pane's New Name column (Quick Naming does the same
+  -- through its own preview table).
+  if wgt.target == "Files" then
+    PreviewRename(wgt.target, wgt.mode, wgt.name, wgt.enumeration or DefaultEnumeration())
+  end
   reaper.ImGui_SetCursorPosY(ctx, reaper.ImGui_GetCursorPosY(ctx) + 20)
   -- The shared theme's PrimaryButton owns its own (bold, 1.3x) font, unlike
   -- the other buttons here which get their "big" look from a manual 1.5x
@@ -1246,7 +1273,8 @@ function TabMetadata()
   reaper.ImGui_SeparatorText(ctx, "Targets")
   LoadTargets()
 
-  local disabled = not wgt.target or wgt.target == "Tracks" or not wgt.mode
+  local unsupported = wgt.target == "Tracks" or wgt.target == "Files"
+  local disabled = not wgt.target or unsupported or not wgt.mode
   if disabled then reaper.ImGui_BeginDisabled(ctx) end
 
   Button("Apply Metadata", ApplyMetadata,
@@ -1256,7 +1284,7 @@ function TabMetadata()
   if disabled then
     reaper.ImGui_SameLine(ctx)
     local warning = wgt.target and
-        ((wgt.target == "Tracks" or wgt.mode) and "Unsupported metadata target: " .. wgt.target or
+        ((unsupported or wgt.mode) and "Unsupported metadata target: " .. wgt.target or
           "Please select a mode for: " .. wgt.target) or "Please select a target."
     reaper.ImGui_TextColored(ctx, 0xFFFF00BB, warning)
     reaper.ImGui_EndDisabled(ctx)
@@ -1621,13 +1649,29 @@ function Main()
     end
   end
 
-  -- Auto-fill fields from selected item's take name when selection changes
+  -- Auto-fill fields from the selected item's take name (or, with the
+  -- Files target, the first selected file's name) when the selection changes
   if wgt.data and GetPreviousValue("opt_auto_populate", false) == "true" then
-    local sel_item = reaper.GetSelectedMediaItem(0, 0)
-    if sel_item ~= wgt.last_selected_item then
-      wgt.last_selected_item = sel_item
-      if sel_item then AutoFillFromItem(sel_item) end
+    if wgt.target == "Files" then
+      local file = FilesPane.FirstSelected()
+      local path = file and file.path
+      if path ~= wgt.last_selected_file then
+        wgt.last_selected_file = path
+        if file then AutoFillFromName(file.base) end
+      end
+    else
+      local sel_item = reaper.GetSelectedMediaItem(0, 0)
+      if sel_item ~= wgt.last_selected_item then
+        wgt.last_selected_item = sel_item
+        if sel_item then AutoFillFromItem(sel_item) end
+      end
     end
+  end
+
+  if wgt.__pending_resize then
+    local scale = acendan.ImGui_GetScale()
+    reaper.ImGui_SetNextWindowSize(ctx, wgt.__pending_resize[1] * scale, wgt.__pending_resize[2] * scale)
+    wgt.__pending_resize = nil
   end
 
   acendan.ImGui_PushStyles()
@@ -2329,6 +2373,10 @@ end
 -- one free-type text box, so its own "Capture Name" button only needs the
 -- raw take name itself, unparsed, for the user to drop in and edit further.
 function GetSelectedItemName()
+  if wgt.target == "Files" then
+    local file = FilesPane.FirstSelected()
+    return file and file.base or nil
+  end
   local item = reaper.GetSelectedMediaItem(0, 0)
   if not item then return nil end
   local take = reaper.GetActiveTake(item)
@@ -2379,10 +2427,14 @@ local function StripEnumerationSuffix(parts)
 end
 
 function AutoFillFromItem(item, force)
-  if not wgt.data or not wgt.data.fields or not wgt.data.separator then return end
   local take = reaper.GetActiveTake(item)
   if not take then return end
   local _, name = reaper.GetSetMediaItemTakeInfo_String(take, "P_NAME", "", false)
+  AutoFillFromName(name, force)
+end
+
+function AutoFillFromName(name, force)
+  if not wgt.data or not wgt.data.fields or not wgt.data.separator then return end
   if not name or name == "" then return end
 
   local parts = SplitBySep(name, wgt.data.separator)
@@ -2470,10 +2522,55 @@ function NamingModeTabItem(mode_key, name, tab, do_restore, accent_color)
       SetCurrentValue("opt_naming_mode", mode_key)
     end
     reaper.ImGui_PushStyleVar(ctx, reaper.ImGui_StyleVar_FramePadding(), COMPACT_FRAME_PADDING[1], COMPACT_FRAME_PADDING[2])
-    tab()
+    if wgt.target == "Files" then
+      WithFilesPane(tab)
+    else
+      tab()
+    end
     reaper.ImGui_PopStyleVar(ctx, 1)
     reaper.ImGui_EndTabItem(ctx)
   end
+end
+
+-- Files target: the naming tab on the left, the Files pane on the right,
+-- with a draggable divider between them (its width is remembered).
+function WithFilesPane(tab)
+  local scale = acendan.ImGui_GetScale()
+  local avail_w = select(1, reaper.ImGui_GetContentRegionAvail(ctx))
+  local split_w = SPLITTER_WIDTH * scale
+  local max_w = math.max(FILES_PANE_MIN_WIDTH * scale, avail_w - split_w - NAMING_MIN_WIDTH * scale)
+  local pane_w = math.min(math.max(wgt.files_pane_w * scale, FILES_PANE_MIN_WIDTH * scale), max_w)
+
+  if reaper.ImGui_BeginChild(ctx, "##naming_side", avail_w - pane_w - split_w, 0) then
+    tab()
+  end
+  reaper.ImGui_EndChild(ctx)
+
+  reaper.ImGui_SameLine(ctx, 0, 0)
+  local x, y = reaper.ImGui_GetCursorScreenPos(ctx)
+  local _, h = reaper.ImGui_GetContentRegionAvail(ctx)
+  reaper.ImGui_InvisibleButton(ctx, "##files_splitter", split_w, h)
+  local active = reaper.ImGui_IsItemActive(ctx)
+  local hovered = reaper.ImGui_IsItemHovered(ctx)
+  if active or hovered then
+    reaper.ImGui_SetMouseCursor(ctx, reaper.ImGui_MouseCursor_ResizeEW())
+  end
+  if active then
+    local dx = reaper.ImGui_GetMouseDelta(ctx)
+    wgt.files_pane_w = math.min(math.max(pane_w - dx, FILES_PANE_MIN_WIDTH * scale), max_w) / scale
+  elseif reaper.ImGui_IsItemDeactivated(ctx) then
+    SetCurrentValue("opt_files_pane_w", math.floor(wgt.files_pane_w))
+  end
+  local line_col = reaper.ImGui_GetStyleColor(ctx, (active or hovered)
+    and reaper.ImGui_Col_SeparatorHovered() or reaper.ImGui_Col_Separator())
+  local draw_list = reaper.ImGui_GetWindowDrawList(ctx)
+  reaper.ImGui_DrawList_AddLine(draw_list, x + split_w / 2, y, x + split_w / 2, y + h, line_col, 1)
+
+  reaper.ImGui_SameLine(ctx, 0, 0)
+  if reaper.ImGui_BeginChild(ctx, "##files_pane", pane_w, 0) then
+    FilesPane.Draw(ctx, wgt.mode)
+  end
+  reaper.ImGui_EndChild(ctx)
 end
 
 -- ~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2536,6 +2633,17 @@ function RunExportScript()
   end
 end
 
+-- Numbering used when the scheme has no Enumeration field of its own.
+function DefaultEnumeration()
+  return {
+    start    = 1,
+    zeroes   = 1,
+    singles  = false,
+    wildcard = "$enum",
+    sep      = wgt.data.separator
+  }
+end
+
 function Rename(target, mode, name, enumeration)
   if not target or not mode then
     return "Missing renaming target!"
@@ -2545,14 +2653,12 @@ function Rename(target, mode, name, enumeration)
     if FindField(wgt.data.fields, "Enumeration") then
       return "Missing enumeration!"
     else
-      enumeration = {
-        start    = 1,
-        zeroes   = 1,
-        singles  = false,
-        wildcard = "$enum",
-        sep      = wgt.data.separator
-      }
+      enumeration = DefaultEnumeration()
     end
+  end
+
+  if target == "Files" then
+    return FilesPane.Apply(mode, name, enumeration)
   end
 
   if target == "Regions" then
@@ -2590,7 +2696,9 @@ function PreviewRename(target, mode, name, enumeration)
   name = name or ""
 
   local result
-  if target == "Regions" then
+  if target == "Files" then
+    return FilesPane.Plan(mode, name, enumeration, true)
+  elseif target == "Regions" then
     local _, num_markers, num_regions = reaper.CountProjectMarkers(0)
     result = num_regions > 0 and ProcessRegions(mode, num_markers + num_regions, name, enumeration, false, true)
         or "Project has no Regions to rename!"
@@ -3058,6 +3166,14 @@ QuickNamingGui.init(NamePredictor, {
   GetSelectedItemName  = GetSelectedItemName,
   HasExportScript      = HasExportScript,
   RunExportScript      = RunExportScript,
+}, acendan, theme)
+FilesPane.init({
+  SanitizeName     = SanitizeName,
+  PadZeroes        = PadZeroes,
+  GetPreviousValue = GetPreviousValue,
+  SetCurrentValue  = SetCurrentValue,
+  win              = WIN,
+  sep              = SEP,
 }, acendan, theme)
 
 -- ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

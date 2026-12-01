@@ -569,8 +569,14 @@ function QuickNamingGui.DrawTabContent(ctx, wgt)
     local footer_h = wgt.quick.targets_footer_h or
         (reaper.ImGui_GetTextLineHeightWithSpacing(ctx) + 3 * reaper.ImGui_GetFrameHeightWithSpacing(ctx))
     local table_h = math.max(QUICK_PREVIEW_TABLE_HEIGHT * scale, avail_h - footer_h)
+    -- The Files target previews in its own pane, next to this tab.
+    local files_target = wgt.target == "Files"
+    if files_target then
+      table_h = 0
+      reaper.ImGui_TextDisabled(ctx, "Old and new file names are shown in the Files pane.")
+    end
     acendan.ImGui_PushMonoFont(13)
-    if reaper.ImGui_BeginTable(ctx, "quick_naming_preview", 2, table_flags, avail_w, table_h) then
+    if not files_target and reaper.ImGui_BeginTable(ctx, "quick_naming_preview", 2, table_flags, avail_w, table_h) then
       reaper.ImGui_TableSetupColumn(ctx, "Current Name")
       reaper.ImGui_TableSetupColumn(ctx, "New Name")
       reaper.ImGui_TableHeadersRow(ctx)
