@@ -1,6 +1,6 @@
 -- @description Schapps Renamer - a fork of The Last Renamer
 -- @author Aaron Cendan, modified by Stephen Schappler
--- @version 1.31
+-- @version 1.32
 -- @about
 --   # The Last Renamer (schapps fork)
 --   Based on acendan_The Last Renamer v2.32 by Aaron Cendan
@@ -11,6 +11,7 @@
 --   Meta/*.{yaml}
 --   Lib/*.{lua}
 -- @changelog
+--   v1.32 Fixed: with "Auto Clear Fields" on, the script failed to open with "attempt to index a nil value". Auto Clear now actually resets the fields to their defaults when the scheme loads.
 --   v1.31 Settings > Export Script: the path can now be typed in, and relative paths (e.g. .\Scripts\My Script.lua) are resolved from the REAPER resource folder. Browse stores scripts inside the resource folder as relative paths. A missing script is flagged in red.
 --   v1.30 The clear buttons next to dropdowns and the Predictive Naming name box now use the same x icon as the Visual Editor
 --   v1.29 New "Files" target: rename audio (or any) files on disk. Pick Target > Files and a pane opens on the right; drag files or folders in from Finder/Explorer (or use + to pick several), then rename them with your scheme like items. The pane previews each file's current and new name, flags problems in red (empty names, two files getting the same name, a name that already exists), and refuses the whole batch until they're fixed. Extensions are kept. Takes in the open project that use a renamed file are pointed at the new name. "Undo Rename" (top right of the pane) puts the names back (REAPER's own Undo can't touch files on disk). Capture Name and Auto Populate read the selected file's name. The divider between the naming fields and the pane can be dragged.
@@ -1838,6 +1839,11 @@ function LoadScheme(scheme)
   if wgt.data then return true end
   wgt.data = ValidateScheme(scheme)
   if not wgt.data then return false end
+  -- Auto clear wipes the saved values before they're recalled, so the fields
+  -- keep their scheme defaults (same as the Clear All Fields button).
+  if GetPreviousValue("opt_auto_clear", false) == "true" then
+    ClearFields(wgt.data.title, wgt.data.fields)
+  end
   RecallSettings(wgt.data.title, wgt.data.fields)
 
   wgt.preset.presets = nil
@@ -1846,7 +1852,6 @@ function LoadScheme(scheme)
   wgt.history.presets = nil
   RecallHistories()
 
-  if GetPreviousValue("opt_auto_clear", false) == "true" then ClearFields(wgt.data.fields) end
   return true
 end
 
