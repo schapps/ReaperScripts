@@ -299,6 +299,7 @@ local function ResetForm(mode, parent_field, target)
   form.use_wildcard = false
   form.wildcard_ref = nil
   form.wildcard_shorts = {}
+  form.wildcard_seeded_ref = nil
   form.text_value = ""
   form.hint = ""
   form.bool_value = false
@@ -348,6 +349,7 @@ local function ResetFormForEdit(field, parent_field)
   form.use_wildcard = false
   form.wildcard_ref = nil
   form.wildcard_shorts = {}
+  form.wildcard_seeded_ref = nil
   form.text_value = ""
   form.hint = ""
   form.bool_value = false
@@ -369,6 +371,7 @@ local function ResetFormForEdit(field, parent_field)
     if field.__wildcard_key then
       form.use_wildcard = true
       form.wildcard_ref = field.__wildcard_key
+      form.wildcard_seeded_ref = field.__wildcard_key -- keep its own codes as-is
       for _, opt in ipairs(form.options) do form.wildcard_shorts[opt.value] = opt.short end
     end
   elseif type(field.value) == "boolean" then
@@ -710,6 +713,20 @@ local function DrawDropdownFields(ctx, source_path)
     end
 
     if not form.wildcard_ref then form.wildcard_ref = defs[1].name end
+    -- First time this form lands on a wildcard, prefill codes other fields
+    -- already use for it (never overwriting codes typed here).
+    if form.wildcard_seeded_ref ~= form.wildcard_ref then
+      form.wildcard_seeded_ref = form.wildcard_ref
+      local exclude = form.target_field and form.target_field.__short_line
+      local any = false
+      for item, code in pairs(Editor.FindSharedShorts(source_path, form.wildcard_ref, exclude)) do
+        if (form.wildcard_shorts[item] or "") == "" then
+          form.wildcard_shorts[item] = code
+          any = true
+        end
+      end
+      if any then form.use_short = true end
+    end
     reaper.ImGui_Text(ctx, "Wildcard")
     local current = FindListWildcard(form.wildcard_ref)
     if reaper.ImGui_BeginCombo(ctx, "##FormWildcard", current and ("$" .. current.name) or "") then

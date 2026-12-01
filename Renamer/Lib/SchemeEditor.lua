@@ -554,6 +554,33 @@ local function RemapSharedShortLines(lines, name, origin, exclude_line)
 end
 M.RemapSharedShortLines = RemapSharedShortLines
 
+-- Short codes other fields already give `$name`'s items, as item -> code.
+-- When several fields use $name, the first non-empty code for each item
+-- wins. `exclude_line` skips one field's short line (the field being
+-- edited). Used to prefill a new field's codes when it picks $name.
+function M.FindSharedShorts(source_path, name, exclude_line)
+  local lines = ReadRawLines(source_path)
+  if not lines then return {} end
+  local def_line = FindWildcardDefLineNow(lines, name)
+  local items = def_line and ParseInlineListLine(lines[def_line], "%$" .. EscapePattern(name))
+  if not items then return {} end
+  local value_pattern = "^%s*value%s*:%s*%$" .. EscapePattern(name) .. "%s*$"
+  local found = {}
+  for i, line in ipairs(lines) do
+    if line:match(value_pattern) then
+      local short_line = FindSiblingShortLine(lines, i)
+      if short_line and short_line ~= exclude_line then
+        local shorts = ParseInlineListLine(lines[short_line], "%-?%s*short") or {}
+        for j, item in ipairs(items) do
+          local code = shorts[j]
+          if found[item] == nil and code and code ~= "" then found[item] = code end
+        end
+      end
+    end
+  end
+  return found
+end
+
 -- File-level wrapper for the main window's add/move actions: backs up,
 -- remaps every other field's short list for `$name`, writes once.
 function M.RemapSharedShortsInFile(source_path, name, origin, exclude_line)
