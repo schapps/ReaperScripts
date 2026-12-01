@@ -1,6 +1,6 @@
 -- @description Schapps Renamer - a fork of The Last Renamer
 -- @author Aaron Cendan, modified by Stephen Schappler
--- @version 1.30
+-- @version 1.31
 -- @about
 --   # The Last Renamer (schapps fork)
 --   Based on acendan_The Last Renamer v2.32 by Aaron Cendan
@@ -11,6 +11,7 @@
 --   Meta/*.{yaml}
 --   Lib/*.{lua}
 -- @changelog
+--   v1.31 Settings > Export Script: the path can now be typed in, and relative paths (e.g. .\Scripts\My Script.lua) are resolved from the REAPER resource folder. Browse stores scripts inside the resource folder as relative paths. A missing script is flagged in red.
 --   v1.30 The clear buttons next to dropdowns and the Predictive Naming name box now use the same x icon as the Visual Editor
 --   v1.29 New "Files" target: rename audio (or any) files on disk. Pick Target > Files and a pane opens on the right; drag files or folders in from Finder/Explorer (or use + to pick several), then rename them with your scheme like items. The pane previews each file's current and new name, flags problems in red (empty names, two files getting the same name, a name that already exists), and refuses the whole batch until they're fixed. Extensions are kept. Takes in the open project that use a renamed file are pointed at the new name. "Undo Rename" (top right of the pane) puts the names back (REAPER's own Undo can't touch files on disk). Capture Name and Auto Populate read the selected file's name. The divider between the naming fields and the pane can be dragged.
 --   v1.28 Visual Editor: the Enumeration "Singles" checkbox is now "Number single items (e.g. _01)", with a tooltip explaining it
@@ -1457,17 +1458,23 @@ function TabSettings()
   reaper.ImGui_SeparatorText(ctx, "Export Script")
 
   local export_path = GetPreviousValue("opt_export_script", nil)
-  local display_path = (export_path and export_path ~= "" and export_path ~= "false")
-                       and export_path or "None configured"
-  reaper.ImGui_PushTextWrapPos(ctx, 0.0)
-  reaper.ImGui_TextDisabled(ctx, display_path)
-  reaper.ImGui_PopTextWrapPos(ctx)
+  if not export_path or export_path == "false" then export_path = "" end
+  reaper.ImGui_SetNextItemWidth(ctx, -1)
+  local rv_path, typed = reaper.ImGui_InputTextWithHint(ctx, "##export_script", "None configured", export_path)
+  if rv_path then SetCurrentValue("opt_export_script", typed) end
+  acendan.ImGui_Tooltip("Path to the Lua script the Export button runs.\n\n" ..
+    "Relative paths (e.g. .\\Scripts\\My Script.lua) are resolved from the REAPER resource folder:\n" ..
+    reaper.GetResourcePath())
+  if export_path ~= "" and not reaper.file_exists(ResolveExportScriptPath(export_path)) then
+    reaper.ImGui_TextColored(ctx, 0xFF6060FF, "Script not found: " .. ResolveExportScriptPath(export_path))
+  end
 
   if reaper.ImGui_Button(ctx, "Browse...") then
     local path = acendan.promptForFile("Select export script", "", "", "Lua Scripts (*.lua)\0*.lua\0\0")
-    if path then SetCurrentValue("opt_export_script", path) end
+    if path then SetCurrentValue("opt_export_script", MakeExportScriptPathRelative(path)) end
   end
-  acendan.ImGui_Tooltip("Select the Reaper Lua script to run when the Export button is clicked.")
+  acendan.ImGui_Tooltip("Select the Reaper Lua script to run when the Export button is clicked.\n" ..
+    "Scripts inside the REAPER resource folder are stored as relative paths.")
 
   if export_path and export_path ~= "" and export_path ~= "false" then
     reaper.ImGui_SameLine(ctx)
@@ -2623,8 +2630,42 @@ function HasExportScript()
   return export_path and export_path ~= "" and export_path ~= "false"
 end
 
+local function IsAbsolutePath(path)
+  return path:match("^[/\\]") or path:match("^%a:[/\\]")
+end
+
+local function NormalizeSeparators(path)
+  if reaper.GetOS():find("Win") then return (path:gsub("/", "\\")) end
+  return (path:gsub("\\", "/"))
+end
+
+-- Relative export script paths (".\Scripts\x.lua", "Scripts/x.lua") are
+-- resolved from the REAPER resource folder so the setting works across
+-- machines and portable installs.
+function ResolveExportScriptPath(path)
+  if not path or path == "" then return path end
+  if IsAbsolutePath(path) then return NormalizeSeparators(path) end
+  local rel = path:gsub("^%.[/\\]+", "")
+  return NormalizeSeparators(reaper.GetResourcePath() .. "/" .. rel)
+end
+
+-- Browse picks an absolute path; store it relative when it lives inside the
+-- resource folder.
+function MakeExportScriptPathRelative(path)
+  local res = NormalizeSeparators(reaper.GetResourcePath()):gsub("[/\\]+$", "")
+  local norm = NormalizeSeparators(path)
+  local win = reaper.GetOS():find("Win")
+  local a, b = norm:sub(1, #res), res
+  if win then a, b = a:lower(), b:lower() end
+  local sep = norm:sub(#res + 1, #res + 1)
+  if a == b and (sep == "/" or sep == "\\") then
+    return "." .. norm:sub(#res + 1)
+  end
+  return path
+end
+
 function RunExportScript()
-  local export_path = GetPreviousValue("opt_export_script", nil)
+  local export_path = ResolveExportScriptPath(GetPreviousValue("opt_export_script", nil))
   if reaper.file_exists(export_path) then
     local cmd_id = reaper.AddRemoveReaScript(true, 0, export_path, false)
     if cmd_id and cmd_id > 0 then
