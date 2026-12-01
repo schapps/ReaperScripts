@@ -1,6 +1,6 @@
 -- @description Schapps Renamer - a fork of The Last Renamer
 -- @author Aaron Cendan, modified by Stephen Schappler
--- @version 1.24
+-- @version 1.25
 -- @about
 --   # The Last Renamer (schapps fork)
 --   Based on acendan_The Last Renamer v2.32 by Aaron Cendan
@@ -11,6 +11,8 @@
 --   Meta/*.{yaml}
 --   Lib/*.{lua}
 -- @changelog
+--   v1.25 Visual Editor: middle-mouse drag pans the canvas (works over nodes too)
+--         Visual Editor: fixed an "ImGui_EndChild: Assertion failed" error after collapsing or shrinking the window, which kept coming back on every reopen
 --   v1.24 Visual Editor: "Show when parent is" (field form and Move to...) has an "All" checkbox that ticks or clears every option at once
 --         Manage Wildcards: list items can be reordered with ^/v; Save List moves every field's short codes with their items and keeps each field's selected item
 --         Manage Wildcards: each wildcard is a collapsible section (remembered between runs), and the Close button stays pinned at the bottom while the list scrolls

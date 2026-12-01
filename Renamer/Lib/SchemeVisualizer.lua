@@ -107,7 +107,13 @@ local function EnsureLayout(data)
 end
 
 local function DrawCanvas(ctx, w, h, data, source_path)
-  reaper.ImGui_BeginChild(ctx, "canvas", w, h, reaper.ImGui_ChildFlags_Borders())
+  -- BeginChild returns false when the child is collapsed or fully clipped
+  -- (e.g. the window was shrunk/collapsed); EndChild must then NOT be
+  -- called, or it closes the parent window instead (assertion failure).
+  if not reaper.ImGui_BeginChild(ctx, "canvas", w, h, reaper.ImGui_ChildFlags_Borders()) then
+    state.middle_panning = false
+    return nil
+  end
 
   local origin_x, origin_y = reaper.ImGui_GetCursorScreenPos(ctx)
   local draw_list = reaper.ImGui_GetWindowDrawList(ctx)
@@ -275,12 +281,41 @@ local function DrawCanvas(ctx, w, h, data, source_path)
     reaper.ImGui_ResetMouseDragDelta(ctx, 0)
   end
 
+  -- Pan: middle-mouse drag (button 2) works anywhere on the canvas, even
+  -- over nodes (InvisibleButtons only react to the left button). Once
+  -- started inside the canvas, keep panning while the button is held, even
+  -- if the cursor leaves the canvas.
+  -- ReaImGui on macOS doesn't update its mouse position while only the
+  -- middle button is held (GetMouseDragDelta stays 0,0), so track the OS
+  -- cursor instead, converted into ImGui coordinates.
+  local function CursorPos()
+    local nx, ny = reaper.GetMousePosition()
+    return reaper.ImGui_PointConvertNative(ctx, nx, ny, false)
+  end
+  if reaper.ImGui_IsMouseClicked(ctx, 2) and
+      reaper.ImGui_IsWindowHovered(ctx, reaper.ImGui_HoveredFlags_AllowWhenBlockedByActiveItem()) then
+    state.middle_panning = true
+    state.middle_last_x, state.middle_last_y = CursorPos()
+  end
+  if state.middle_panning then
+    if reaper.ImGui_IsMouseDown(ctx, 2) then
+      local mx, my = CursorPos()
+      state.pan_x = state.pan_x + (mx - state.middle_last_x)
+      state.pan_y = state.pan_y + (my - state.middle_last_y)
+      state.middle_last_x, state.middle_last_y = mx, my
+    else
+      state.middle_panning = false
+    end
+  end
+
   reaper.ImGui_EndChild(ctx)
   return reload_requests
 end
 
 local function DrawInspector(ctx, w, h)
-  reaper.ImGui_BeginChild(ctx, "inspector", w, h, reaper.ImGui_ChildFlags_Borders())
+  if not reaper.ImGui_BeginChild(ctx, "inspector", w, h, reaper.ImGui_ChildFlags_Borders()) then
+    return
+  end
   local node = state.selected_node
   if not node then
     reaper.ImGui_TextDisabled(ctx, "Click a node to inspect it.")
@@ -332,6 +367,8 @@ function SchemeVisualizer.DrawWindow(ctx, data)
   Helpers.ImGui_PushStyles()
 
   reaper.ImGui_SetNextWindowSize(ctx, 900, 600, reaper.ImGui_Cond_FirstUseEver())
+  -- Keep room for the canvas next to the fixed-width inspector.
+  reaper.ImGui_SetNextWindowSizeConstraints(ctx, 500, 300, math.huge, math.huge)
   local rv, open = reaper.ImGui_Begin(ctx, "Scheme Visual Editor - " .. (data.title or ""), true)
   local reload = nil
   if rv then
