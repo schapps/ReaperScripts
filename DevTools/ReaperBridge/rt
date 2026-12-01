@@ -132,16 +132,45 @@ cmd_run() {
   fi
 }
 
+# Lists the test REAPER's own on-screen windows (front to back) via a small
+# Swift helper, compiled on first use into the bridge folder.
+winlist() {
+  local bin="$BRIDGE/bin/winlist" src="$REPO/DevTools/ReaperBridge/winlist.swift"
+  if [[ ! -x "$bin" || "$src" -nt "$bin" ]]; then
+    mkdir -p "$(dirname "$bin")"
+    swiftc -O "$src" -o "$bin" >/dev/null || die "could not compile $src"
+  fi
+  local pid; pid="$(pgrep -f "$APP/Contents/MacOS/REAPER" | head -n 1)"
+  [[ -n "$pid" ]] || die "test REAPER is not running (rt start)"
+  "$bin" "$pid"
+}
+
+# Captures windows by id (screencapture -l), never a screen region: a region
+# grab also captures whatever other app happens to be on top. ReaImGui draws
+# popups/modals that spill outside their host as separate REAPER windows, so
+# every REAPER window in FRONT of the target that overlaps it is saved
+# alongside as <file>-1.png, -2.png, ... (the list is front to back).
 cmd_shot() {
   local pattern="${1:-REAPER}" file="${2:-}"
   [[ -n "$file" ]] || file="$BRIDGE/shots/$(date +%Y%m%d_%H%M%S).png"
   mkdir -p "$(dirname "$file")"
-  local rect
-  rect="$(send "local r = H.window_rect($(lua_str "$pattern"))
-    if not r then error('no visible window matching: ' .. $(lua_str "$pattern")) end
-    return string.format('%d,%d,%d,%d', r.x, r.y, r.w, r.h)")"
-  screencapture -x -o -R "$rect" "$file"
+  local wins; wins="$(winlist)"
+  local line id rect
+  line="$(printf '%s\n' "$wins" | awk -F'\t' -v p="$pattern" 'index($3, p) { print; exit }')"
+  [[ -n "$line" ]] || die "no visible test-REAPER window matching: $pattern"
+  id="${line%%$'\t'*}"; rect="$(printf '%s' "$line" | cut -f2)"
+  screencapture -x -o -l "$id" "$file"
   echo "$file"
+  local tx ty tw th n=0
+  IFS=, read -r tx ty tw th <<<"$rect"
+  while IFS=$'\t' read -r wid wrect wname; do
+    [[ "$wid" == "$id" ]] && break
+    local x y w h; IFS=, read -r x y w h <<<"$wrect"
+    (( w > 40 && h > 40 && x < tx + tw && x + w > tx && y < ty + th && y + h > ty )) || continue
+    n=$((n + 1))
+    screencapture -x -o -l "$wid" "${file%.png}-$n.png"
+    echo "${file%.png}-$n.png  ($wname)"
+  done <<<"$wins"
 }
 
 usage() {
@@ -171,7 +200,8 @@ rt - drive the test REAPER ($RES)
   wintext <title>       read text of a window (e.g. an error dialog)
   console               read the ReaScript console text
   clear                 clear the ReaScript console
-  shot [title] [file]   screenshot a window by title substring (default: main window)
+  shot [title] [file]   screenshot a test-REAPER window by title substring (default: main
+                        window), captured by window id so other apps never appear in it
 
 Snippets get helpers: H.snapshot(), H.windows(), H.window_text(t), H.console(),
 H.window_rect(t), H.reset(), H.run_script(path), serialize(v).
