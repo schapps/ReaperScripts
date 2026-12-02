@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="SPS Scripts" commit="63d733f0b4eb3c2286df9cb938f32be206c71b8a">
+<index version="1" name="SPS Scripts" commit="1eea9ce92c44feb697ebd3592748c54021e330a0">
   <category name="Common">
     <reapack name="ReaImGuiTheme.lua" type="script" desc="Schapps ReaImGUI Theme">
       <metadata>
@@ -10676,6 +10676,68 @@ v1.5 Visual Editor: drag and drop support]]></changelog>
         <source file="Lib/SchemeStructureEditorGui.lua">https://github.com/schapps/ReaperScripts/raw/b6ba7ba58eabd62042d055ef22a1a6d4587cff46/Renamer/Lib/SchemeStructureEditorGui.lua</source>
         <source file="Lib/SchemeVisualizer.lua">https://github.com/schapps/ReaperScripts/raw/b6ba7ba58eabd62042d055ef22a1a6d4587cff46/Renamer/Lib/SchemeVisualizer.lua</source>
         <source file="Lib/yaml.lua">https://github.com/schapps/ReaperScripts/raw/b6ba7ba58eabd62042d055ef22a1a6d4587cff46/Renamer/Lib/yaml.lua</source>
+      </version>
+      <version name="1.33" author="Aaron Cendan, modified by Stephen Schappler" time="2026-12-02T22:09:13Z">
+        <changelog><![CDATA[v1.33 Files target: the file list is now always kept in alphabetical order, including when files are added a few at a time and after renaming. Numbers sort naturally (take2 before take10), like Finder/Explorer.
+v1.32 Fixed: with "Auto Clear Fields" on, the script failed to open with "attempt to index a nil value". Auto Clear now actually resets the fields to their defaults when the scheme loads.
+v1.31 Settings > Export Script: the path can now be typed in, and relative paths (e.g. .\Scripts\My Script.lua) are resolved from the REAPER resource folder. Browse stores scripts inside the resource folder as relative paths. A missing script is flagged in red.
+v1.30 The clear buttons next to dropdowns and the Predictive Naming name box now use the same x icon as the Visual Editor
+v1.29 New "Files" target: rename audio (or any) files on disk. Pick Target > Files and a pane opens on the right; drag files or folders in from Finder/Explorer (or use + to pick several), then rename them with your scheme like items. The pane previews each file's current and new name, flags problems in red (empty names, two files getting the same name, a name that already exists), and refuses the whole batch until they're fixed. Extensions are kept. Takes in the open project that use a renamed file are pointed at the new name. "Undo Rename" (top right of the pane) puts the names back (REAPER's own Undo can't touch files on disk). Capture Name and Auto Populate read the selected file's name. The divider between the naming fields and the pane can be dragged.
+v1.28 Visual Editor: the Enumeration "Singles" checkbox is now "Number single items (e.g. _01)", with a tooltip explaining it
+      Fixed: with overlap grouping on, a single stack of overlapping items still got a number when "Number single items" was off
+v1.27 Visual Editor: clearer node connections. Each parent has its own vertical trunk with a branch into each child, and the condition label (e.g. "Feet") sits on that branch right next to its child. A parent's first child shares its row. Hovering or selecting a node highlights its connections.
+v1.26 Dropdowns can be linked: give them the same link group (Visual Editor field form, or `link:` in the scheme) and picking an item in one picks the item with the same name in the others, each writing its own short code
+      Visual Editor: fixed a crash ("attempt to call a nil value (field 'FindSharedShorts')") when ticking "Use an existing $wildcard" in the field form
+v1.25 Visual Editor: middle-mouse drag pans the canvas (works over nodes too)
+      Visual Editor: fixed an "ImGui_EndChild: Assertion failed" error after collapsing or shrinking the window, which kept coming back on every reopen
+v1.24 Visual Editor: "Show when parent is" (field form and Move to...) has an "All" checkbox that ticks or clears every option at once
+      Manage Wildcards: list items can be reordered with ^/v; Save List moves every field's short codes with their items and keeps each field's selected item
+      Manage Wildcards: each wildcard is a collapsible section (remembered between runs), and the Close button stays pinned at the bottom while the list scrolls
+      Visual Editor: move up / move down / remove buttons on list rows (field options, Manage Wildcards, Root Settings) use proper icons instead of ^ v x
+v1.23 Fixed dropdowns turning into text fields in schemes where one $wildcard name starts with another (e.g. $Character and $CharacterSEType); it could appear or vanish whenever the scheme reloaded, such as after adding a field. Wildcards defined further down the file, written as "$Name : [...]", or containing a % now load correctly too.
+v1.22 Visual Editor: picking a $wildcard for a dropdown now prefills the short codes other fields already use for it
+v1.21 Visual Editor: editing a dropdown that uses a shared $wildcard now keeps the wildcard link. Its item names are greyed out (edit them via Manage Wildcards) and you can give each item a short code for this field only, when creating or editing the field.
+      Fields sharing a $wildcard list keep their own short codes lined up with it when items are added, moved, or removed (main-window right-click menu or Manage Wildcards); a new item's code starts as its own name.
+      Edit/Add Field, Add/Rename Item, Manage Wildcards and the other editor forms no longer vanish when you switch to another app and come back.
+      Edit/Add Field form: Save/Cancel stay pinned at the bottom while the rest scrolls; Items/Options, "Show when parent is" and Settings are collapsible sections (remembered between runs), and the parent's options are laid out in columns.
+      New icon button next to Settings opens the Visual Editor for the current scheme.
+v1.20 Fixed the script (including the Visual Editor) quitting when the main window was briefly hidden or minimized, e.g. on alt-tab
+v1.19 Friendlier ReaImGui check: if ReaImGui is missing or too old, the script now says which, explains how to install/update it, and offers to open ReaPack to it (shared check in Schapps ReaImGUI Theme v1.34).
+v1.18 Now uses the shared theme's Push/Pop, so the accent color and fonts from Theme Settings apply here too
+v1.17 Right-clicking a dropdown now offers "Rename Selected..." to rename the selected option (and its short code) in place
+      Respect Overlaps now numbers each overlapping item group separately (01, 02, 03...)
+v1.16 Fixing bug with Capture Name and enumeration
+v1.15 Export button (both naming modes) now uses theme.SecondaryButton
+      instead of a one-off hardcoded color (ReaImGuiTheme.lua v1.30).
+v1.14 DrawTabAccent now delegates to the shared theme.DrawTabAccent
+      (ReaImGuiTheme.lua v1.29) instead of its own duplicate.
+v1.13 Fixed unresolved merge conflict markers in SchemeStructureEditor.lua that broke script loading
+v1.12 Visual pass to match the other Schapps ReaImGui scripts'
+      shared theme (Common/ReaImGuiTheme.lua), on both naming
+      modes
+v1.11 UI/UX improvements
+v1.10 Adding P4 support to check out the yaml file if it is in a p4 managed directory
+v1.9 Fixing bug for entry display when dropdown lists are super long
+v1.8 Visual Editor: the create/edit field form can now use an existing $wildcard directly for a new dropdown ("Use an existing $wildcard" checkbox), instead of creating a literal field and linking it afterward
+v1.7 Visual Editor: new "Link to $wildcard..." right-click action points a field's own dropdown value at an already-existing shared wildcard (the inverse of "Extract to $wildcard...")
+v1.6 Visual Editor: dropdown options in the create/edit field form can now be reordered with Up/Down buttons
+v1.5 Visual Editor: drag and drop support]]></changelog>
+        <source main="main">https://github.com/schapps/ReaperScripts/raw/1eea9ce92c44feb697ebd3592748c54021e330a0/Renamer/schapps_The%20Last%20Renamer.lua</source>
+        <source file="Schemes/Example Game.yaml">https://github.com/schapps/ReaperScripts/raw/1eea9ce92c44feb697ebd3592748c54021e330a0/Renamer/Schemes/Example%20Game.yaml</source>
+        <source file="Schemes/Example Minimal.yaml">https://github.com/schapps/ReaperScripts/raw/1eea9ce92c44feb697ebd3592748c54021e330a0/Renamer/Schemes/Example%20Minimal.yaml</source>
+        <source file="Schemes/Example.yaml">https://github.com/schapps/ReaperScripts/raw/1eea9ce92c44feb697ebd3592748c54021e330a0/Renamer/Schemes/Example.yaml</source>
+        <source file="Schemes/UCS.yaml">https://github.com/schapps/ReaperScripts/raw/1eea9ce92c44feb697ebd3592748c54021e330a0/Renamer/Schemes/UCS.yaml</source>
+        <source file="Meta/meta.yaml">https://github.com/schapps/ReaperScripts/raw/1eea9ce92c44feb697ebd3592748c54021e330a0/Renamer/Meta/meta.yaml</source>
+        <source file="Lib/FilesPane.lua">https://github.com/schapps/ReaperScripts/raw/1eea9ce92c44feb697ebd3592748c54021e330a0/Renamer/Lib/FilesPane.lua</source>
+        <source file="Lib/NamePredictor.lua">https://github.com/schapps/ReaperScripts/raw/1eea9ce92c44feb697ebd3592748c54021e330a0/Renamer/Lib/NamePredictor.lua</source>
+        <source file="Lib/P4Integration.lua">https://github.com/schapps/ReaperScripts/raw/1eea9ce92c44feb697ebd3592748c54021e330a0/Renamer/Lib/P4Integration.lua</source>
+        <source file="Lib/QuickNamingGui.lua">https://github.com/schapps/ReaperScripts/raw/1eea9ce92c44feb697ebd3592748c54021e330a0/Renamer/Lib/QuickNamingGui.lua</source>
+        <source file="Lib/SchemeEditor.lua">https://github.com/schapps/ReaperScripts/raw/1eea9ce92c44feb697ebd3592748c54021e330a0/Renamer/Lib/SchemeEditor.lua</source>
+        <source file="Lib/SchemeEditorGui.lua">https://github.com/schapps/ReaperScripts/raw/1eea9ce92c44feb697ebd3592748c54021e330a0/Renamer/Lib/SchemeEditorGui.lua</source>
+        <source file="Lib/SchemeStructureEditor.lua">https://github.com/schapps/ReaperScripts/raw/1eea9ce92c44feb697ebd3592748c54021e330a0/Renamer/Lib/SchemeStructureEditor.lua</source>
+        <source file="Lib/SchemeStructureEditorGui.lua">https://github.com/schapps/ReaperScripts/raw/1eea9ce92c44feb697ebd3592748c54021e330a0/Renamer/Lib/SchemeStructureEditorGui.lua</source>
+        <source file="Lib/SchemeVisualizer.lua">https://github.com/schapps/ReaperScripts/raw/1eea9ce92c44feb697ebd3592748c54021e330a0/Renamer/Lib/SchemeVisualizer.lua</source>
+        <source file="Lib/yaml.lua">https://github.com/schapps/ReaperScripts/raw/1eea9ce92c44feb697ebd3592748c54021e330a0/Renamer/Lib/yaml.lua</source>
       </version>
     </reapack>
   </category>
