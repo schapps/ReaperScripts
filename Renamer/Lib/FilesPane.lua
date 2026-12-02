@@ -73,6 +73,41 @@ local function MakeEntry(path)
   return { path = path, dir = dir, base = base, ext = ext, selected = false }
 end
 
+-- Finder/Explorer-style order: case-insensitive, with digit runs compared
+-- as numbers so "take2" sorts before "take10".
+local function NaturalLess(x, y)
+  x, y = x:lower(), y:lower()
+  local i, j = 1, 1
+  while i <= #x and j <= #y do
+    local xd, yd = x:match("^%d+", i), y:match("^%d+", j)
+    if xd and yd then
+      local xn, yn = xd:gsub("^0+", ""), yd:gsub("^0+", "")
+      if #xn ~= #yn then return #xn < #yn end
+      if xn ~= yn then return xn < yn end
+      if #xd ~= #yd then return #xd < #yd end
+      i, j = i + #xd, j + #yd
+    else
+      local xc, yc = x:sub(i, i), y:sub(j, j)
+      if xc ~= yc then return xc < yc end
+      i, j = i + 1, j + 1
+    end
+  end
+  return (#x - i) < (#y - j)
+end
+
+-- The list is kept sorted by the name shown in the pane at all times (after
+-- adds, renames and undo). Same names in different folders fall back to
+-- their full path, so the order is stable.
+local function SortFiles()
+  table.sort(FilesPane.files, function(a, b)
+    local an, bn = a.base .. a.ext, b.base .. b.ext
+    if an:lower() ~= bn:lower() then return NaturalLess(an, bn) end
+    if a.path ~= b.path then return NaturalLess(a.path, b.path) or (a.path:lower() == b.path:lower() and a.path < b.path) end
+    return false
+  end)
+  anchor_idx = nil   -- indices moved
+end
+
 local function IsDirectory(path)
   return reaper.EnumerateFiles(path, 0) ~= nil or reaper.EnumerateSubdirectories(path, 0) ~= nil
 end
@@ -126,6 +161,7 @@ function FilesPane.AddPaths(paths)
       added = added + 1
     end
   end
+  SortFiles()
   FilesPane.version = FilesPane.version + 1
   return added
 end
@@ -415,6 +451,7 @@ local function ApplyPairs(pairs_list)
       repointed = repointed + #t
     end
   end
+  SortFiles()
   FilesPane.version = FilesPane.version + 1
   plan_cache.key = nil
   return done, err, repointed
