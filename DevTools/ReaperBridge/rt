@@ -63,6 +63,9 @@ cmd_sync() {
     "$REPO/" "$SCRIPTS_DEST/"
   mkdir -p "$JSFX_DEST"
   rsync -a "$REPO/JSFX/" "$JSFX_DEST/"
+  # JSFX shipped inside a script package ([effect] in @provides) go to Effects/SPS Scripts/<folder>/
+  rsync -a --prune-empty-dirs --exclude '.*' --exclude 'JSFX/' --exclude 'DevTools/' --exclude 'Examples/' \
+    --include '*/' --include '*.jsfx' --exclude '*' "$REPO/" "$(dirname "$JSFX_DEST")/"
   echo "synced repo -> $SCRIPTS_DEST"
 }
 
