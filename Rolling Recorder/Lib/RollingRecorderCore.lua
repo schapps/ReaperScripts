@@ -1,0 +1,193 @@
+-- @noindex
+-- Shared helpers for the Rolling Recorder scripts: finding the JSFX, reading
+-- its status through gmem, and asking it to insert audio into the project.
+-- dofile() this; it returns the RR table.
+
+local RR = {}
+
+RR.GMEM_NAME = "RollingRecorder"
+RR.FX_FILE   = "Rolling Recorder.jsfx"   -- matched against fx_ident
+RR.FX_NAME   = "Rolling Recorder"        -- fallback: matched against the FX name
+RR.FX_ADD    = "JS: Rolling Recorder"
+
+-- gmem slots, mirrored from the JSFX @init
+RR.G = {
+  EXPORT = 0, EXPORT_TYPE = 1, TRACK = 2, SECS_REQ = 3, WRITEHEAD = 4,
+  HEARTBEAT = 5, REG_START = 6, REG_LEN = 7, PV_ON = 10, PV_START = 11,
+  PV_POS = 12, PAUSE = 13, CLEAR = 14, STATE = 15, SECS = 16, NCH = 17,
+  SRATE = 18, FRAMES = 19, TOTAL = 20, MAXSECS = 21, EXPORT_DONE = 22,
+  DISP_BINS = 23, ALLOC_ID = 24, DISP = 64,
+}
+RR.MAX_CH = 8
+
+-- JSFX slider indices (0-based param index)
+RR.P_LENGTH, RR.P_CHANNELS, RR.P_SILENCE, RR.P_HOLD = 0, 1, 2, 3
+
+RR.STATE_RECORDING, RR.STATE_PAUSED, RR.STATE_SILENCE, RR.STATE_BUSY = 0, 1, 2, 3
+
+reaper.gmem_attach(RR.GMEM_NAME)
+local G = RR.G
+local gr, gw = reaper.gmem_read, reaper.gmem_write
+
+function RR.check_dependencies(title)
+  local missing = {}
+  if not reaper.APIExists("JS_Window_Show") then missing[#missing + 1] = "js_ReaScriptAPI" end
+  if not reaper.APIExists("BR_GetMouseCursorContext") then missing[#missing + 1] = "SWS Extension" end
+  if #missing > 0 then
+    reaper.MB(title .. " needs " .. table.concat(missing, " and ") ..
+      ".\n\nInstall them via Extensions > ReaPack > Browse packages (js_ReaScriptAPI) and sws-extension.org (SWS).",
+      "Missing Dependency", 0)
+    return false
+  end
+  return true
+end
+
+local MONITOR = 0x1000000
+
+local function is_recorder(track, fx)
+  local ok, ident = reaper.TrackFX_GetNamedConfigParm(track, fx, "fx_ident")
+  if ok and ident:find(RR.FX_FILE, 1, true) then return true end
+  local _, name = reaper.TrackFX_GetFXName(track, fx, "")
+  return name:find(RR.FX_NAME, 1, true) ~= nil
+end
+
+-- Every Rolling Recorder instance in the current project plus the monitor
+-- chain, best candidate first (monitor, then master, then tracks).
+function RR.find_instances()
+  local list = {}
+  local function scan(track, count, base, kind, prio)
+    for i = 0, count - 1 do
+      local fx = base + i
+      if is_recorder(track, fx) then
+        list[#list + 1] = {
+          track = track, fx = fx, kind = kind, prio = prio,
+          enabled = not reaper.TrackFX_GetOffline(track, fx),
+        }
+      end
+    end
+  end
+  local master = reaper.GetMasterTrack(0)
+  scan(master, reaper.TrackFX_GetRecCount(master), MONITOR, "monitor", 1)
+  scan(master, reaper.TrackFX_GetCount(master), 0, "master", 2)
+  for t = 0, reaper.CountTracks(0) - 1 do
+    local tr = reaper.GetTrack(0, t)
+    scan(tr, reaper.TrackFX_GetCount(tr), 0, "track", 3)
+  end
+  table.sort(list, function(a, b) return a.prio < b.prio end)
+  return list
+end
+
+-- The single active instance. All instances share one gmem namespace, so
+-- if more than one is online, the extras are taken offline.
+function RR.locate()
+  local active
+  for _, inst in ipairs(RR.find_instances()) do
+    if inst.enabled then
+      if active then
+        reaper.TrackFX_SetOffline(inst.track, inst.fx, true)
+      else
+        active = inst
+      end
+    end
+  end
+  return active
+end
+
+function RR.add_to_monitor_fx()
+  local master = reaper.GetMasterTrack(0)
+  local idx = reaper.TrackFX_AddByName(master, RR.FX_ADD, true, -1)
+  if idx < 0 then return nil end
+  local fx = idx | MONITOR
+  reaper.TrackFX_Show(master, fx, 2)
+  return RR.locate()
+end
+
+function RR.get_param(inst, p)
+  return (reaper.TrackFX_GetParam(inst.track, inst.fx, p))
+end
+
+function RR.set_param(inst, p, value)
+  reaper.TrackFX_SetParam(inst.track, inst.fx, p, value)
+end
+
+-- export_buffer_to_project only works from @gfx, which only runs while the
+-- JSFX window is open, so open it floating and hide it.
+function RR.wake(inst)
+  reaper.TrackFX_Show(inst.track, inst.fx, 3)
+  local hwnd = reaper.TrackFX_GetFloatingWindow(inst.track, inst.fx)
+  if hwnd then reaper.JS_Window_Show(hwnd, "HIDE") end
+end
+
+function RR.show_window(inst)
+  reaper.TrackFX_Show(inst.track, inst.fx, 3)
+  local hwnd = reaper.TrackFX_GetFloatingWindow(inst.track, inst.fx)
+  if hwnd then reaper.JS_Window_Show(hwnd, "SHOW") end
+end
+
+function RR.same(a, b)
+  return a ~= nil and b ~= nil and a.track == b.track and a.fx == b.fx
+end
+
+function RR.status()
+  return {
+    state     = gr(G.STATE),
+    secs      = gr(G.SECS),
+    max_secs  = gr(G.MAXSECS),
+    nch       = math.floor(gr(G.NCH)),
+    srate     = gr(G.SRATE),
+    frames    = math.floor(gr(G.FRAMES)),
+    total     = math.floor(gr(G.TOTAL)),
+    heartbeat = gr(G.HEARTBEAT),
+    paused    = gr(G.PAUSE) ~= 0,
+    pv_pos    = gr(G.PV_POS),
+    bins      = math.floor(gr(G.DISP_BINS)),
+    alloc_id  = gr(G.ALLOC_ID),
+  }
+end
+
+function RR.set_paused(on) gw(G.PAUSE, on and 1 or 0) end
+
+function RR.preview(ring_frame)
+  if ring_frame then
+    gw(G.PV_START, ring_frame)
+    gw(G.PV_ON, 1)
+  else
+    gw(G.PV_ON, 0)
+  end
+end
+
+function RR.clear(inst)
+  gw(G.CLEAR, 1)
+  RR.wake(inst)
+end
+
+local function ensure_channels(track, nch)
+  local cur = reaper.GetMediaTrackInfo_Value(track, "I_NCHAN")
+  if cur < nch then reaper.SetMediaTrackInfo_Value(track, "I_NCHAN", nch) end
+end
+
+-- kind: "playthrough" | "seconds" (a = seconds) | "region" (a = ring start
+-- frame, b = length in frames). Inserts at the edit cursor on track.
+-- Returns true, or false and a message.
+function RR.export(track, kind, a, b)
+  if not track then return false, "Select a track to insert on." end
+  local inst = RR.locate()
+  if not inst then return false, "The Rolling Recorder JSFX isn't running. Add it to the Monitor FX chain." end
+  if kind == "playthrough" then
+    gw(G.EXPORT_TYPE, 1)
+  elseif kind == "seconds" then
+    gw(G.SECS_REQ, a)
+    gw(G.EXPORT_TYPE, 2)
+  else
+    gw(G.REG_START, a)
+    gw(G.REG_LEN, b)
+    gw(G.EXPORT_TYPE, 3)
+  end
+  ensure_channels(track, math.max(2, math.floor(gr(G.NCH))))
+  gw(G.TRACK, reaper.GetMediaTrackInfo_Value(track, "IP_TRACKNUMBER"))
+  gw(G.EXPORT, 1)
+  RR.wake(inst)
+  return true
+end
+
+return RR

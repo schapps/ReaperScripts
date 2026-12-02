@@ -1,0 +1,240 @@
+desc:Rolling Recorder
+//author: Stephen Schappler
+//tags: utility recorder sampler
+// Always-on ring-buffer recorder, driven by the "Rolling Recorder" script.
+// Put one instance on the Monitor FX chain (or master/a track). Based on
+// BirdBird's Global Sampler.
+//
+// gmem layout (namespace RollingRecorder) is mirrored in Lib/RollingRecorderCore.lua.
+
+options:gmem=RollingRecorder maxmem=128000000
+
+slider1:buf_secs=60<1,600,1>Buffer Length (seconds)
+slider2:nch_sel=2<2,8,2>Channels
+slider3:sil_on=1<0,1,1{Off,On}>Pause On Silence
+slider4:sil_hold_ms=250<10,5000,10>Silence Hold (ms)
+
+in_pin:input 1
+in_pin:input 2
+in_pin:input 3
+in_pin:input 4
+in_pin:input 5
+in_pin:input 6
+in_pin:input 7
+in_pin:input 8
+out_pin:output 1
+out_pin:output 2
+out_pin:output 3
+out_pin:output 4
+out_pin:output 5
+out_pin:output 6
+out_pin:output 7
+out_pin:output 8
+
+@init
+ext_noinit = 1;
+
+// ---- gmem slots (keep in sync with RollingRecorderCore.lua) ----
+G_EXPORT      = 0;   // Lua sets 1 to request an export; JSFX clears
+G_EXPORT_TYPE = 1;   // 1 last playthrough, 2 last N seconds, 3 ring region
+G_TRACK       = 2;   // 1-based track number to insert on
+G_SECS_REQ    = 3;   // seconds for export type 2
+G_WRITEHEAD   = 4;   // writehead, normalized 0..1 of the ring
+G_HEARTBEAT   = 5;   // increments every block
+G_REG_START   = 6;   // ring frame index of region start (type 3)
+G_REG_LEN     = 7;   // region length in frames (type 3)
+G_PV_ON       = 10;  // preview on/off (Lua)
+G_PV_START    = 11;  // preview start ring frame (Lua)
+G_PV_POS      = 12;  // current preview ring frame, -1 when idle (JSFX)
+G_PAUSE       = 13;  // manual pause (Lua)
+G_CLEAR       = 14;  // Lua sets 1 to clear the buffer
+G_STATE       = 15;  // 0 recording, 1 paused, 2 silence, 3 busy
+G_SECS        = 16;  // effective buffer length in seconds
+G_NCH         = 17;
+G_SRATE       = 18;
+G_FRAMES      = 19;  // ring length in frames
+G_TOTAL       = 20;  // frames written since the buffer was (re)allocated
+G_MAXSECS     = 21;  // longest buffer that fits at this channel count/srate
+G_EXPORT_DONE = 22;  // increments after each export
+G_DISP_BINS   = 23;
+G_ALLOC_ID    = 24;  // increments on every realloc/clear
+G_DISP        = 64;  // display peaks: lane*DISP_BINS + bin; lane 8 = all channels
+
+DISP_BINS = 2048;
+MAX_CH    = 8;
+MAXMEM    = 128000000;
+PK        = 0;       // local per-lane peak cache for the current bin (9 slots)
+BUF       = 16;      // ring starts here; export scratch follows the ring
+SIL_THRESH = 10^(-150/20); // "digital silence"
+DECLICK_SECS = 0.01;
+
+function publish() (
+  gmem[G_SECS] = frames / srate;
+  gmem[G_NCH] = nch;
+  gmem[G_SRATE] = srate;
+  gmem[G_FRAMES] = frames;
+  gmem[G_MAXSECS] = frames_max / srate;
+  gmem[G_DISP_BINS] = DISP_BINS;
+);
+
+function clear_display() local(i) (
+  i = 0;
+  loop((MAX_CH + 1) * DISP_BINS, gmem[G_DISP + i] = 0; i += 1;);
+  memset(PK, 0, MAX_CH + 1);
+  cur_bin = -1;
+);
+
+function reset_counters() (
+  counter = 0;
+  total = 0;
+  play_frames = 0;
+  pv = 0; pv_gain = 0;
+  gmem[G_PV_POS] = -1;
+  gmem[G_ALLOC_ID] += 1;
+);
+
+function alloc() (
+  nch = max(2, min(MAX_CH, floor(nch_sel / 2 + 0.5) * 2));
+  // Half the memory is the ring, the other half is scratch for exports
+  // that wrap around the end of the ring.
+  frames_max = floor(floor((MAXMEM - BUF) / 2) / nch);
+  frames = max(1, min(floor(buf_secs * srate + 0.5), frames_max));
+  slots = frames * nch;
+  memset(BUF, 0, slots);
+  freembuf(BUF + slots);
+  clear_display();
+  reset_counters();
+  alloc_secs = buf_secs; alloc_nch_sel = nch_sel; alloc_srate = srate;
+  publish();
+);
+
+needs_alloc = 1;
+gmem[G_PV_POS] = -1;
+
+@block
+(needs_alloc || buf_secs != alloc_secs || nch_sel != alloc_nch_sel || srate != alloc_srate) ? (
+  needs_alloc = 0;
+  alloc();
+);
+hold_frames = sil_hold_ms * 0.001 * srate;
+declick_step = 1 / (DECLICK_SECS * srate);
+gmem[G_HEARTBEAT] = (gmem[G_HEARTBEAT] + 1) % 1000000;
+gmem[G_WRITEHEAD] = counter / frames;
+gmem[G_TOTAL] = total;
+gmem[G_STATE] = state;
+publish();
+
+@sample
+// ---- record ----
+silent = 1;
+i = 0;
+loop(nch, abs(spl(i)) > SIL_THRESH ? silent = 0; i += 1;);
+silent ? sil_count += 1 : sil_count = 0;
+
+state = lock ? 3 : gmem[G_PAUSE] ? 1 : (sil_on && sil_count > hold_frames) ? 2 : 0;
+
+playing = play_state == 1 || play_state == 5;
+playing && !last_playing ? play_frames = 0;
+last_playing = playing;
+
+state == 0 ? (
+  o = BUF + counter * nch;
+  bin = floor(counter * DISP_BINS / frames);
+  bin != cur_bin ? (
+    cur_bin = bin;
+    memset(PK, 0, MAX_CH + 1);
+    i = 0;
+    loop(nch, gmem[G_DISP + i * DISP_BINS + bin] = 0; i += 1;);
+    gmem[G_DISP + MAX_CH * DISP_BINS + bin] = 0;
+  );
+  peak = 0;
+  i = 0;
+  loop(nch,
+    s = spl(i);
+    o[i] = s;
+    v = abs(s);
+    v > PK[i] ? (PK[i] = v; gmem[G_DISP + i * DISP_BINS + bin] = v;);
+    peak = max(peak, v);
+    i += 1;
+  );
+  peak > PK[MAX_CH] ? (PK[MAX_CH] = peak; gmem[G_DISP + MAX_CH * DISP_BINS + bin] = peak;);
+
+  counter += 1;
+  counter >= frames ? counter = 0;
+  total += 1;
+  playing ? play_frames = min(play_frames + 1, frames);
+);
+
+// ---- preview (added to the outputs after recording, so it's never captured) ----
+pv_req = gmem[G_PV_ON];
+pv_req != last_pv_req ? (
+  pv_req ? (
+    pf = floor(gmem[G_PV_START]);
+    pf = pf < 0 ? 0 : pf % frames;
+    pv = 1;
+  ) : (
+    pv = 0;
+  );
+  last_pv_req = pv_req;
+);
+pv || pv_gain > 0 ? (
+  pv ? pv_gain = min(1, pv_gain + declick_step) : pv_gain = max(0, pv_gain - declick_step);
+  lock == 0 ? (
+    o = BUF + pf * nch;
+    i = 0;
+    loop(nch, spl(i) += o[i] * pv_gain; i += 1;);
+  );
+  pf += 1;
+  pf >= frames ? pf = 0;
+  gmem[G_PV_POS] = (pv || pv_gain > 0) ? pf : -1;
+);
+
+@gfx 360 70
+function wmod(n, m) ( n < 0 ? m - ((-n) % m) : n % m; );
+
+// Insert [start_frame, start_frame + len) of the ring (start in ring frames,
+// may be negative/out of range) as a new item on track (0-based).
+function export_region(start_frame, len, track) local(filled, tail) (
+  filled = min(total, frames);
+  len = min(floor(len), filled);
+  len > 0 ? (
+    start_frame = wmod(floor(start_frame), frames);
+    tail = start_frame + len - frames;
+    tail > 0 ? memcpy(BUF + slots, BUF, tail * nch); // make the wrapped part contiguous
+    export_buffer_to_project(BUF + start_frame * nch, len, nch, srate, track);
+  );
+);
+
+gmem[G_CLEAR] ? (
+  lock = 1;
+  memset(BUF, 0, slots);
+  clear_display();
+  reset_counters();
+  gmem[G_CLEAR] = 0;
+  lock = 0;
+);
+
+gmem[G_EXPORT] ? (
+  lock = 1;
+  ex_type = gmem[G_EXPORT_TYPE];
+  ex_track = gmem[G_TRACK] - 1;
+  ex_type == 1 ? export_region(counter - play_frames, play_frames, ex_track);
+  ex_type == 2 ? (
+    ex_len = floor(gmem[G_SECS_REQ] * srate + 0.5);
+    export_region(counter - ex_len, ex_len, ex_track);
+  );
+  ex_type == 3 ? export_region(gmem[G_REG_START], gmem[G_REG_LEN], ex_track);
+  gmem[G_EXPORT] = 0;
+  gmem[G_EXPORT_DONE] += 1;
+  lock = 0;
+);
+
+gfx_clear = 0x202020;
+gfx_set(0.85, 0.85, 0.85);
+gfx_x = 10; gfx_y = 10;
+gfx_drawstr(sprintf(#, "%d ch, %.1f s buffer (max %.1f s)", nch, frames / srate, frames_max / srate));
+gfx_x = 10; gfx_y = 30;
+gfx_drawstr(state == 0 ? "Recording" : state == 1 ? "Paused" : state == 2 ? "Waiting for signal (silence)" : "Busy");
+gfx_set(0.6, 0.6, 0.6);
+gfx_x = 10; gfx_y = 50;
+gfx_drawstr("Use the Rolling Recorder script to grab audio.");

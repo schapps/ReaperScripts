@@ -1,0 +1,627 @@
+-- @description Rolling Recorder
+-- @author Stephen Schappler
+-- @version 1.0
+-- @about
+--   Always-on rolling recorder: a JSFX on the Monitor FX chain keeps the last
+--   N seconds of audio, and this window shows it with a sweeping record head so you can drag
+--   any part of it into the project. Based on BirdBird's Global Sampler.
+--
+--   - Buffer length and channel count (2/4/6/8) are configurable.
+--   - Optionally pauses recording during digital silence, so the buffer
+--     only holds audio you actually played.
+--
+--   Setup: add "JS: Rolling Recorder" to the Monitor FX chain (the window
+--   offers to do it). Requires Schapps ReaImGUI Theme, js_ReaScriptAPI and SWS.
+-- @link https://www.stephenschappler.com
+-- @provides
+--   [effect] Rolling Recorder.jsfx
+--   [nomain] Lib/RollingRecorderCore.lua
+--   [main] Rolling Recorder - Insert Last Playthrough.lua
+--   [main] Rolling Recorder - Insert Last X Seconds.lua
+-- @changelog
+--   12/01/26 v1.0 - Initial release: configurable buffer length and channel
+--                   count, pause on silence, fixed waveform view with a sweeping record head,
+--                   click a sound to select it, customizable colors.
+
+local script_path = ({reaper.get_action_context()})[2]
+local script_dir  = script_path:match("^(.*[/\\])")
+
+local imgui_check = script_dir .. "../Common/ReaImGuiCheck.lua"
+if not reaper.file_exists(imgui_check) then
+  reaper.MB("This script requires the latest \"Schapps ReaImGUI Theme\" package.\n\nInstall or update it via Extensions > ReaPack > Browse packages.", "Missing Dependency", 0)
+  return
+end
+local ImGui = dofile(imgui_check)("0.10")
+if not ImGui then return end
+local theme = dofile(script_dir .. "../Common/ReaImGuiTheme.lua")
+
+local RR = dofile(script_dir .. "Lib/RollingRecorderCore.lua")
+if not RR.check_dependencies("Rolling Recorder") then return end
+
+-- ============================================================
+-- Settings (view-only; recording settings live in the JSFX sliders)
+-- ============================================================
+local EXT = "SPS_RollingRecorder"
+local function get_ext(key, default)
+  local v = reaper.GetExtState(EXT, key)
+  if v == "" then return default end
+  return tonumber(v) or default
+end
+local function set_ext(key, v) reaper.SetExtState(EXT, key, tostring(v), true) end
+
+local zoom  = get_ext("zoom", 1)
+local split = get_ext("split", 0) == 1
+local click_db = get_ext("click_db", -60)
+
+-- Canvas colors (0xRRGGBBAA). Waveform and selection default to the shared
+-- theme's accent colors until the user picks their own.
+local COLORS = {
+  {key = "col_bg",   label = "Background",  default = function() return 0x1A1A1AFF end},
+  {key = "col_head", label = "Record head", default = function() return 0xE05555FF end},
+  {key = "col_wave", label = "Waveform",    default = function() return theme.GetAccentColor() end},
+  {key = "col_sel",  label = "Selection",   default = function()
+    return (theme.GetSecondaryAccentColor() & 0xFFFFFF00) | 0x40 end, alpha = true},
+}
+local custom_colors = {}
+for _, c in ipairs(COLORS) do
+  local v = reaper.GetExtState(EXT, c.key)
+  custom_colors[c.key] = v ~= "" and math.tointeger(tonumber(v)) or nil
+end
+-- Solid colors are always drawn opaque.
+local function normalize(c, v)
+  if not c.alpha then v = (v & 0xFFFFFF00) | 0xFF end
+  return v
+end
+local function color(key)
+  for _, c in ipairs(COLORS) do
+    if c.key == key then return custom_colors[key] and normalize(c, custom_colors[key]) or c.default() end
+  end
+end
+
+-- Lighten (amount > 0) or darken (< 0) a color's RGB, keeping its alpha.
+local function shade(col, amount)
+  local function ch(shift)
+    local v = (col >> shift) & 0xFF
+    return math.max(0, math.min(255, math.floor(v + amount + 0.5))) << shift
+  end
+  return ch(24) | ch(16) | ch(8) | (col & 0xFF)
+end
+local dock_id = get_ext("dock", 0)
+
+-- ============================================================
+-- State
+-- ============================================================
+local TITLE = "Rolling Recorder"
+local ctx = ImGui.CreateContext(TITLE)
+local WIN_FLAGS = ImGui.WindowFlags_NoCollapse | ImGui.WindowFlags_NoSavedSettings
+  | ImGui.WindowFlags_NoScrollbar | ImGui.WindowFlags_NoScrollWithMouse
+
+local inst, next_locate = nil, 0
+local alive, last_heartbeat, heartbeat_time = false, -1, 0
+local sel            -- {a = absolute start frame, len = frames}
+local drag           -- {mode = "select"|"move"|"preview", anchor, x0, y0}
+local last_alloc_id
+local len_edit       -- in-progress text of the length field
+local status_msg, status_until = nil, 0
+
+local function flash(msg)
+  status_msg, status_until = msg, reaper.time_precise() + 4
+end
+
+local function fmt_time(s)
+  if s >= 60 then return string.format("%d:%02d", math.floor(s / 60), math.floor(s % 60)) end
+  if s >= 10 then return string.format("%.0fs", s) end
+  return string.format("%.1fs", s)
+end
+
+local function wmod(n, m) return n - math.floor(n / m) * m end
+
+-- Insert ring region [ring_start, +len) on track at the edit cursor,
+-- keeping the arrange view where it is.
+local function insert_region(track, ring_start, len)
+  local v0, v1 = reaper.GetSet_ArrangeView2(0, false, 0, 0)
+  local ok, err = RR.export(track, "region", ring_start, len)
+  reaper.GetSet_ArrangeView2(0, true, 0, 0, v0, v1)
+  if not ok then flash(err) end
+end
+
+local function insert_kind(kind, a)
+  local ok, err = RR.export(reaper.GetSelectedTrack(0, 0), kind, a)
+  if not ok then flash(err) end
+end
+
+local function ask_seconds()
+  local ok, s = reaper.GetUserInputs("Insert Last X Seconds", 1, "Seconds", get_ext("last_secs", 10))
+  local n = ok and tonumber(s)
+  if n and n > 0 then
+    set_ext("last_secs", n)
+    insert_kind("seconds", n)
+  end
+end
+
+-- ============================================================
+-- Toolbar
+-- ============================================================
+local STATE_LABEL = {
+  [RR.STATE_RECORDING] = {"REC", 0xE05555FF},
+  [RR.STATE_PAUSED]    = {"PAUSED", 0xD0A040FF},
+  [RR.STATE_SILENCE]   = {"SILENCE", 0x8A8A8AFF},
+  [RR.STATE_BUSY]      = {"BUSY", 0x8A8A8AFF},
+}
+
+local function tooltip(text)
+  if ImGui.IsItemHovered(ctx, ImGui.HoveredFlags_DelayShort) then ImGui.SetTooltip(ctx, text) end
+end
+
+local HELP_LINES = {
+  "Click a sound: select it (up to the silence on each side)",
+  "Drag on the waveform: select",
+  "Drag a selection onto a track: insert it there",
+  "Click a selection: clear it",
+  "Alt+click and hold: preview from that point",
+  "Mouse wheel: waveform zoom",
+  "Right-click: insert menu",
+}
+
+local function section(label)
+  ImGui.Spacing(ctx)
+  ImGui.TextDisabled(ctx, label)
+  ImGui.Separator(ctx)
+end
+
+local function draw_settings_popup(st)
+  if not ImGui.BeginPopup(ctx, "settings") then return end
+  local W = 160
+
+  section("Recording")
+  ImGui.BeginDisabled(ctx, not inst)
+  ImGui.SetNextItemWidth(ctx, W)
+  local req_len = inst and RR.get_param(inst, RR.P_LENGTH) or 60
+  local changed, txt = ImGui.InputText(ctx, "Length (seconds)", len_edit or string.format("%d", req_len),
+    ImGui.InputTextFlags_CharsDecimal)
+  if changed then len_edit = txt end
+  if ImGui.IsItemDeactivated(ctx) then
+    local n = tonumber(len_edit or "")
+    if n and inst then RR.set_param(inst, RR.P_LENGTH, math.max(1, math.min(600, math.floor(n + 0.5)))) end
+    len_edit = nil
+  end
+  tooltip(string.format("Buffer length in seconds (1-600). Changing it clears the buffer.\nLongest that fits at %d channels: %s",
+    st.nch, fmt_time(st.max_secs)))
+
+  ImGui.SetNextItemWidth(ctx, W)
+  local req_nch = inst and math.floor(RR.get_param(inst, RR.P_CHANNELS) + 0.5) or 2
+  if ImGui.BeginCombo(ctx, "Channels", tostring(req_nch)) then
+    for n = 2, RR.MAX_CH, 2 do
+      if ImGui.Selectable(ctx, tostring(n), n == req_nch) and n ~= req_nch then
+        RR.set_param(inst, RR.P_CHANNELS, n)
+      end
+    end
+    ImGui.EndCombo(ctx)
+  end
+  tooltip("Number of input channels to record. Changing it clears the buffer.")
+
+  local sil = inst and RR.get_param(inst, RR.P_SILENCE) >= 0.5
+  local sc, sv = ImGui.Checkbox(ctx, "Pause on silence", sil or false)
+  if sc and inst then RR.set_param(inst, RR.P_SILENCE, sv and 1 or 0) end
+  tooltip("Stop recording during digital silence, so the buffer only holds audio.")
+
+  ImGui.BeginDisabled(ctx, not sil)
+  ImGui.SetNextItemWidth(ctx, W)
+  local hold = inst and RR.get_param(inst, RR.P_HOLD) or 250
+  local hc, hv = ImGui.SliderInt(ctx, "Silence hold (ms)", math.floor(hold), 10, 5000)
+  if hc and inst then RR.set_param(inst, RR.P_HOLD, hv) end
+  tooltip("How long the silence has to last before recording pauses.")
+  ImGui.EndDisabled(ctx)
+  ImGui.EndDisabled(ctx)
+
+  section("Colors")
+  local flags = ImGui.ColorEditFlags_NoInputs
+  for _, c in ipairs(COLORS) do
+    local label = c.label .. "##" .. c.key
+    local cc, cv
+    if c.alpha then
+      cc, cv = ImGui.ColorEdit4(ctx, label, color(c.key),
+        flags | ImGui.ColorEditFlags_AlphaBar | ImGui.ColorEditFlags_AlphaPreviewHalf)
+    else
+      -- ColorEdit3 works in 0xRRGGBB; we store 0xRRGGBBAA
+      cc, cv = ImGui.ColorEdit3(ctx, label, color(c.key) >> 8, flags)
+      if cc then cv = ((math.tointeger(cv) or math.floor(cv)) << 8) | 0xFF end
+    end
+    if cc then
+      cv = math.tointeger(cv) or math.floor(cv)
+      custom_colors[c.key] = cv
+      set_ext(c.key, cv)
+    end
+    if custom_colors[c.key] then
+      ImGui.SameLine(ctx)
+      if ImGui.SmallButton(ctx, "Reset##" .. c.key) then
+        custom_colors[c.key] = nil
+        reaper.DeleteExtState(EXT, c.key, true)
+      end
+    end
+  end
+
+  section("View")
+  ImGui.SetNextItemWidth(ctx, W)
+  local tc, tv = ImGui.SliderInt(ctx, "Click-select silence (dB)", math.floor(click_db), -96, -20)
+  if tc then click_db = tv; set_ext("click_db", tv) end
+  tooltip("Clicking a sound selects it up to the nearest stretch quieter than this.")
+  ImGui.SetNextItemWidth(ctx, W)
+  local zc, zv = ImGui.SliderDouble(ctx, "Waveform zoom", zoom, 0.25, 16, "%.2fx", ImGui.SliderFlags_Logarithmic)
+  if zc then zoom = zv; set_ext("zoom", zv) end
+  local c, v = ImGui.Checkbox(ctx, "Show channels separately", split)
+  if c then split = v; set_ext("split", v and 1 or 0) end
+
+  section("Buffer")
+  ImGui.BeginDisabled(ctx, not inst)
+  if ImGui.MenuItem(ctx, "Clear buffer") then RR.clear(inst); sel = nil end
+  if ImGui.MenuItem(ctx, "Show JSFX") then RR.show_window(inst) end
+  ImGui.EndDisabled(ctx)
+
+  section("Mouse")
+  for _, line in ipairs(HELP_LINES) do ImGui.TextDisabled(ctx, line) end
+
+  ImGui.EndPopup(ctx)
+end
+
+local function draw_toolbar(st)
+  local enabled = inst ~= nil and alive
+  local row_y = ImGui.GetCursorPosY(ctx)
+  local frame_h = ImGui.GetFrameHeight(ctx)
+
+  -- Status chip, centered on the row
+  local lbl = enabled and STATE_LABEL[math.floor(st.state)] or {"OFFLINE", 0x8A8A8AFF}
+  local _, text_h = ImGui.CalcTextSize(ctx, lbl[1])
+  ImGui.SetCursorPosY(ctx, row_y + math.floor((frame_h - (text_h + 4)) / 2))
+  theme.Chip(ctx, lbl[1], lbl[2], lbl[2])
+  if enabled and st.state == RR.STATE_SILENCE then tooltip("Recording resumes when signal comes back.") end
+
+  -- Buffer info (fixed slot after the chip so it doesn't shift with the chip's label)
+  local chip_slot = ImGui.CalcTextSize(ctx, "SILENCE") + 10
+  if enabled then
+    ImGui.SameLine(ctx, chip_slot + ImGui.GetStyleVar(ctx, ImGui.StyleVar_WindowPadding) + 8)
+    ImGui.SetCursorPosY(ctx, row_y)
+    ImGui.AlignTextToFramePadding(ctx)
+    local filled = math.min(st.total, st.frames) / math.max(st.srate, 1)
+    ImGui.TextDisabled(ctx, string.format("%.1f kHz  %d ch  %s / %s",
+      st.srate / 1000, st.nch, fmt_time(filled), fmt_time(st.secs)))
+    local req_len = inst and RR.get_param(inst, RR.P_LENGTH) or st.secs
+    if req_len - st.secs > 0.5 then
+      tooltip(string.format("Buffer limited to %s at %d channels.", fmt_time(st.secs), st.nch))
+    end
+  end
+
+  -- Pause + settings, right-aligned
+  local btn = theme.IconButtonSize(ctx)
+  local gap = ImGui.GetStyleVar(ctx, ImGui.StyleVar_ItemSpacing)
+  ImGui.SameLine(ctx)
+  ImGui.SetCursorPos(ctx, ImGui.GetCursorPosX(ctx) + ImGui.GetContentRegionAvail(ctx) - (btn * 2 + gap), row_y)
+
+  ImGui.BeginDisabled(ctx, not enabled)
+  local icon = st.paused and theme.Icons.PLAY or theme.Icons.PAUSE
+  if theme.IconButton(ctx, icon .. "##pause") then RR.set_paused(not st.paused) end
+  tooltip(st.paused and "Resume recording" or "Pause recording")
+  ImGui.EndDisabled(ctx)
+
+  ImGui.SameLine(ctx)
+  ImGui.SetCursorPosY(ctx, row_y) -- SameLine would use the chip's (centered, lower) y
+  if theme.IconButton(ctx, theme.Icons.SETTINGS .. "##settings") then ImGui.OpenPopup(ctx, "settings") end
+  tooltip("Settings")
+  draw_settings_popup(st)
+end
+
+-- ============================================================
+-- Waveform canvas
+-- ============================================================
+local peaks = {}  -- [lane][bin] read from gmem each frame
+
+local function read_peaks(lanes, bins)
+  for l = 1, #lanes do
+    local t = peaks[l] or {}
+    peaks[l] = t
+    local base = RR.G.DISP + lanes[l] * bins
+    for b = 0, bins - 1 do t[b] = reaper.gmem_read(base + b) end
+  end
+end
+
+-- Find the sound around ring bin `b`: walk the all-channel peak bins out to
+-- the first stretch quieter than click_db (at least MIN_GAP_SECS long) on
+-- each side, never crossing the record head's bin. Returns the bin offsets
+-- (left <= 0 <= right) relative to b, or nil if b itself is silent.
+local MIN_GAP_SECS = 0.05
+
+local function find_sound(b, head_bin, bins, bin_secs)
+  local base = RR.G.DISP + RR.MAX_CH * bins
+  local thresh = 10 ^ (click_db / 20)
+  local function loud(k) return reaper.gmem_read(base + (b + k) % bins) > thresh end
+  if not loud(0) or b == head_bin then return nil end
+  local gap = math.max(1, math.ceil(MIN_GAP_SECS / bin_secs))
+  local function walk(dir)
+    local last_loud, quiet, k = 0, 0, 0
+    while math.abs(k) < bins - 1 do
+      k = k + dir
+      if (b + k) % bins == head_bin then break end
+      if loud(k) then last_loud, quiet = k, 0 else
+        quiet = quiet + 1
+        if quiet >= gap then break end
+      end
+    end
+    return last_loud
+  end
+  return walk(-1), walk(1)
+end
+
+local function draw_canvas(st)
+  local dl = ImGui.GetWindowDrawList(ctx)
+  local x0, y0 = ImGui.GetCursorScreenPos(ctx)
+  local w, h = ImGui.GetContentRegionAvail(ctx)
+  w, h = math.max(w, 50), math.max(h, 30)
+  ImGui.InvisibleButton(ctx, "##wave", w, h, ImGui.ButtonFlags_MouseButtonLeft | ImGui.ButtonFlags_MouseButtonRight)
+  local hovered, active = ImGui.IsItemHovered(ctx), ImGui.IsItemActive(ctx)
+  local x1, y1 = x0 + w, y0 + h
+
+  local bg = color("col_bg")
+  ImGui.DrawList_AddRectFilled(dl, x0, y0, x1, y1, bg, 3)
+  ImGui.DrawList_AddRect(dl, x0, y0, x1, y1, shade(bg, 37), 3)
+
+  if not inst or not alive then
+    local msg = not inst and "Add the Rolling Recorder JSFX to the Monitor FX chain to start recording."
+      or "The Rolling Recorder JSFX isn't processing audio (is the audio device running?)."
+    local tw, th = ImGui.CalcTextSize(ctx, msg)
+    ImGui.DrawList_AddText(dl, x0 + (w - tw) / 2, y0 + h / 2 - th - 6, 0xA0A0A0FF, msg)
+    if not inst then
+      local bw = 150
+      ImGui.SetCursorScreenPos(ctx, x0 + (w - bw) / 2, y0 + h / 2 + 4)
+      if theme.PrimaryButton(ctx, "Add to Monitor FX", bw) then
+        if not RR.add_to_monitor_fx() then flash("Couldn't add \"" .. RR.FX_ADD .. "\". Is the JSFX installed?") end
+        next_locate = 0
+      end
+    end
+    return
+  end
+
+  local F, T, bins = st.frames, st.total, st.bins
+  if F <= 0 or bins <= 0 then return end
+  -- Fixed layout: the canvas is the ring buffer, left to right, and the
+  -- record head sweeps across it. Audio left of the head is the newest,
+  -- audio right of it the oldest. Selections are kept as absolute frame
+  -- numbers (frames since the buffer was cleared) so they can tell when
+  -- the head has overwritten them.
+  local oldest = T - math.min(T, F)
+  local head = T % F
+  local head_x = x0 + head / F * w
+  local function ring_at(x) return math.max(0, math.min(F - 1, (x - x0) / w * F)) end
+  local function abs_of_ring(r) return T - wmod(head - r, F) end  -- most recent frame stored at ring index r
+  local function abs_at(x) return abs_of_ring(ring_at(x)) end
+  local function x_of_ring(r) return x0 + r / F * w end
+  local function clamp_abs(a) return math.max(oldest, math.min(T, a)) end
+
+  local wave_col = color("col_wave")
+  local sel_col = color("col_sel")
+  local sel_edge = (sel_col & 0xFFFFFF00) | 0xC0
+  local bg_rgb = bg & 0xFFFFFF00
+  local mx, my = ImGui.GetMousePos(ctx)
+  local mods = ImGui.GetKeyMods(ctx)
+
+  -- Trim (or drop) a selection the record head has written over
+  if sel then
+    if sel.a + sel.len <= oldest then sel = nil
+    elseif sel.a < oldest then sel.len = sel.a + sel.len - oldest; sel.a = oldest end
+  end
+
+  ImGui.DrawList_PushClipRect(dl, x0 + 1, y0 + 1, x1 - 1, y1 - 1, true)
+
+  -- Not-yet-recorded part of the buffer (only before the first full pass)
+  if T < F then ImGui.DrawList_AddRectFilled(dl, head_x, y0, x1, y1, shade(bg, -6)) end
+
+  -- Waveform
+  local lanes = {}
+  if split then for c = 0, st.nch - 1 do lanes[#lanes + 1] = c end else lanes[1] = RR.MAX_CH end
+  read_peaks(lanes, bins)
+  local lane_h = h / #lanes
+  local nb = math.max(1, math.ceil(bins / w))
+  local last_px = T < F and math.floor(head_x - x0) or w - 1
+  for l = 1, #lanes do
+    local t = peaks[l]
+    local cy = y0 + (l - 0.5) * lane_h
+    local half = lane_h / 2 - 2
+    ImGui.DrawList_AddLine(dl, x0, cy, x1, cy, shade(bg, 20))
+    for i = 0, last_px do
+      local b0 = math.floor(i * bins / w)
+      local p = 0
+      for k = 0, nb - 1 do
+        local v = t[(b0 + k) % bins]
+        if v > p then p = v end
+      end
+      local hh = math.min(1, p * zoom) * half
+      if hh >= 0.5 then
+        ImGui.DrawList_AddLine(dl, x0 + i + 0.5, cy - hh, x0 + i + 0.5, cy + hh, wave_col)
+      end
+    end
+    if split and l > 1 then
+      ImGui.DrawList_AddLine(dl, x0, y0 + (l - 1) * lane_h, x1, y0 + (l - 1) * lane_h, shade(bg, 25))
+    end
+  end
+
+  -- Fade just ahead of the head: the oldest audio, next to be overwritten
+  if T >= F then
+    local fade_w = math.min(60, w * 0.1)
+    ImGui.DrawList_AddRectFilledMultiColor(dl, head_x, y0, head_x + fade_w, y1,
+      bg_rgb | 0xC0, bg_rgb, bg_rgb, bg_rgb | 0xC0)
+  end
+
+  -- Selection (may wrap past the right edge back to the left)
+  if sel then
+    local r0 = wmod(sel.a, F)
+    local r1 = r0 + sel.len
+    local function sel_rect(a, b)
+      local sx0, sx1 = x_of_ring(a), x_of_ring(b)
+      ImGui.DrawList_AddRectFilled(dl, sx0, y0, sx1, y1, sel_col)
+    end
+    if r1 <= F then sel_rect(r0, r1) else sel_rect(r0, F); sel_rect(0, r1 - F) end
+    local ex0, ex1 = x_of_ring(r0), x_of_ring(wmod(r1, F))
+    ImGui.DrawList_AddLine(dl, ex0, y0, ex0, y1, sel_edge)
+    ImGui.DrawList_AddLine(dl, ex1, y0, ex1, y1, sel_edge)
+  end
+
+  -- Preview playhead
+  if st.pv_pos >= 0 then
+    local px = x_of_ring(st.pv_pos)
+    ImGui.DrawList_AddLine(dl, px, y0, px, y1, 0xFFFFFFCC, 1.5)
+  end
+
+  ImGui.DrawList_PopClipRect(dl)
+
+  -- Record head
+  ImGui.DrawList_AddLine(dl, head_x, y0, head_x, y1, st.state == RR.STATE_RECORDING and color("col_head") or ((color("col_head") & 0xFFFFFF00) | 0x60), 2)
+
+  -- ---------------- Mouse ----------------
+  local mouse_abs = abs_at(mx)
+  local in_sel = sel and hovered and mouse_abs >= sel.a and mouse_abs <= sel.a + sel.len
+
+  if ImGui.IsItemActivated(ctx) and ImGui.IsMouseDown(ctx, ImGui.MouseButton_Left) then
+    if mods & ImGui.Mod_Alt ~= 0 then
+      drag = {mode = "preview"}
+      RR.preview(wmod(clamp_abs(mouse_abs), F))
+    elseif in_sel then
+      drag = {mode = "move", x0 = mx, y0 = my, t0 = reaper.time_precise()}
+    else
+      drag = {mode = "select", anchor = clamp_abs(mouse_abs), anchor_left = mx < head_x, x0 = mx}
+      sel = nil
+    end
+  end
+
+  if drag and active then
+    if drag.mode == "select" then
+      -- Don't let a selection cross the record head: on one side is the
+      -- newest audio, on the other the oldest, so they aren't continuous.
+      local x = math.max(x0, math.min(x1, mx))
+      if drag.anchor_left and x > head_x then x = head_x - 0.5
+      elseif not drag.anchor_left and x < head_x then x = head_x + 0.5 end
+      local a = clamp_abs(abs_at(x))
+      local lo, hi = math.min(a, drag.anchor), math.max(a, drag.anchor)
+      if (hi - lo) / F * w >= 2 then sel = {a = math.floor(lo), len = math.floor(hi - lo)} else sel = nil end
+    elseif drag.mode == "move" then
+      ImGui.SetMouseCursor(ctx, ImGui.MouseCursor_Hand)
+      if not hovered then
+        local window = reaper.BR_GetMouseCursorContext()
+        if window == "arrange" then
+          reaper.SetEditCurPos(reaper.SnapToGrid(0, reaper.BR_GetMouseCursorContext_Position()), false, false)
+          local tr = reaper.BR_GetMouseCursorContext_Track()
+          if tr then reaper.SetOnlyTrackSelected(tr) end
+        end
+      end
+    end
+  end
+
+  if drag and ImGui.IsItemDeactivated(ctx) then
+    if drag.mode == "preview" then
+      RR.preview(nil)
+    elseif drag.mode == "select" and not sel and math.abs(mx - drag.x0) < 3 then
+      -- Plain click: select the sound under the mouse
+      local bin_frames = F / bins
+      local b = math.floor(ring_at(drag.x0) / bin_frames)
+      local l, r = find_sound(b, math.floor(head / bin_frames), bins, bin_frames / st.srate)
+      if l then
+        local a0 = abs_of_ring(b * bin_frames) + l * bin_frames
+        local a1 = abs_of_ring(b * bin_frames) + (r + 1) * bin_frames
+        a0, a1 = clamp_abs(a0), clamp_abs(a1)
+        if a1 > a0 then sel = {a = math.floor(a0), len = math.floor(a1 - a0)} end
+      end
+    elseif drag.mode == "move" then
+      local moved = math.abs(mx - drag.x0) + math.abs(my - drag.y0)
+      if moved < 4 then
+        sel = nil
+      elseif not hovered and sel then
+        local window = reaper.BR_GetMouseCursorContext()
+        local tr = reaper.BR_GetMouseCursorContext_Track()
+        if window == "arrange" and tr then
+          reaper.SetEditCurPos(reaper.SnapToGrid(0, reaper.BR_GetMouseCursorContext_Position()), false, false)
+          reaper.SetOnlyTrackSelected(tr)
+          insert_region(tr, wmod(sel.a, F), sel.len)
+        end
+      end
+    end
+    drag = nil
+  end
+
+  if hovered and not drag then
+    if mods & ImGui.Mod_Alt ~= 0 then
+      ImGui.SetMouseCursor(ctx, ImGui.MouseCursor_Hand)
+    elseif in_sel then
+      ImGui.SetMouseCursor(ctx, ImGui.MouseCursor_ResizeAll)
+    else
+      ImGui.SetMouseCursor(ctx, ImGui.MouseCursor_TextInput)
+    end
+    local wheel = ImGui.GetMouseWheel(ctx)
+    if wheel ~= 0 then
+      zoom = math.max(0.25, math.min(16, zoom * 1.15 ^ wheel))
+      set_ext("zoom", zoom)
+    end
+  end
+
+  -- Right-click menu
+  if ImGui.IsItemClicked(ctx, ImGui.MouseButton_Right) then ImGui.OpenPopup(ctx, "wave_menu") end
+  if ImGui.BeginPopup(ctx, "wave_menu") then
+    if ImGui.MenuItem(ctx, "Insert selection at edit cursor", nil, false, sel ~= nil) then
+      insert_region(reaper.GetSelectedTrack(0, 0), wmod(sel.a, F), sel.len)
+    end
+    if ImGui.MenuItem(ctx, "Insert last playthrough at edit cursor") then insert_kind("playthrough") end
+    if ImGui.MenuItem(ctx, "Insert last X seconds at edit cursor...") then ask_seconds() end
+    ImGui.Separator(ctx)
+    if ImGui.MenuItem(ctx, "Clear selection", nil, false, sel ~= nil) then sel = nil end
+    ImGui.EndPopup(ctx)
+  end
+end
+
+-- ============================================================
+-- Main loop
+-- ============================================================
+local function update_instance(now)
+  if now >= next_locate then
+    local found = RR.locate()
+    -- New or re-enabled instance: open its window hidden so @gfx (exports) runs
+    if found and not RR.same(found, inst) then RR.wake(found) end
+    inst = found
+    next_locate = now + 1
+  end
+  local st = RR.status()
+  if st.heartbeat ~= last_heartbeat then
+    last_heartbeat, heartbeat_time = st.heartbeat, now
+  end
+  alive = inst ~= nil and now - heartbeat_time < 1
+  if st.alloc_id ~= last_alloc_id then
+    last_alloc_id = st.alloc_id
+    sel = nil
+  end
+  return st
+end
+
+local function loop()
+  local now = reaper.time_precise()
+  local st = update_instance(now)
+
+  local cc, vc = theme.Push(ctx)
+  ImGui.SetNextWindowSize(ctx, 900, 220, ImGui.Cond_FirstUseEver)
+  if dock_id ~= 0 then ImGui.SetNextWindowDockID(ctx, dock_id, ImGui.Cond_Once) end
+  local visible, open = ImGui.Begin(ctx, TITLE, true, WIN_FLAGS)
+  if visible then
+    local d = ImGui.GetWindowDockID(ctx)
+    if d ~= dock_id then dock_id = d; set_ext("dock", d) end
+
+    draw_toolbar(st)
+    if status_msg and now < status_until then
+      ImGui.TextColored(ctx, 0xE0A050FF, status_msg)
+    end
+    draw_canvas(st)
+    ImGui.End(ctx)
+  end
+  theme.Pop(ctx, cc, vc)
+
+  if open then
+    reaper.defer(loop)
+  end
+end
+
+reaper.atexit(function() RR.preview(nil) end)
+reaper.defer(loop)
