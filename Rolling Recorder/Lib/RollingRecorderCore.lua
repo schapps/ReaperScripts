@@ -19,6 +19,8 @@ RR.G = {
   DISP_BINS = 23, ALLOC_ID = 24, DISP = 64,
 }
 RR.MAX_CH = 8
+-- Per-bin frequency colors follow the peaks (see G_FREQ in the JSFX)
+function RR.freq_base(bins) return RR.G.DISP + (RR.MAX_CH + 1) * bins end
 
 -- JSFX slider indices (0-based param index)
 RR.P_LENGTH, RR.P_CHANNELS, RR.P_SILENCE, RR.P_HOLD = 0, 1, 2, 3

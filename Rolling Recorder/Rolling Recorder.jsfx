@@ -59,12 +59,20 @@ G_EXPORT_DONE = 22;  // increments after each export
 G_DISP_BINS   = 23;
 G_ALLOC_ID    = 24;  // increments on every realloc/clear
 G_DISP        = 64;  // display peaks: lane*DISP_BINS + bin; lane 8 = all channels
+// G_FREQ (after the peaks): per-bin frequency color, same layout. 0 = no data,
+// else 1 + log position of the bin's RMS frequency between F_LO and F_HI.
 
 DISP_BINS = 2048;
 MAX_CH    = 8;
 MAXMEM    = 128000000;
+G_FREQ    = G_DISP + (MAX_CH + 1) * DISP_BINS;
 PK        = 0;       // local per-lane peak cache for the current bin (9 slots)
-BUF       = 16;      // ring starts here; export scratch follows the ring
+ES        = 16;      // per-lane signal energy in the current bin (9 slots)
+ED        = 25;      // per-lane first-difference energy in the current bin (9 slots)
+PS        = 34;      // per-channel previous sample (8 slots)
+BUF       = 64;      // ring starts here; export scratch follows the ring
+F_LO      = 14;      // 10 octaves, matching REAPER's spectral peaks scale
+F_HI      = 14336;
 SIL_THRESH = 10^(-150/20); // "digital silence"
 DECLICK_SECS = 0.01;
 
@@ -79,9 +87,19 @@ function publish() (
 
 function clear_display() local(i) (
   i = 0;
-  loop((MAX_CH + 1) * DISP_BINS, gmem[G_DISP + i] = 0; i += 1;);
+  loop((MAX_CH + 1) * DISP_BINS * 2, gmem[G_DISP + i] = 0; i += 1;);
   memset(PK, 0, MAX_CH + 1);
+  memset(ES, 0, (MAX_CH + 1) * 2);
   cur_bin = -1;
+);
+
+// RMS frequency of a sine-ish signal: rms(diff)/rms(x) = 2 sin(pi f / srate).
+// Energy-weighted, so it tracks where the bin's energy sits, like a centroid.
+function write_freq(l, b) local(f) (
+  ES[l] > 0.0000000001 ? (
+    f = asin(min(1, 0.5 * sqrt(ED[l] / ES[l]))) * srate / $pi;
+    gmem[G_FREQ + l * DISP_BINS + b] = 1 + min(1, log(max(F_LO, f) / F_LO) / log(F_HI / F_LO));
+  );
 );
 
 function reset_counters() (
@@ -141,11 +159,22 @@ state == 0 ? (
   o = BUF + counter * nch;
   bin = floor(counter * DISP_BINS / frames);
   bin != cur_bin ? (
+    cur_bin >= 0 ? (
+      i = 0;
+      loop(nch, write_freq(i, cur_bin); i += 1;);
+      write_freq(MAX_CH, cur_bin);
+    );
     cur_bin = bin;
     memset(PK, 0, MAX_CH + 1);
+    memset(ES, 0, (MAX_CH + 1) * 2);
     i = 0;
-    loop(nch, gmem[G_DISP + i * DISP_BINS + bin] = 0; i += 1;);
+    loop(nch,
+      gmem[G_DISP + i * DISP_BINS + bin] = 0;
+      gmem[G_FREQ + i * DISP_BINS + bin] = 0;
+      i += 1;
+    );
     gmem[G_DISP + MAX_CH * DISP_BINS + bin] = 0;
+    gmem[G_FREQ + MAX_CH * DISP_BINS + bin] = 0;
   );
   peak = 0;
   i = 0;
@@ -155,9 +184,18 @@ state == 0 ? (
     v = abs(s);
     v > PK[i] ? (PK[i] = v; gmem[G_DISP + i * DISP_BINS + bin] = v;);
     peak = max(peak, v);
+    d = s - PS[i]; PS[i] = s;
+    ES[i] += s * s; ED[i] += d * d;
+    ES[MAX_CH] += s * s; ED[MAX_CH] += d * d;
     i += 1;
   );
   peak > PK[MAX_CH] ? (PK[MAX_CH] = peak; gmem[G_DISP + MAX_CH * DISP_BINS + bin] = peak;);
+  // Keep the bin being recorded colored too (long buffers have long bins)
+  (counter & 1023) == 0 ? (
+    i = 0;
+    loop(nch, write_freq(i, bin); i += 1;);
+    write_freq(MAX_CH, bin);
+  );
 
   counter += 1;
   counter >= frames ? counter = 0;

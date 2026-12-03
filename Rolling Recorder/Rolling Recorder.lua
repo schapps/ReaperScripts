@@ -1,6 +1,6 @@
 -- @description Rolling Recorder
 -- @author Stephen Schappler
--- @version 1.04
+-- @version 1.05
 -- @about
 --   Always-on rolling recorder: a JSFX on the Monitor FX chain keeps the last
 --   N seconds of audio, and this window shows it with a sweeping record head so you can drag
@@ -20,6 +20,7 @@
 --   [main] Rolling Recorder - Insert Last X Seconds.lua
 --   [main] Rolling Recorder - Insert Selection at Edit Cursor.lua
 -- @changelog
+--   12/03/26 v1.05 - Add Spectral waveform option: colors the waveform by frequency content.
 --   12/02/26 v1.04 - Add Insert Selection at Edit Cursor action; dragging below the last track makes a new track.
 --   12/02/26 v1.03 - Add Normalize waveform display option.
 --   12/02/26 v1.02 - Add optional record head effects (Trail, Glow, Pulse, Sparkles) in settings.
@@ -57,6 +58,7 @@ local function set_ext(key, v) reaper.SetExtState(EXT, key, tostring(v), true) e
 local zoom  = get_ext("zoom", 1)
 local normalize_wave = get_ext("normalize", 0) == 1
 local norm_gain, norm_t = 1, nil
+local spectral = get_ext("spectral", 0) == 1
 local split = get_ext("split", 0) == 1
 local click_db = get_ext("click_db", -60)
 local HEAD_FX = {"None", "Trail", "Glow", "Pulse", "Sparkles"}
@@ -263,6 +265,9 @@ local function draw_settings_popup(st)
   local nc, nv = ImGui.Checkbox(ctx, "Normalize waveform", normalize_wave)
   if nc then normalize_wave = nv; set_ext("normalize", nv and 1 or 0) end
   tooltip("Scale the waveform so the loudest audio in the buffer fills the height,\nso quiet recordings are still easy to see. Waveform zoom applies on top.")
+  local sc, sv = ImGui.Checkbox(ctx, "Spectral waveform", spectral)
+  if sc then spectral = sv; set_ext("spectral", sv and 1 or 0) end
+  tooltip("Color the waveform by frequency content, like REAPER's spectral peaks:\nblue and magenta for lows, red and yellow for low mids, green and cyan for highs.")
   local c, v = ImGui.Checkbox(ctx, "Show channels separately", split)
   if c then split = v; set_ext("split", v and 1 or 0) end
   ImGui.SetNextItemWidth(ctx, W)
@@ -341,13 +346,44 @@ end
 -- Waveform canvas
 -- ============================================================
 local peaks = {}  -- [lane][bin] read from gmem each frame
+local freqs = {}  -- [lane][bin] frequency color: 0 = none, else 1 + 0..1 low->high
 
-local function read_peaks(lanes, bins)
+local function read_lanes(dst, base, lanes, bins)
   for l = 1, #lanes do
-    local t = peaks[l] or {}
-    peaks[l] = t
-    local base = RR.G.DISP + lanes[l] * bins
-    for b = 0, bins - 1 do t[b] = reaper.gmem_read(base + b) end
+    local t = dst[l] or {}
+    dst[l] = t
+    local b0 = base + lanes[l] * bins
+    for b = 0, bins - 1 do t[b] = reaper.gmem_read(b0 + b) end
+  end
+end
+local function read_peaks(lanes, bins)
+  read_lanes(peaks, RR.G.DISP, lanes, bins)
+  if spectral then read_lanes(freqs, RR.freq_base(bins), lanes, bins) end
+end
+
+-- Spectral palette matching REAPER's default spectral peaks: a hue wheel on a
+-- log frequency axis, cyan-blue at 14 Hz turning ~40 degrees per octave
+-- (blue, magenta, red ~280 Hz, yellow, green, cyan ~8 kHz). Index 0..SPEC_N-1
+-- spans the JSFX's F_LO..F_HI (14 Hz to 14.3 kHz, 10 octaves).
+local SPEC_N = 256
+local SPEC_OCTAVES = 10
+local SPEC = {}
+do
+  local function hsv(h, s, v)
+    local i = math.floor(h * 6)
+    local f = h * 6 - i
+    local p, q, t = v * (1 - s), v * (1 - f * s), v * (1 - (1 - f) * s)
+    local r, g, b
+    i = i % 6
+    if i == 0 then r, g, b = v, t, p elseif i == 1 then r, g, b = q, v, p
+    elseif i == 2 then r, g, b = p, v, t elseif i == 3 then r, g, b = p, q, v
+    elseif i == 4 then r, g, b = t, p, v else r, g, b = v, p, q end
+    local function c(x) return math.floor(x * 255 + 0.5) end
+    return (c(r) << 24) | (c(g) << 16) | (c(b) << 8) | 0xFF
+  end
+  for i = 0, SPEC_N - 1 do
+    local oct = i / (SPEC_N - 1) * SPEC_OCTAVES
+    SPEC[i] = hsv(((185 + 40.3 * oct) % 360) / 360, 0.95, 1)
   end
 end
 
@@ -555,19 +591,27 @@ local function draw_canvas(st)
   local last_px = T < F and math.floor(head_x - x0) or w - 1
   for l = 1, #lanes do
     local t = peaks[l]
+    local fq = spectral and freqs[l]
     local cy = y0 + (l - 0.5) * lane_h
     local half = lane_h / 2 - 2
     ImGui.DrawList_AddLine(dl, x0, cy, x1, cy, shade(bg, 20))
     for i = 0, last_px do
       local b0 = math.floor(i * bins / w)
-      local p = 0
+      local p, pb = 0, b0 % bins
       for k = 0, nb - 1 do
-        local v = t[(b0 + k) % bins]
-        if v > p then p = v end
+        local bk = (b0 + k) % bins
+        local v = t[bk]
+        if v > p then p, pb = v, bk end
       end
       local hh = math.min(1, p * gain) * half
       if hh >= 0.5 then
-        ImGui.DrawList_AddLine(dl, x0 + i + 0.5, cy - hh, x0 + i + 0.5, cy + hh, wave_col)
+        local col = wave_col
+        if fq then
+          -- Color of the loudest bin under this pixel
+          local f = fq[pb]
+          if f >= 1 then col = SPEC[math.floor((f - 1) * (SPEC_N - 1) + 0.5)] end
+        end
+        ImGui.DrawList_AddLine(dl, x0 + i + 0.5, cy - hh, x0 + i + 0.5, cy + hh, col)
       end
     end
     if split and l > 1 then
