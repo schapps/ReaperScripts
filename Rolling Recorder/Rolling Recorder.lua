@@ -1,6 +1,6 @@
 -- @description Rolling Recorder
 -- @author Stephen Schappler
--- @version 1.0
+-- @version 1.02
 -- @about
 --   Always-on rolling recorder: a JSFX on the Monitor FX chain keeps the last
 --   N seconds of audio, and this window shows it with a sweeping record head so you can drag
@@ -19,6 +19,8 @@
 --   [main] Rolling Recorder - Insert Last Playthrough.lua
 --   [main] Rolling Recorder - Insert Last X Seconds.lua
 -- @changelog
+--   12/02/26 v1.02 - Add optional record head effects (Trail, Glow, Pulse, Sparkles) in settings.
+--   12/02/26 v1.01 - Fix window popping out of its dock when a window set is loaded.
 --   12/01/26 v1.0 - Initial release: configurable buffer length and channel
 --                   count, pause on silence, fixed waveform view with a sweeping record head,
 --                   click a sound to select it, customizable colors.
@@ -52,6 +54,9 @@ local function set_ext(key, v) reaper.SetExtState(EXT, key, tostring(v), true) e
 local zoom  = get_ext("zoom", 1)
 local split = get_ext("split", 0) == 1
 local click_db = get_ext("click_db", -60)
+local HEAD_FX = {"None", "Trail", "Glow", "Pulse", "Sparkles"}
+local head_fx = math.max(1, math.min(#HEAD_FX, math.floor(get_ext("head_fx", 1))))
+local head_fx_size = get_ext("head_fx_size", 40)
 
 -- Canvas colors (0xRRGGBBAA). Waveform and selection default to the shared
 -- theme's accent colors until the user picks their own.
@@ -93,7 +98,7 @@ local dock_id = get_ext("dock", 0)
 -- ============================================================
 local TITLE = "Rolling Recorder"
 local ctx = ImGui.CreateContext(TITLE)
-local WIN_FLAGS = ImGui.WindowFlags_NoCollapse | ImGui.WindowFlags_NoSavedSettings
+local WIN_FLAGS = ImGui.WindowFlags_NoCollapse
   | ImGui.WindowFlags_NoScrollbar | ImGui.WindowFlags_NoScrollWithMouse
 
 local inst, next_locate = nil, 0
@@ -251,6 +256,19 @@ local function draw_settings_popup(st)
   if zc then zoom = zv; set_ext("zoom", zv) end
   local c, v = ImGui.Checkbox(ctx, "Show channels separately", split)
   if c then split = v; set_ext("split", v and 1 or 0) end
+  ImGui.SetNextItemWidth(ctx, W)
+  if ImGui.BeginCombo(ctx, "Record head effect", HEAD_FX[head_fx]) then
+    for i, name in ipairs(HEAD_FX) do
+      if ImGui.Selectable(ctx, name, i == head_fx) then head_fx = i; set_ext("head_fx", i) end
+    end
+    ImGui.EndCombo(ctx)
+  end
+  tooltip("Trail: fades out behind the head. Glow: soft halo. Pulse: a glow that breathes.\nSparkles: twinkling particles drifting off behind the head.")
+  ImGui.BeginDisabled(ctx, head_fx == 1)
+  ImGui.SetNextItemWidth(ctx, W)
+  local ec, ev = ImGui.SliderInt(ctx, "Effect size (px)", math.floor(head_fx_size), 5, 200)
+  if ec then head_fx_size = ev; set_ext("head_fx_size", ev) end
+  ImGui.EndDisabled(ctx)
 
   section("Buffer")
   ImGui.BeginDisabled(ctx, not inst)
@@ -351,6 +369,91 @@ local function find_sound(b, head_bin, bins, bin_secs)
   return walk(-1), walk(1)
 end
 
+-- Horizontal gradient from alpha a0 at xa to a1 at xb, in rgb (0xRRGGBB00).
+-- Wraps around the canvas edges, since the record head does too.
+local function hgrad(dl, x0, x1, y0, y1, xa, xb, rgb, a0, a1)
+  local w = x1 - x0
+  if xa > xb then xa, xb, a0, a1 = xb, xa, a1, a0 end
+  for shift = -w, w, w do
+    local l, r = xa + shift, xb + shift
+    if r > x0 and l < x1 then
+      local ca, cb = rgb | math.floor(a0 + 0.5), rgb | math.floor(a1 + 0.5)
+      ImGui.DrawList_AddRectFilledMultiColor(dl, l, y0, r, y1, ca, cb, cb, ca)
+    end
+  end
+end
+
+-- Sparkles: particles in canvas-relative pixels, so they survive resizes.
+local sparkles, sparkle_t, sparkle_acc = {}, nil, 0
+
+local function draw_sparkles(dl, x0, x1, y0, y1, hx, recording, col, size)
+  local w, h = x1 - x0, y1 - y0
+  local now = reaper.time_precise()
+  local dt = sparkle_t and math.min(0.1, now - sparkle_t) or 0
+  sparkle_t = now
+
+  if recording then
+    sparkle_acc = sparkle_acc + dt * 40 * h / 100
+    while sparkle_acc >= 1 and #sparkles < 400 do
+      sparkle_acc = sparkle_acc - 1
+      local life = 0.5 + math.random() * 0.8
+      sparkles[#sparkles + 1] = {
+        x = hx - x0, y = math.random() * h, age = 0, life = life,
+        vx = -size * (0.4 + math.random() * 0.8) / life,
+        vy = (math.random() - 0.5) * 20,
+        r = 0.8 + math.random() * 1.6, ph = math.random() * 6.28,
+      }
+    end
+    sparkle_acc = math.min(sparkle_acc, 1)
+  end
+
+  local rgb = shade(col, 70) & 0xFFFFFF00
+  local i = 1
+  while i <= #sparkles do
+    local p = sparkles[i]
+    p.age = p.age + dt
+    if p.age >= p.life then
+      sparkles[i] = sparkles[#sparkles]; sparkles[#sparkles] = nil
+    else
+      p.x, p.y = p.x + p.vx * dt, p.y + p.vy * dt
+      local fade = 1 - p.age / p.life
+      local twinkle = 0.55 + 0.45 * math.sin(p.age * 18 + p.ph)
+      local a = math.floor(0xF0 * fade * twinkle)
+      local px, py = x0 + wmod(p.x, w), y0 + p.y
+      ImGui.DrawList_AddCircleFilled(dl, px, py, p.r, rgb | a)
+      if p.r > 1.6 then  -- bigger ones get a little 4-point glint
+        local l, ga = p.r * 3 * fade, a // 2
+        ImGui.DrawList_AddLine(dl, px - l, py, px + l, py, rgb | ga)
+        ImGui.DrawList_AddLine(dl, px, py - l, px, py + l, rgb | ga)
+      end
+      i = i + 1
+    end
+  end
+end
+
+local function draw_head_fx(dl, x0, x1, y0, y1, hx, recording)
+  if head_fx == 1 then return end
+  local rgb = color("col_head") & 0xFFFFFF00
+  local size = head_fx_size
+  local amt = recording and 1 or 0.35
+  local name = HEAD_FX[head_fx]
+  if name == "Sparkles" then
+    draw_sparkles(dl, x0, x1, y0, y1, hx, recording, color("col_head"), size)
+  elseif name == "Trail" then
+    hgrad(dl, x0, x1, y0, y1, hx - size, hx, rgb, 0, 0x50 * amt)
+  else
+    if name == "Pulse" then
+      amt = amt * (0.55 + 0.45 * math.sin(reaper.time_precise() * 2 * math.pi * 0.8))
+    end
+    local half = size / 2
+    -- two layers: a wide faint halo plus a tighter, brighter core
+    hgrad(dl, x0, x1, y0, y1, hx - half, hx, rgb, 0, 0x30 * amt)
+    hgrad(dl, x0, x1, y0, y1, hx, hx + half, rgb, 0x30 * amt, 0)
+    hgrad(dl, x0, x1, y0, y1, hx - half / 4, hx, rgb, 0, 0x40 * amt)
+    hgrad(dl, x0, x1, y0, y1, hx, hx + half / 4, rgb, 0x40 * amt, 0)
+  end
+end
+
 local function draw_canvas(st)
   local dl = ImGui.GetWindowDrawList(ctx)
   local x0, y0 = ImGui.GetCursorScreenPos(ctx)
@@ -449,6 +552,8 @@ local function draw_canvas(st)
     ImGui.DrawList_AddRectFilledMultiColor(dl, head_x, y0, head_x + fade_w, y1,
       bg_rgb | 0xC0, bg_rgb, bg_rgb, bg_rgb | 0xC0)
   end
+
+  draw_head_fx(dl, x0, x1, y0, y1, head_x, st.state == RR.STATE_RECORDING)
 
   -- Selection (may wrap past the right edge back to the left)
   if sel then
