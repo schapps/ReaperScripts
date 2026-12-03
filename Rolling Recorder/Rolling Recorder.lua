@@ -1,6 +1,6 @@
 -- @description Rolling Recorder
 -- @author Stephen Schappler
--- @version 1.03
+-- @version 1.04
 -- @about
 --   Always-on rolling recorder: a JSFX on the Monitor FX chain keeps the last
 --   N seconds of audio, and this window shows it with a sweeping record head so you can drag
@@ -18,7 +18,9 @@
 --   [nomain] Lib/RollingRecorderCore.lua
 --   [main] Rolling Recorder - Insert Last Playthrough.lua
 --   [main] Rolling Recorder - Insert Last X Seconds.lua
+--   [main] Rolling Recorder - Insert Selection at Edit Cursor.lua
 -- @changelog
+--   12/02/26 v1.04 - Add Insert Selection at Edit Cursor action; dragging below the last track makes a new track.
 --   12/02/26 v1.03 - Add Normalize waveform display option.
 --   12/02/26 v1.02 - Add optional record head effects (Trail, Glow, Pulse, Sparkles) in settings.
 --   12/02/26 v1.01 - Fix window popping out of its dock when a window set is loaded.
@@ -165,6 +167,7 @@ local HELP_LINES = {
   "Click a sound: select it (up to the silence on each side)",
   "Drag on the waveform: select",
   "Drag a selection onto a track: insert it there",
+  "Drag a selection below the last track: insert it on a new track",
   "Click a selection: clear it",
   "Alt+click and hold: preview from that point",
   "Mouse wheel: waveform zoom",
@@ -666,9 +669,10 @@ local function draw_canvas(st)
       elseif not hovered and sel then
         local window = reaper.BR_GetMouseCursorContext()
         local tr = reaper.BR_GetMouseCursorContext_Track()
-        if window == "arrange" and tr then
+        if window == "arrange" then
+          -- Dropped on empty space below the tracks: insert_region makes a new one
           reaper.SetEditCurPos(reaper.SnapToGrid(0, reaper.BR_GetMouseCursorContext_Position()), false, false)
-          reaper.SetOnlyTrackSelected(tr)
+          if tr then reaper.SetOnlyTrackSelected(tr) end
           insert_region(tr, wmod(sel.a, F), sel.len)
         end
       end
@@ -728,6 +732,8 @@ local function update_instance(now)
   return st
 end
 
+local function publish(st) RR.publish_selection(sel, st.alloc_id) end
+
 local function loop()
   local now = reaper.time_precise()
   local st = update_instance(now)
@@ -748,11 +754,12 @@ local function loop()
     ImGui.End(ctx)
   end
   theme.Pop(ctx, cc, vc)
+  publish(st)
 
   if open then
     reaper.defer(loop)
   end
 end
 
-reaper.atexit(function() RR.preview(nil) end)
+reaper.atexit(function() RR.preview(nil); RR.publish_selection(nil) end)
 reaper.defer(loop)

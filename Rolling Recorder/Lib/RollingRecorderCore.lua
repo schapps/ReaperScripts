@@ -161,18 +161,61 @@ function RR.clear(inst)
   RR.wake(inst)
 end
 
+-- The GUI's selection, shared with the Insert Selection action through a
+-- non-persistent ExtState. Stored as absolute frames (since the buffer was
+-- cleared) plus the buffer's alloc id, so a stale selection can be detected.
+local SEL_EXT, SEL_KEY = "SPS_RollingRecorder", "selection"
+
+function RR.publish_selection(sel, alloc_id)
+  local v = sel and string.format("%d,%d,%s", sel.a, sel.len, tostring(alloc_id)) or ""
+  if v ~= RR._last_published then
+    RR._last_published = v
+    reaper.SetExtState(SEL_EXT, SEL_KEY, v, false)
+  end
+end
+
+-- Returns ring start frame and length of the GUI's current selection, or nil
+-- and a message. Trims off any part the record head has written over.
+function RR.get_selection()
+  local a, len, id = reaper.GetExtState(SEL_EXT, SEL_KEY):match("^(%-?%d+),(%d+),(.+)$")
+  if not a then return nil, "Make a selection in the Rolling Recorder window first." end
+  a, len = tonumber(a), tonumber(len)
+  local st = RR.status()
+  if tostring(st.alloc_id) ~= id or st.frames <= 0 then return nil, "The Rolling Recorder buffer was cleared." end
+  local oldest = st.total - math.min(st.total, st.frames)
+  if a + len <= oldest then return nil, "The selected audio has already been recorded over." end
+  if a < oldest then len = a + len - oldest; a = oldest end
+  return a - math.floor(a / st.frames) * st.frames, len
+end
+
+-- track, or a new track at the end of the project (selected) if track is nil.
+function RR.track_or_new(track)
+  if track then return track end
+  reaper.Undo_BeginBlock()
+  local idx = reaper.CountTracks(0)
+  reaper.InsertTrackAtIndex(idx, true)
+  track = reaper.GetTrack(0, idx)
+  reaper.GetSetMediaTrackInfo_String(track, "P_NAME", "Rolling Recorder", true)
+  reaper.SetOnlyTrackSelected(track)
+  reaper.TrackList_AdjustWindows(false)
+  reaper.Undo_EndBlock("Rolling Recorder: insert new track", -1)
+  return track
+end
+
+
 local function ensure_channels(track, nch)
   local cur = reaper.GetMediaTrackInfo_Value(track, "I_NCHAN")
   if cur < nch then reaper.SetMediaTrackInfo_Value(track, "I_NCHAN", nch) end
 end
 
 -- kind: "playthrough" | "seconds" (a = seconds) | "region" (a = ring start
--- frame, b = length in frames). Inserts at the edit cursor on track.
--- Returns true, or false and a message.
+-- frame, b = length in frames). Inserts at the edit cursor on track; for
+-- "region", a nil track means a new track. Returns true, or false and a message.
 function RR.export(track, kind, a, b)
-  if not track then return false, "Select a track to insert on." end
+  if not track and kind ~= "region" then return false, "Select a track to insert on." end
   local inst = RR.locate()
   if not inst then return false, "The Rolling Recorder JSFX isn't running. Add it to the Monitor FX chain." end
+  track = RR.track_or_new(track)
   if kind == "playthrough" then
     gw(G.EXPORT_TYPE, 1)
   elseif kind == "seconds" then
