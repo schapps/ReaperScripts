@@ -1,6 +1,6 @@
 -- @description Rolling Recorder
 -- @author Stephen Schappler
--- @version 1.02
+-- @version 1.03
 -- @about
 --   Always-on rolling recorder: a JSFX on the Monitor FX chain keeps the last
 --   N seconds of audio, and this window shows it with a sweeping record head so you can drag
@@ -19,6 +19,7 @@
 --   [main] Rolling Recorder - Insert Last Playthrough.lua
 --   [main] Rolling Recorder - Insert Last X Seconds.lua
 -- @changelog
+--   12/02/26 v1.03 - Add Normalize waveform display option.
 --   12/02/26 v1.02 - Add optional record head effects (Trail, Glow, Pulse, Sparkles) in settings.
 --   12/02/26 v1.01 - Fix window popping out of its dock when a window set is loaded.
 --   12/01/26 v1.0 - Initial release: configurable buffer length and channel
@@ -52,6 +53,8 @@ end
 local function set_ext(key, v) reaper.SetExtState(EXT, key, tostring(v), true) end
 
 local zoom  = get_ext("zoom", 1)
+local normalize_wave = get_ext("normalize", 0) == 1
+local norm_gain, norm_t = 1, nil
 local split = get_ext("split", 0) == 1
 local click_db = get_ext("click_db", -60)
 local HEAD_FX = {"None", "Trail", "Glow", "Pulse", "Sparkles"}
@@ -254,6 +257,9 @@ local function draw_settings_popup(st)
   ImGui.SetNextItemWidth(ctx, W)
   local zc, zv = ImGui.SliderDouble(ctx, "Waveform zoom", zoom, 0.25, 16, "%.2fx", ImGui.SliderFlags_Logarithmic)
   if zc then zoom = zv; set_ext("zoom", zv) end
+  local nc, nv = ImGui.Checkbox(ctx, "Normalize waveform", normalize_wave)
+  if nc then normalize_wave = nv; set_ext("normalize", nv and 1 or 0) end
+  tooltip("Scale the waveform so the loudest audio in the buffer fills the height,\nso quiet recordings are still easy to see. Waveform zoom applies on top.")
   local c, v = ImGui.Checkbox(ctx, "Show channels separately", split)
   if c then split = v; set_ext("split", v and 1 or 0) end
   ImGui.SetNextItemWidth(ctx, W)
@@ -521,6 +527,26 @@ local function draw_canvas(st)
   local lanes = {}
   if split then for c = 0, st.nch - 1 do lanes[#lanes + 1] = c end else lanes[1] = RR.MAX_CH end
   read_peaks(lanes, bins)
+
+  -- Normalize: scale so the loudest recorded peak fills the lane. Gets
+  -- smaller instantly (no clipping) and grows back gradually, so the view
+  -- doesn't jump when a loud sound is overwritten.
+  local gain = zoom
+  if normalize_wave then
+    local m = 0
+    local last_bin = T < F and math.floor(head / F * bins) or bins - 1
+    for l = 1, #lanes do
+      local t = peaks[l]
+      for b = 0, last_bin do if t[b] > m then m = t[b] end end
+    end
+    local target = m > 0.001 and 0.95 / m or 1  -- ignore anything below -60 dB
+    local now = reaper.time_precise()
+    local dt = norm_t and math.min(0.1, now - norm_t) or 1
+    norm_t = now
+    if target < norm_gain then norm_gain = target
+    else norm_gain = norm_gain + (target - norm_gain) * math.min(1, dt * 2) end
+    gain = zoom * norm_gain
+  end
   local lane_h = h / #lanes
   local nb = math.max(1, math.ceil(bins / w))
   local last_px = T < F and math.floor(head_x - x0) or w - 1
@@ -536,7 +562,7 @@ local function draw_canvas(st)
         local v = t[(b0 + k) % bins]
         if v > p then p = v end
       end
-      local hh = math.min(1, p * zoom) * half
+      local hh = math.min(1, p * gain) * half
       if hh >= 0.5 then
         ImGui.DrawList_AddLine(dl, x0 + i + 0.5, cy - hh, x0 + i + 0.5, cy + hh, wave_col)
       end
