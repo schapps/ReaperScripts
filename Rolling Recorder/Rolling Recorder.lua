@@ -1,6 +1,6 @@
 -- @description Rolling Recorder
 -- @author Stephen Schappler
--- @version 1.08
+-- @version 1.09
 -- @about
 --   Always-on rolling recorder: a JSFX on the Monitor FX chain keeps the last
 --   N seconds of audio, and this window shows it with a sweeping record head so you can drag
@@ -20,6 +20,7 @@
 --   [main] Rolling Recorder - Insert Last X Seconds.lua
 --   [main] Rolling Recorder - Insert Selection at Edit Cursor.lua
 -- @changelog
+--   12/03/26 v1.09 - Add Rainbow, Bubbles, Embers, Confetti, Notes, Stars and Petals record head effects, and an option for particles to react to audio.
 --   12/03/26 v1.08 - Waveform time zoom (mouse wheel) and scroll; waveform height moves to Ctrl/Cmd+wheel. Fix crash after switching projects.
 --   12/03/26 v1.07 - Add Hearts, Snowflakes and Shapes record head effects.
 --   12/03/26 v1.06 - Spectral waveform matches REAPER's spectral peaks: dominant-frequency color, tint fades in for tonal sounds; add tint threshold setting.
@@ -65,9 +66,12 @@ local spectral = get_ext("spectral", 0) == 1
 local spec_thresh = get_ext("spec_tonal", 0.75)
 local split = get_ext("split", 0) == 1
 local click_db = get_ext("click_db", -60)
-local HEAD_FX = {"None", "Trail", "Glow", "Pulse", "Sparkles", "Hearts", "Snowflakes", "Shapes"}
+local HEAD_FX = {"None", "Trail", "Glow", "Pulse", "Sparkles", "Hearts", "Snowflakes", "Shapes", "Rainbow",
+  "Bubbles", "Embers", "Confetti", "Notes", "Stars", "Petals"}
 local head_fx = math.max(1, math.min(#HEAD_FX, math.floor(get_ext("head_fx", 1))))
 local head_fx_size = get_ext("head_fx_size", 40)
+local head_fx_react = get_ext("head_fx_react", 0) == 1
+local PARTICLE_KINDS  -- the particle effects, defined with their drawing code below
 
 -- Canvas colors (0xRRGGBBAA). Waveform and selection default to the shared
 -- theme's accent colors until the user picks their own.
@@ -298,12 +302,17 @@ local function draw_settings_popup(st)
     end
     ImGui.EndCombo(ctx)
   end
-  tooltip("Trail: fades out behind the head. Glow: soft halo. Pulse: a glow that breathes.\nSparkles: twinkling particles drifting off behind the head.\nHearts: little hearts floating up. Snowflakes: flakes drifting down.\nShapes: colored triangles, circles, crosses and squares.")
+  tooltip("Trail: fades out behind the head. Glow: soft halo. Pulse: a glow that breathes.\nSparkles: twinkling particles drifting off behind the head.\nHearts: little hearts floating up. Snowflakes: flakes drifting down.\nShapes: colored triangles, circles, crosses and squares.\nRainbow: a wavy rainbow trail behind the head.\nBubbles: rising bubbles that pop. Embers: glowing sparks drifting up.\nConfetti: tumbling colored paper. Notes: music notes floating up.\nStars: spinning stars. Petals: pink petals drifting down.")
   ImGui.BeginDisabled(ctx, head_fx == 1)
   ImGui.SetNextItemWidth(ctx, W)
   local ec, ev = ImGui.SliderInt(ctx, "Effect size (px)", math.floor(head_fx_size), 5, 200)
   if ec then head_fx_size = ev; set_ext("head_fx_size", ev) end
   ImGui.EndDisabled(ctx)
+  ImGui.BeginDisabled(ctx, not PARTICLE_KINDS[HEAD_FX[head_fx]])
+  local rc, rv = ImGui.Checkbox(ctx, "Particles react to audio", head_fx_react)
+  if rc then head_fx_react = rv; set_ext("head_fx_react", rv and 1 or 0) end
+  ImGui.EndDisabled(ctx)
+  tooltip("Particle effects follow the level at the record head: loud sounds\nthrow out bursts of bigger, faster particles, silence makes none.")
 
   section("Buffer")
   ImGui.BeginDisabled(ctx, not inst)
@@ -490,20 +499,15 @@ local function hgrad(dl, x0, x1, y0, y1, xa, xb, rgb, a0, a1)
   end
 end
 
--- Particle effects (Sparkles, Hearts, Snowflakes, Shapes): particles live in canvas-relative
--- pixels, so they survive resizes.
+-- Particle effects: particles live in canvas-relative pixels, so they survive resizes.
 local particles, particle_t, particle_acc, particle_kind = {}, nil, 0, nil
-
--- rate: particles per second per 100px of canvas height
-local PARTICLE_KINDS = {
-  Sparkles   = {rate = 40, life = {0.5, 0.8}, vy = {-10, 20}, r = {0.8, 1.6}, tint = 70},
-  Hearts     = {rate = 10, life = {0.9, 0.9}, vy = {-35, 20}, r = {3.5, 3.0}, tint = 30},
-  Snowflakes = {rate = 16, life = {1.0, 1.2}, vy = {10, 25},  r = {2.5, 4.0}, tint = 160},
-  Shapes     = {rate = 12, life = {0.9, 0.9}, vy = {-15, 30}, r = {3.5, 2.5}, tint = 0},
-}
+local react_level = 0  -- smoothed 0..1 level at the head, for "react to audio"
 
 -- Shapes mode: triangle, circle, cross, square, each with a fixed color
 local SHAPE_COLORS = {0x1BA88DFF, 0xEB5A70FF, 0x5F83CCFF, 0xCB80BAFF}
+local CONFETTI_COLORS = {0x1BA88D00, 0xEB5A7000, 0x5F83CC00, 0xCB80BA00, 0xF2C14E00, 0xF28C3A00}
+local PETAL_COLORS = {0xF7B6C800, 0xF29BB400, 0xFAD1DC00, 0xE88AA600}
+local EMBER_STOPS = {0xFFE27AFF, 0xFF8A20FF, 0xD0301AFF, 0x50140AFF}  -- young to old
 
 local function draw_shape(dl, px, py, s, shape, c)
   local t = math.max(1, s * 0.32)
@@ -544,7 +548,132 @@ local function draw_snowflake(dl, px, py, s, rot, c)
   end
 end
 
-local function draw_particles(kind_name, dl, x0, x1, y0, y1, hx, recording, col, size)
+local function draw_star(dl, px, py, s, rot, c)
+  for k = 0, 9 do
+    local a = rot + k * math.pi / 5 - math.pi / 2
+    local r = k % 2 == 0 and s or s * 0.45
+    ImGui.DrawList_PathLineTo(dl, px + math.cos(a) * r, py + math.sin(a) * r)
+  end
+  ImGui.DrawList_PathFillConcave(dl, c)
+end
+
+-- Eighth note, or two beamed eighths when `pair`; s is the note head radius
+local function draw_note(dl, px, py, s, pair, c)
+  local t, stem = math.max(1, s * 0.35), s * 3.2
+  local heads = pair and {px - s * 1.3, px + s * 1.3} or {px}
+  for _, hx in ipairs(heads) do
+    ImGui.DrawList_AddCircleFilled(dl, hx, py, s, c)
+    ImGui.DrawList_AddLine(dl, hx + s * 0.85, py, hx + s * 0.85, py - stem, c, t)
+  end
+  local sx, ty = heads[1] + s * 0.85, py - stem
+  if pair then
+    ImGui.DrawList_AddLine(dl, sx, ty, heads[2] + s * 0.85, ty, c, t * 1.6)
+  else
+    ImGui.DrawList_AddBezierQuadratic(dl, sx, ty, sx + s * 1.4, ty + s * 0.8, sx + s * 0.9, ty + s * 2.2, c, t)
+  end
+end
+
+-- Rotated rectangle: half-length hl along angle a, half-width hw across it
+local function draw_rot_rect(dl, px, py, hl, hw, a, c)
+  local ax, ay = math.cos(a), math.sin(a)
+  local nx, ny = -ay, ax
+  ImGui.DrawList_AddQuadFilled(dl,
+    px + ax * hl + nx * hw, py + ay * hl + ny * hw, px + ax * hl - nx * hw, py + ay * hl - ny * hw,
+    px - ax * hl - nx * hw, py - ay * hl - ny * hw, px - ax * hl + nx * hw, py - ay * hl + ny * hw, c)
+end
+
+-- Teardrop petal pointing along angle a; s is its half-length
+local function draw_petal(dl, px, py, s, a, c)
+  local ax, ay = math.cos(a), math.sin(a)
+  local nx, ny = -ay, ax
+  local bx, by = px - ax * s * 0.8, py - ay * s * 0.8
+  ImGui.DrawList_PathLineTo(dl, px + ax * s, py + ay * s)
+  ImGui.DrawList_PathBezierQuadraticCurveTo(dl, px + nx * s * 1.1 - ax * s * 0.3, py + ny * s * 1.1 - ay * s * 0.3, bx, by)
+  ImGui.DrawList_PathBezierQuadraticCurveTo(dl, px - nx * s * 1.1 - ax * s * 0.3, py - ny * s * 1.1 - ay * s * 0.3, px + ax * s, py + ay * s)
+  ImGui.DrawList_PathFillConvex(dl, c)
+end
+
+-- Each kind: rate (particles per second per 100px of canvas height), life/vy/r as
+-- {min, random extra}, tint (lightens the record head color), and draw(dl, p, px, py, fade, rgb).
+PARTICLE_KINDS = {
+  Sparkles = {rate = 40, life = {0.5, 0.8}, vy = {-10, 20}, r = {0.8, 1.6}, tint = 70,
+    draw = function(dl, p, px, py, fade, rgb)
+      local twinkle = 0.55 + 0.45 * math.sin(p.age * 18 + p.ph)
+      local a = math.floor(0xF0 * fade * twinkle)
+      ImGui.DrawList_AddCircleFilled(dl, px, py, p.r, rgb | a)
+      if p.r > 1.6 then  -- bigger ones get a little 4-point glint
+        local l, ga = p.r * 3 * fade, a // 2
+        ImGui.DrawList_AddLine(dl, px - l, py, px + l, py, rgb | ga)
+        ImGui.DrawList_AddLine(dl, px, py - l, px, py + l, rgb | ga)
+      end
+    end},
+  Hearts = {rate = 10, life = {0.9, 0.9}, vy = {-35, 20}, r = {3.5, 3.0}, tint = 30,
+    draw = function(dl, p, px, py, fade, rgb)
+      local pop = math.min(1, p.age / 0.15)  -- grow in quickly
+      draw_heart(dl, px + math.sin(p.age * 5 + p.ph) * 3, py, p.r * pop, rgb | math.floor(0xE0 * fade))
+    end},
+  Snowflakes = {rate = 16, life = {1.0, 1.2}, vy = {10, 25}, r = {2.5, 4.0}, tint = 160,
+    draw = function(dl, p, px, py, fade, rgb)
+      draw_snowflake(dl, px + math.sin(p.age * 3 + p.ph) * 4, py, p.r, p.ph + p.age * p.spin, rgb | math.floor(0xE0 * fade))
+    end},
+  Shapes = {rate = 12, life = {0.9, 0.9}, vy = {-15, 30}, r = {3.5, 2.5}, tint = 0,
+    draw = function(dl, p, px, py, fade)
+      local pop = math.min(1, p.age / 0.15)
+      local c = (SHAPE_COLORS[p.shape] & 0xFFFFFF00) | math.floor(0xF0 * fade)
+      draw_shape(dl, px, py, p.r * pop, p.shape, c)
+    end},
+  Bubbles = {rate = 10, life = {0.9, 0.8}, vy = {-35, 15}, r = {2.5, 3.5}, tint = 110,
+    draw = function(dl, p, px, py, fade, rgb)
+      px = px + math.sin(p.age * 6 + p.ph) * 2.5
+      local u = p.age / p.life
+      if u > 0.85 then  -- pop: a quick ring that spreads and vanishes
+        local q = (u - 0.85) / 0.15
+        ImGui.DrawList_AddCircle(dl, px, py, p.r * (1 + q), rgb | math.floor(0xC0 * (1 - q)), 0, 1)
+      else
+        local pop = math.min(1, p.age / 0.15)
+        ImGui.DrawList_AddCircle(dl, px, py, p.r * pop, rgb | 0xB0, 0, 1.2)
+        ImGui.DrawList_AddCircleFilled(dl, px, py, p.r * pop, rgb | 0x18)
+        ImGui.DrawList_AddCircleFilled(dl, px - p.r * 0.35, py - p.r * 0.35, math.max(0.7, p.r * 0.22) * pop, 0xFFFFFFC0)
+      end
+    end},
+  Embers = {rate = 30, life = {0.6, 0.8}, vy = {-45, 25}, r = {0.8, 1.4}, tint = 0,
+    draw = function(dl, p, px, py, fade)
+      px = px + math.sin(p.age * 4 + p.ph) * 2
+      local u = (p.age / p.life) * (#EMBER_STOPS - 1)
+      local i = math.min(#EMBER_STOPS - 1, math.floor(u) + 1)
+      local rgb = mix(EMBER_STOPS[i], EMBER_STOPS[i + 1], u - (i - 1)) & 0xFFFFFF00
+      local flicker = 0.6 + 0.4 * math.sin(p.age * 25 + p.ph)
+      local a = 0xF0 * math.min(1, fade * 1.5) * flicker
+      ImGui.DrawList_AddCircleFilled(dl, px, py, p.r * 2.4, rgb | math.floor(a * 0.18))
+      ImGui.DrawList_AddCircleFilled(dl, px, py, p.r, rgb | math.floor(a))
+    end},
+  Confetti = {rate = 14, life = {1.0, 0.8}, vy = {15, 30}, r = {3.0, 2.0}, tint = 0,
+    draw = function(dl, p, px, py, fade)
+      px = px + math.sin(p.age * 2.5 + p.ph) * 5
+      local flip = math.cos(p.age * (7 + math.abs(p.spin) * 3) + p.ph)  -- tumbling end over end
+      local c = CONFETTI_COLORS[p.ci % #CONFETTI_COLORS + 1] | math.floor(0xF0 * fade * (0.65 + 0.35 * math.abs(flip)))
+      draw_rot_rect(dl, px, py, p.r, math.max(0.4, p.r * 0.55 * math.abs(flip)), p.ph + p.age * p.spin * 1.5, c)
+    end},
+  Notes = {rate = 8, life = {1.0, 0.8}, vy = {-35, 15}, r = {1.8, 1.2}, tint = 40,
+    draw = function(dl, p, px, py, fade, rgb)
+      local pop = math.min(1, p.age / 0.15)
+      draw_note(dl, px + math.sin(p.age * 4 + p.ph) * 4, py, p.r * pop, p.shape > 3, rgb | math.floor(0xE0 * fade))
+    end},
+  Stars = {rate = 12, life = {0.8, 0.8}, vy = {-12, 24}, r = {2.5, 3.0}, tint = 90,
+    draw = function(dl, p, px, py, fade, rgb)
+      local grow = math.min(1, p.age / 0.12) * (0.4 + 0.6 * fade)  -- shrink as it fades
+      draw_star(dl, px, py, p.r * grow, p.ph + p.age * p.spin * 1.5, rgb | math.floor(0xF0 * fade))
+    end},
+  Petals = {rate = 10, life = {1.1, 0.9}, vy = {12, 20}, r = {2.5, 2.0}, tint = 0,
+    draw = function(dl, p, px, py, fade)
+      px = px + math.sin(p.age * 2.2 + p.ph) * 6
+      local c = PETAL_COLORS[p.ci % #PETAL_COLORS + 1] | math.floor(0xE8 * fade)
+      draw_petal(dl, px, py, p.r, p.ph + math.sin(p.age * 2.2 + p.ph) * 0.8, c)
+    end},
+}
+
+-- level: peak amplitude at the record head, or nil when not reacting to audio
+local function draw_particles(kind_name, dl, x0, x1, y0, y1, hx, recording, col, size, level)
   local kind = PARTICLE_KINDS[kind_name]
   if particle_kind ~= kind_name then particles, particle_acc, particle_kind = {}, 0, kind_name end
   local w, h = x1 - x0, y1 - y0
@@ -552,17 +681,26 @@ local function draw_particles(kind_name, dl, x0, x1, y0, y1, hx, recording, col,
   local dt = particle_t and math.min(0.1, now - particle_t) or 0
   particle_t = now
 
+  -- Reacting: rate, size and speed follow the level (-48..0 dB); jumps up at once
+  -- so hits throw out a burst, falls back over ~0.25 s
+  local rate_k, big = 1, 1
+  if level then
+    local l = level > 0 and math.max(0, math.min(1, 1 + 20 * math.log(level, 10) / 48)) or 0
+    react_level = l > react_level and l or react_level + (l - react_level) * math.min(1, dt * 4)
+    rate_k, big = 3 * react_level * react_level, 0.7 + 0.7 * react_level
+  end
+
   if recording then
-    particle_acc = particle_acc + dt * kind.rate * h / 100
+    particle_acc = particle_acc + dt * kind.rate * rate_k * h / 100
     while particle_acc >= 1 and #particles < 400 do
       particle_acc = particle_acc - 1
       local life = kind.life[1] + math.random() * kind.life[2]
       particles[#particles + 1] = {
         x = hx - x0, y = math.random() * h, age = 0, life = life,
-        vx = -size * (0.4 + math.random() * 0.8) / life,
-        vy = kind.vy[1] + math.random() * kind.vy[2],
-        r = kind.r[1] + math.random() * kind.r[2], ph = math.random() * 6.28,
-        spin = (math.random() - 0.5) * 3, shape = math.random(4),
+        vx = -size * big * (0.4 + math.random() * 0.8) / life,
+        vy = (kind.vy[1] + math.random() * kind.vy[2]) * big,
+        r = (kind.r[1] + math.random() * kind.r[2]) * big, ph = math.random() * 6.28,
+        spin = (math.random() - 0.5) * 3, shape = math.random(4), ci = math.random(12),
       }
     end
     particle_acc = math.min(particle_acc, 1)
@@ -577,42 +715,70 @@ local function draw_particles(kind_name, dl, x0, x1, y0, y1, hx, recording, col,
       particles[i] = particles[#particles]; particles[#particles] = nil
     else
       p.x, p.y = p.x + p.vx * dt, p.y + p.vy * dt
-      local fade = 1 - p.age / p.life
       local px, py = x0 + (view_span >= 1 and wmod(p.x, w) or p.x), y0 + p.y
-      if kind_name == "Hearts" then
-        local pop = math.min(1, p.age / 0.15)  -- grow in quickly
-        px = px + math.sin(p.age * 5 + p.ph) * 3
-        draw_heart(dl, px, py, p.r * pop, rgb | math.floor(0xE0 * fade))
-      elseif kind_name == "Shapes" then
-        local pop = math.min(1, p.age / 0.15)
-        local c = (SHAPE_COLORS[p.shape] & 0xFFFFFF00) | math.floor(0xF0 * fade)
-        draw_shape(dl, px, py, p.r * pop, p.shape, c)
-      elseif kind_name == "Snowflakes" then
-        px = px + math.sin(p.age * 3 + p.ph) * 4
-        draw_snowflake(dl, px, py, p.r, p.ph + p.age * p.spin, rgb | math.floor(0xE0 * fade))
-      else
-        local twinkle = 0.55 + 0.45 * math.sin(p.age * 18 + p.ph)
-        local a = math.floor(0xF0 * fade * twinkle)
-        ImGui.DrawList_AddCircleFilled(dl, px, py, p.r, rgb | a)
-        if p.r > 1.6 then  -- bigger ones get a little 4-point glint
-          local l, ga = p.r * 3 * fade, a // 2
-          ImGui.DrawList_AddLine(dl, px - l, py, px + l, py, rgb | ga)
-          ImGui.DrawList_AddLine(dl, px, py - l, px, py + l, rgb | ga)
-        end
-      end
+      kind.draw(dl, p, px, py, 1 - p.age / p.life, rgb)
       i = i + 1
     end
   end
 end
 
-local function draw_head_fx(dl, x0, x1, y0, y1, hx, recording)
+-- Rainbow mode: stacked color bands trailing behind the head, fading out with a gentle wave
+local RAINBOW = {0xFF3B3000, 0xFF950000, 0xFFD60A00, 0x34C75900, 0x0A84FF00, 0xAF52DE00}
+
+-- Rect from xa to xb with color ct on top and cb on bottom (0xRRGGBB00), alpha a0 at xa
+-- to a1 at xb. Wraps around the canvas edges like hgrad.
+local function hvgrad(dl, x0, x1, ya, yb, xa, xb, ct, cb, a0, a1)
+  local w = x1 - x0
+  local wrap = view_span >= 1 and w or 0
+  local ia, ib = math.floor(a0 + 0.5), math.floor(a1 + 0.5)
+  for shift = -wrap, wrap, math.max(wrap, 1) do
+    local l, r = xa + shift, xb + shift
+    if r > x0 and l < x1 then
+      ImGui.DrawList_AddRectFilledMultiColor(dl, l, ya, r, yb, ct | ia, ct | ib, cb | ib, cb | ia)
+    end
+  end
+end
+
+local RAINBOW_BLEND = 0.6  -- share of each band spent blending into its neighbors
+
+local function draw_rainbow(dl, x0, x1, y0, y1, hx, size, amt)
+  local h, n = y1 - y0, #RAINBOW
+  local band = h / n
+  local amp = math.min(band * 0.35, 4)
+  local half = band * RAINBOW_BLEND / 2  -- blend zone reaches this far each side of a boundary
+  local t = reaper.time_precise()
+  local cols = math.max(1, math.ceil(size / 4))
+  local cw = size / cols
+  for k = 0, cols - 1 do  -- column 0 touches the head
+    local xl, xr = hx - (k + 1) * cw, hx - k * cw
+    local a1 = 0x80 * amt * (1 - k / cols)
+    local a0 = 0x80 * amt * (1 - (k + 1) / cols)
+    local off = amp * math.sin(t * 6 - k * cw * 0.12)
+    local y = y0
+    for i = 1, n do
+      local c = RAINBOW[i]
+      if i < n then
+        local edge = y0 + i * band + off
+        hvgrad(dl, x0, x1, y, edge - half, xl, xr, c, c, a0, a1)
+        hvgrad(dl, x0, x1, edge - half, edge + half, xl, xr, c, RAINBOW[i + 1], a0, a1)
+        y = edge + half
+      else
+        hvgrad(dl, x0, x1, y, y1, xl, xr, c, c, a0, a1)
+      end
+    end
+  end
+end
+
+local function draw_head_fx(dl, x0, x1, y0, y1, hx, recording, level)
   if head_fx == 1 then return end
   local rgb = color("col_head") & 0xFFFFFF00
   local size = head_fx_size
   local amt = recording and 1 or 0.35
   local name = HEAD_FX[head_fx]
   if PARTICLE_KINDS[name] then
-    draw_particles(name, dl, x0, x1, y0, y1, hx, recording, color("col_head"), size)
+    draw_particles(name, dl, x0, x1, y0, y1, hx, recording, color("col_head"), size, head_fx_react and level or nil)
+  elseif name == "Rainbow" then
+    draw_rainbow(dl, x0, x1, y0, y1, hx, size, amt)
   elseif name == "Trail" then
     hgrad(dl, x0, x1, y0, y1, hx - size, hx, rgb, 0, 0x50 * amt)
   else
@@ -770,7 +936,17 @@ local function draw_canvas(st)
       bg_rgb | 0xC0, bg_rgb, bg_rgb, bg_rgb | 0xC0)
   end
 
-  draw_head_fx(dl, x0, x1, y0, y1, head_x, st.state == RR.STATE_RECORDING)
+  -- Level at the head (peak of the last ~60 ms, all channels) for "react to audio"
+  local head_level
+  if head_fx_react then
+    local hb, base = math.floor(head / F * bins), RR.G.DISP + RR.MAX_CH * bins
+    local n = math.max(1, math.ceil(0.06 * st.srate * bins / F))
+    head_level = 0
+    for k = 0, math.min(n, bins - 1) do
+      head_level = math.max(head_level, reaper.gmem_read(base + (hb - k) % bins))
+    end
+  end
+  draw_head_fx(dl, x0, x1, y0, y1, head_x, st.state == RR.STATE_RECORDING, head_level)
 
   -- Selection (may wrap past the right edge back to the left)
   if sel then
