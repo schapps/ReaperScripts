@@ -1,6 +1,6 @@
 -- @description Rolling Recorder
 -- @author Stephen Schappler
--- @version 1.06
+-- @version 1.07
 -- @about
 --   Always-on rolling recorder: a JSFX on the Monitor FX chain keeps the last
 --   N seconds of audio, and this window shows it with a sweeping record head so you can drag
@@ -20,6 +20,7 @@
 --   [main] Rolling Recorder - Insert Last X Seconds.lua
 --   [main] Rolling Recorder - Insert Selection at Edit Cursor.lua
 -- @changelog
+--   12/03/26 v1.07 - Add Hearts, Snowflakes and Shapes record head effects.
 --   12/03/26 v1.06 - Spectral waveform matches REAPER's spectral peaks: dominant-frequency color, tint fades in for tonal sounds; add tint threshold setting.
 --   12/03/26 v1.05 - Add Spectral waveform option: colors the waveform by frequency content.
 --   12/02/26 v1.04 - Add Insert Selection at Edit Cursor action; dragging below the last track makes a new track.
@@ -63,7 +64,7 @@ local spectral = get_ext("spectral", 0) == 1
 local spec_thresh = get_ext("spec_tonal", 0.75)
 local split = get_ext("split", 0) == 1
 local click_db = get_ext("click_db", -60)
-local HEAD_FX = {"None", "Trail", "Glow", "Pulse", "Sparkles"}
+local HEAD_FX = {"None", "Trail", "Glow", "Pulse", "Sparkles", "Hearts", "Snowflakes", "Shapes"}
 local head_fx = math.max(1, math.min(#HEAD_FX, math.floor(get_ext("head_fx", 1))))
 local head_fx_size = get_ext("head_fx_size", 40)
 
@@ -294,7 +295,7 @@ local function draw_settings_popup(st)
     end
     ImGui.EndCombo(ctx)
   end
-  tooltip("Trail: fades out behind the head. Glow: soft halo. Pulse: a glow that breathes.\nSparkles: twinkling particles drifting off behind the head.")
+  tooltip("Trail: fades out behind the head. Glow: soft halo. Pulse: a glow that breathes.\nSparkles: twinkling particles drifting off behind the head.\nHearts: little hearts floating up. Snowflakes: flakes drifting down.\nShapes: colored triangles, circles, crosses and squares.")
   ImGui.BeginDisabled(ctx, head_fx == 1)
   ImGui.SetNextItemWidth(ctx, W)
   local ec, ev = ImGui.SliderInt(ctx, "Effect size (px)", math.floor(head_fx_size), 5, 200)
@@ -449,48 +450,115 @@ local function hgrad(dl, x0, x1, y0, y1, xa, xb, rgb, a0, a1)
   end
 end
 
--- Sparkles: particles in canvas-relative pixels, so they survive resizes.
-local sparkles, sparkle_t, sparkle_acc = {}, nil, 0
+-- Particle effects (Sparkles, Hearts, Snowflakes, Shapes): particles live in canvas-relative
+-- pixels, so they survive resizes.
+local particles, particle_t, particle_acc, particle_kind = {}, nil, 0, nil
 
-local function draw_sparkles(dl, x0, x1, y0, y1, hx, recording, col, size)
+-- rate: particles per second per 100px of canvas height
+local PARTICLE_KINDS = {
+  Sparkles   = {rate = 40, life = {0.5, 0.8}, vy = {-10, 20}, r = {0.8, 1.6}, tint = 70},
+  Hearts     = {rate = 10, life = {0.9, 0.9}, vy = {-35, 20}, r = {3.5, 3.0}, tint = 30},
+  Snowflakes = {rate = 16, life = {1.0, 1.2}, vy = {10, 25},  r = {2.5, 4.0}, tint = 160},
+  Shapes     = {rate = 12, life = {0.9, 0.9}, vy = {-15, 30}, r = {3.5, 2.5}, tint = 0},
+}
+
+-- Shapes mode: triangle, circle, cross, square, each with a fixed color
+local SHAPE_COLORS = {0x1BA88DFF, 0xEB5A70FF, 0x5F83CCFF, 0xCB80BAFF}
+
+local function draw_shape(dl, px, py, s, shape, c)
+  local t = math.max(1, s * 0.32)
+  if shape == 1 then
+    ImGui.DrawList_AddTriangle(dl, px, py - s, px + s * 0.95, py + s * 0.7, px - s * 0.95, py + s * 0.7, c, t)
+  elseif shape == 2 then
+    ImGui.DrawList_AddCircle(dl, px, py, s * 0.85, c, 0, t)
+  elseif shape == 3 then
+    local d = s * 0.8
+    ImGui.DrawList_AddLine(dl, px - d, py - d, px + d, py + d, c, t)
+    ImGui.DrawList_AddLine(dl, px - d, py + d, px + d, py - d, c, t)
+  else
+    local d = s * 0.75
+    ImGui.DrawList_AddRect(dl, px - d, py - d, px + d, py + d, c, 0, 0, t)
+  end
+end
+
+local function draw_heart(dl, px, py, s, c)
+  -- two lobes meeting at a notch, tapering to a point; s is the half-width
+  local r, cy = s * 0.5, py - s * 0.25
+  ImGui.DrawList_PathLineTo(dl, px, py + s)
+  ImGui.DrawList_PathArcTo(dl, px - r, cy, r, math.pi * 0.75, math.pi * 2)
+  ImGui.DrawList_PathArcTo(dl, px + r, cy, r, math.pi * 1.02, math.pi * 2.25)
+  ImGui.DrawList_PathFillConcave(dl, c)
+end
+
+local function draw_snowflake(dl, px, py, s, rot, c)
+  for k = 0, 5 do
+    local a = rot + k * math.pi / 3
+    local dx, dy = math.cos(a), math.sin(a)
+    ImGui.DrawList_AddLine(dl, px, py, px + dx * s, py + dy * s, c)
+    if s > 3 then  -- bigger flakes get little V branches on each arm
+      local bx, by, b = px + dx * s * 0.55, py + dy * s * 0.55, s * 0.35
+      for _, off in ipairs({0.6, -0.6}) do
+        ImGui.DrawList_AddLine(dl, bx, by, bx + math.cos(a + off) * b, by + math.sin(a + off) * b, c)
+      end
+    end
+  end
+end
+
+local function draw_particles(kind_name, dl, x0, x1, y0, y1, hx, recording, col, size)
+  local kind = PARTICLE_KINDS[kind_name]
+  if particle_kind ~= kind_name then particles, particle_acc, particle_kind = {}, 0, kind_name end
   local w, h = x1 - x0, y1 - y0
   local now = reaper.time_precise()
-  local dt = sparkle_t and math.min(0.1, now - sparkle_t) or 0
-  sparkle_t = now
+  local dt = particle_t and math.min(0.1, now - particle_t) or 0
+  particle_t = now
 
   if recording then
-    sparkle_acc = sparkle_acc + dt * 40 * h / 100
-    while sparkle_acc >= 1 and #sparkles < 400 do
-      sparkle_acc = sparkle_acc - 1
-      local life = 0.5 + math.random() * 0.8
-      sparkles[#sparkles + 1] = {
+    particle_acc = particle_acc + dt * kind.rate * h / 100
+    while particle_acc >= 1 and #particles < 400 do
+      particle_acc = particle_acc - 1
+      local life = kind.life[1] + math.random() * kind.life[2]
+      particles[#particles + 1] = {
         x = hx - x0, y = math.random() * h, age = 0, life = life,
         vx = -size * (0.4 + math.random() * 0.8) / life,
-        vy = (math.random() - 0.5) * 20,
-        r = 0.8 + math.random() * 1.6, ph = math.random() * 6.28,
+        vy = kind.vy[1] + math.random() * kind.vy[2],
+        r = kind.r[1] + math.random() * kind.r[2], ph = math.random() * 6.28,
+        spin = (math.random() - 0.5) * 3, shape = math.random(4),
       }
     end
-    sparkle_acc = math.min(sparkle_acc, 1)
+    particle_acc = math.min(particle_acc, 1)
   end
 
-  local rgb = shade(col, 70) & 0xFFFFFF00
+  local rgb = shade(col, kind.tint) & 0xFFFFFF00
   local i = 1
-  while i <= #sparkles do
-    local p = sparkles[i]
+  while i <= #particles do
+    local p = particles[i]
     p.age = p.age + dt
     if p.age >= p.life then
-      sparkles[i] = sparkles[#sparkles]; sparkles[#sparkles] = nil
+      particles[i] = particles[#particles]; particles[#particles] = nil
     else
       p.x, p.y = p.x + p.vx * dt, p.y + p.vy * dt
       local fade = 1 - p.age / p.life
-      local twinkle = 0.55 + 0.45 * math.sin(p.age * 18 + p.ph)
-      local a = math.floor(0xF0 * fade * twinkle)
       local px, py = x0 + wmod(p.x, w), y0 + p.y
-      ImGui.DrawList_AddCircleFilled(dl, px, py, p.r, rgb | a)
-      if p.r > 1.6 then  -- bigger ones get a little 4-point glint
-        local l, ga = p.r * 3 * fade, a // 2
-        ImGui.DrawList_AddLine(dl, px - l, py, px + l, py, rgb | ga)
-        ImGui.DrawList_AddLine(dl, px, py - l, px, py + l, rgb | ga)
+      if kind_name == "Hearts" then
+        local pop = math.min(1, p.age / 0.15)  -- grow in quickly
+        px = px + math.sin(p.age * 5 + p.ph) * 3
+        draw_heart(dl, px, py, p.r * pop, rgb | math.floor(0xE0 * fade))
+      elseif kind_name == "Shapes" then
+        local pop = math.min(1, p.age / 0.15)
+        local c = (SHAPE_COLORS[p.shape] & 0xFFFFFF00) | math.floor(0xF0 * fade)
+        draw_shape(dl, px, py, p.r * pop, p.shape, c)
+      elseif kind_name == "Snowflakes" then
+        px = px + math.sin(p.age * 3 + p.ph) * 4
+        draw_snowflake(dl, px, py, p.r, p.ph + p.age * p.spin, rgb | math.floor(0xE0 * fade))
+      else
+        local twinkle = 0.55 + 0.45 * math.sin(p.age * 18 + p.ph)
+        local a = math.floor(0xF0 * fade * twinkle)
+        ImGui.DrawList_AddCircleFilled(dl, px, py, p.r, rgb | a)
+        if p.r > 1.6 then  -- bigger ones get a little 4-point glint
+          local l, ga = p.r * 3 * fade, a // 2
+          ImGui.DrawList_AddLine(dl, px - l, py, px + l, py, rgb | ga)
+          ImGui.DrawList_AddLine(dl, px, py - l, px, py + l, rgb | ga)
+        end
       end
       i = i + 1
     end
@@ -503,8 +571,8 @@ local function draw_head_fx(dl, x0, x1, y0, y1, hx, recording)
   local size = head_fx_size
   local amt = recording and 1 or 0.35
   local name = HEAD_FX[head_fx]
-  if name == "Sparkles" then
-    draw_sparkles(dl, x0, x1, y0, y1, hx, recording, color("col_head"), size)
+  if PARTICLE_KINDS[name] then
+    draw_particles(name, dl, x0, x1, y0, y1, hx, recording, color("col_head"), size)
   elseif name == "Trail" then
     hgrad(dl, x0, x1, y0, y1, hx - size, hx, rgb, 0, 0x50 * amt)
   else
