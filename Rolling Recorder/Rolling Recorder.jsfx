@@ -59,6 +59,7 @@ G_EXPORT_DONE = 22;  // increments after each export
 G_DISP_BINS   = 23;
 G_ALLOC_ID    = 24;  // increments on every realloc/clear
 G_SPEC_ON     = 25;  // Lua sets 1 while the spectral waveform is shown
+G_DET_BINS    = 26;  // bins per lane in the detail peak layer (for zoomed views)
 G_DISP        = 64;  // display peaks: lane*DISP_BINS + bin; lane 8 = all channels
 // G_FREQ (after the peaks): per-bin frequency color, same layout. 0 = no data,
 // else 1 + log position of the bin's dominant frequency between F_LO and F_HI.
@@ -70,6 +71,10 @@ MAX_CH    = 8;
 MAXMEM    = 128000000;
 G_FREQ    = G_DISP + (MAX_CH + 1) * DISP_BINS;
 G_TONAL   = G_FREQ + (MAX_CH + 1) * DISP_BINS;
+// Detail peaks (after the tonality): same layout as the display peaks, finer bins
+DET_MAX   = 32768;
+G_DET     = G_TONAL + (MAX_CH + 1) * DISP_BINS;
+DK        = 60;      // per-lane detail peak cache for the current detail bin (9 slots)
 PK        = 0;       // local per-lane peak cache for the current bin (9 slots)
 ES        = 16;      // per-lane signal energy in the current bin (9 slots)
 ED        = 25;      // per-lane first-difference energy in the current bin (9 slots)
@@ -102,12 +107,17 @@ function publish() (
   gmem[G_FRAMES] = frames;
   gmem[G_MAXSECS] = frames_max / srate;
   gmem[G_DISP_BINS] = DISP_BINS;
+  gmem[G_DET_BINS] = det_bins;
 );
 
 function clear_display() local(i) (
   i = 0;
   loop((MAX_CH + 1) * DISP_BINS * 3, gmem[G_DISP + i] = 0; i += 1;);
+  i = 0;
+  loop((MAX_CH + 1) * DET_MAX, gmem[G_DET + i] = 0; i += 1;);
   memset(PK, 0, MAX_CH + 1);
+  memset(DK, 0, MAX_CH + 1);
+  cur_dbin = -1;
   memset(ES, 0, (MAX_CH + 1) * 3);
   memset(ACC, 0, (MAX_CH + 1) * FFT_H);
   memset(LF, 0, MAX_CH + 1);
@@ -256,6 +266,7 @@ function alloc() (
   // that wrap around the end of the ring.
   frames_max = floor(floor((MAXMEM - BUF) / 2) / nch);
   frames = max(1, min(floor(buf_secs * srate + 0.5), frames_max));
+  det_bins = min(DET_MAX, frames);
   slots = frames * nch;
   memset(BUF, 0, slots);
   freembuf(BUF + slots);
@@ -310,6 +321,14 @@ state == 0 ? (
     gmem[G_DISP + MAX_CH * DISP_BINS + bin] = 0;
     gmem[G_FREQ + MAX_CH * DISP_BINS + bin] = 0;
   );
+  dbin = floor(counter * det_bins / frames);
+  dbin != cur_dbin ? (
+    cur_dbin = dbin;
+    memset(DK, 0, MAX_CH + 1);
+    i = 0;
+    loop(nch, gmem[G_DET + i * DET_MAX + dbin] = 0; i += 1;);
+    gmem[G_DET + MAX_CH * DET_MAX + dbin] = 0;
+  );
   peak = 0;
   i = 0;
   loop(nch,
@@ -317,10 +336,12 @@ state == 0 ? (
     o[i] = s;
     v = abs(s);
     v > PK[i] ? (PK[i] = v; gmem[G_DISP + i * DISP_BINS + bin] = v;);
+    v > DK[i] ? (DK[i] = v; gmem[G_DET + i * DET_MAX + dbin] = v;);
     peak = max(peak, v);
     i += 1;
   );
   peak > PK[MAX_CH] ? (PK[MAX_CH] = peak; gmem[G_DISP + MAX_CH * DISP_BINS + bin] = peak;);
+  peak > DK[MAX_CH] ? (DK[MAX_CH] = peak; gmem[G_DET + MAX_CH * DET_MAX + dbin] = peak;);
 
   counter += 1;
   counter >= frames ? counter = 0;

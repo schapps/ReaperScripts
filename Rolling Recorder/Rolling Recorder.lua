@@ -1,6 +1,6 @@
 -- @description Rolling Recorder
 -- @author Stephen Schappler
--- @version 1.07
+-- @version 1.08
 -- @about
 --   Always-on rolling recorder: a JSFX on the Monitor FX chain keeps the last
 --   N seconds of audio, and this window shows it with a sweeping record head so you can drag
@@ -20,6 +20,7 @@
 --   [main] Rolling Recorder - Insert Last X Seconds.lua
 --   [main] Rolling Recorder - Insert Selection at Edit Cursor.lua
 -- @changelog
+--   12/03/26 v1.08 - Waveform time zoom (mouse wheel) and scroll; waveform height moves to Ctrl/Cmd+wheel. Fix crash after switching projects.
 --   12/03/26 v1.07 - Add Hearts, Snowflakes and Shapes record head effects.
 --   12/03/26 v1.06 - Spectral waveform matches REAPER's spectral peaks: dominant-frequency color, tint fades in for tonal sounds; add tint threshold setting.
 --   12/03/26 v1.05 - Add Spectral waveform option: colors the waveform by frequency content.
@@ -184,7 +185,9 @@ local HELP_LINES = {
   "Drag a selection below the last track: insert it on a new track",
   "Click a selection: clear it",
   "Alt+click and hold: preview from that point",
-  "Mouse wheel: waveform zoom",
+  "Mouse wheel: zoom in time around the mouse",
+  "Shift+wheel or middle-drag: scroll (double middle-click: zoom out)",
+  "Ctrl/Cmd+wheel: waveform height",
   "Right-click: insert menu",
 }
 
@@ -367,6 +370,42 @@ local peaks = {}  -- [lane][bin] read from gmem each frame
 local freqs = {}  -- [lane][bin] frequency color: 0 = none, else 1 + 0..1 low->high
 local tonals = {}  -- [lane][bin] tonality 0..1 (white noise ~0.5, steady tones ~1)
 
+-- Time zoom: the visible part of the ring, as fractions 0..1 of it
+local view_lo, view_span = 0, 1
+local pan              -- middle-drag pan in progress: {x, lo}
+
+-- Detail peaks for zoomed views, cached per lane. Only the bins the record
+-- head wrote since the last frame are read again.
+local det = {lanes = {}}
+local function update_detail(st, lanes)
+  local DB, F, T = st.det_bins, st.frames, st.total
+  if DB <= 0 then return nil end
+  if det.alloc ~= st.alloc_id or det.DB ~= DB or det.F ~= F or T < (det.T or 0) then
+    det = {lanes = {}, alloc = st.alloc_id, DB = DB, F = F, T = T}
+  end
+  local base = RR.det_base(st.bins)
+  local full = T - det.T >= F
+  local b_from, b_to = math.floor(wmod(det.T, F) * DB / F), math.floor(wmod(T, F) * DB / F)
+  for _, c in ipairs(lanes) do
+    local t = det.lanes[c]
+    local b0 = base + c * RR.DET_MAX
+    if not t or full then
+      t = t or {}
+      det.lanes[c] = t
+      for b = 0, DB - 1 do t[b] = reaper.gmem_read(b0 + b) end
+    elseif T > det.T then
+      local b = b_from
+      while true do
+        t[b] = reaper.gmem_read(b0 + b)
+        if b == b_to then break end
+        b = (b + 1) % DB
+      end
+    end
+  end
+  det.T = T
+  return det.lanes
+end
+
 local function read_lanes(dst, base, lanes, bins)
   for l = 1, #lanes do
     local t = dst[l] or {}
@@ -441,7 +480,8 @@ end
 local function hgrad(dl, x0, x1, y0, y1, xa, xb, rgb, a0, a1)
   local w = x1 - x0
   if xa > xb then xa, xb, a0, a1 = xb, xa, a1, a0 end
-  for shift = -w, w, w do
+  local wrap = view_span >= 1 and w or 0  -- zoomed in, the canvas edges aren't the ring's
+  for shift = -wrap, wrap, math.max(wrap, 1) do
     local l, r = xa + shift, xb + shift
     if r > x0 and l < x1 then
       local ca, cb = rgb | math.floor(a0 + 0.5), rgb | math.floor(a1 + 0.5)
@@ -538,7 +578,7 @@ local function draw_particles(kind_name, dl, x0, x1, y0, y1, hx, recording, col,
     else
       p.x, p.y = p.x + p.vx * dt, p.y + p.vy * dt
       local fade = 1 - p.age / p.life
-      local px, py = x0 + wmod(p.x, w), y0 + p.y
+      local px, py = x0 + (view_span >= 1 and wmod(p.x, w) or p.x), y0 + p.y
       if kind_name == "Hearts" then
         local pop = math.min(1, p.age / 0.15)  -- grow in quickly
         px = px + math.sin(p.age * 5 + p.ph) * 3
@@ -626,11 +666,16 @@ local function draw_canvas(st)
   -- the head has overwritten them.
   local oldest = T - math.min(T, F)
   local head = T % F
-  local head_x = x0 + head / F * w
-  local function ring_at(x) return math.max(0, math.min(F - 1, (x - x0) / w * F)) end
+  -- Time zoom shows ring fractions view_lo .. view_lo + view_span
+  local min_span = math.min(1, w / (math.max(st.det_bins, bins) * 3))  -- ~3 px per detail bin
+  view_span = math.max(min_span, math.min(1, view_span))
+  view_lo = math.max(0, math.min(1 - view_span, view_lo))
+  local lo, span = view_lo, view_span
+  local function ring_at(x) return math.max(0, math.min(F - 1, (lo + (x - x0) / w * span) * F)) end
   local function abs_of_ring(r) return T - wmod(head - r, F) end  -- most recent frame stored at ring index r
   local function abs_at(x) return abs_of_ring(ring_at(x)) end
-  local function x_of_ring(r) return x0 + r / F * w end
+  local function x_of_ring(r) return x0 + (r / F - lo) / span * w end
+  local head_x = x_of_ring(head)
   local function clamp_abs(a) return math.max(oldest, math.min(T, a)) end
 
   local wave_col = color("col_wave")
@@ -649,7 +694,7 @@ local function draw_canvas(st)
   ImGui.DrawList_PushClipRect(dl, x0 + 1, y0 + 1, x1 - 1, y1 - 1, true)
 
   -- Not-yet-recorded part of the buffer (only before the first full pass)
-  if T < F then ImGui.DrawList_AddRectFilled(dl, head_x, y0, x1, y1, shade(bg, -6)) end
+  if T < F and head_x < x1 then ImGui.DrawList_AddRectFilled(dl, math.max(x0, head_x), y0, x1, y1, shade(bg, -6)) end
 
   -- Waveform
   local lanes = {}
@@ -676,23 +721,27 @@ local function draw_canvas(st)
     gain = zoom * norm_gain
   end
   local lane_h = h / #lanes
-  local nb = math.max(1, math.ceil(bins / w))
-  local last_px = T < F and math.floor(head_x - x0) or w - 1
+  -- Zoomed in past one display bin per pixel: draw from the detail peaks
+  local dlanes = span * bins / w < 1 and update_detail(st, lanes)
+  local N = dlanes and st.det_bins or bins
+  local last_px = math.floor(w - 1)
+  if T < F then last_px = math.min(last_px, math.floor(head_x - x0)) end
   for l = 1, #lanes do
-    local t = peaks[l]
+    local t = dlanes and dlanes[lanes[l]] or peaks[l]
     local fq = spectral and freqs[l]
     local tn = spectral and tonals[l]
     local cy = y0 + (l - 0.5) * lane_h
     local half = lane_h / 2 - 2
     ImGui.DrawList_AddLine(dl, x0, cy, x1, cy, shade(bg, 20))
     for i = 0, last_px do
-      local b0 = math.floor(i * bins / w)
-      local p, pb = 0, b0 % bins
-      for k = 0, nb - 1 do
-        local bk = (b0 + k) % bins
+      local b0 = math.floor((lo + i / w * span) * N)
+      local b1 = math.max(b0, math.ceil((lo + (i + 1) / w * span) * N) - 1)
+      local p, pb = 0, b0 % N
+      for bk = b0, math.min(b1, N - 1) do
         local v = t[bk]
         if v > p then p, pb = v, bk end
       end
+      if dlanes then pb = math.floor(pb * bins / N) end  -- spectral data is per display bin
       local hh = math.min(1, p * gain) * half
       if hh >= 0.5 then
         local col = wave_col
@@ -743,10 +792,19 @@ local function draw_canvas(st)
     ImGui.DrawList_AddLine(dl, px, y0, px, y1, 0xFFFFFFCC, 1.5)
   end
 
+  -- Zoomed in: a thin strip along the bottom shows where the view is in the buffer
+  if span < 1 then
+    local sy = y1 - 4
+    ImGui.DrawList_AddRectFilled(dl, x0, sy, x1, y1, shade(bg, 15))
+    ImGui.DrawList_AddRectFilled(dl, x0 + lo * w, sy, x0 + (lo + span) * w, y1, shade(bg, 70))
+    local hx = x0 + head / F * w
+    ImGui.DrawList_AddLine(dl, hx, sy, hx, y1, color("col_head"), 2)
+  end
+
   ImGui.DrawList_PopClipRect(dl)
 
   -- Record head
-  ImGui.DrawList_AddLine(dl, head_x, y0, head_x, y1, st.state == RR.STATE_RECORDING and color("col_head") or ((color("col_head") & 0xFFFFFF00) | 0x60), 2)
+  if head_x >= x0 and head_x <= x1 then ImGui.DrawList_AddLine(dl, head_x, y0, head_x, y1, st.state == RR.STATE_RECORDING and color("col_head") or ((color("col_head") & 0xFFFFFF00) | 0x60), 2) end
 
   -- ---------------- Mouse ----------------
   local mouse_abs = abs_at(mx)
@@ -773,7 +831,7 @@ local function draw_canvas(st)
       elseif not drag.anchor_left and x < head_x then x = head_x + 0.5 end
       local a = clamp_abs(abs_at(x))
       local lo, hi = math.min(a, drag.anchor), math.max(a, drag.anchor)
-      if (hi - lo) / F * w >= 2 then sel = {a = math.floor(lo), len = math.floor(hi - lo)} else sel = nil end
+      if (hi - lo) / F / span * w >= 2 then sel = {a = math.floor(lo), len = math.floor(hi - lo)} else sel = nil end
     elseif drag.mode == "move" then
       ImGui.SetMouseCursor(ctx, ImGui.MouseCursor_Hand)
       if not hovered then
@@ -827,10 +885,30 @@ local function draw_canvas(st)
     else
       ImGui.SetMouseCursor(ctx, ImGui.MouseCursor_TextInput)
     end
-    local wheel = ImGui.GetMouseWheel(ctx)
-    if wheel ~= 0 then
+    local wheel, wheel_h = ImGui.GetMouseWheel(ctx)
+    if wheel ~= 0 and mods & (ImGui.Mod_Ctrl | ImGui.Mod_Super) ~= 0 then
+      -- Ctrl/Cmd+wheel: waveform height
       zoom = math.max(0.25, math.min(16, zoom * 1.15 ^ wheel))
       set_ext("zoom", zoom)
+    elseif wheel ~= 0 and mods & ImGui.Mod_Shift ~= 0 then
+      wheel_h = wheel_h + wheel
+    elseif wheel ~= 0 then
+      -- Wheel: time zoom, keeping the spot under the mouse in place
+      local u = lo + (mx - x0) / w * span
+      view_span = math.max(min_span, math.min(1, span * 1.25 ^ -wheel))
+      view_lo = u - (mx - x0) / w * view_span
+    end
+    if wheel_h ~= 0 then view_lo = view_lo - wheel_h * span * 0.1 end
+    if ImGui.IsMouseClicked(ctx, ImGui.MouseButton_Middle) then pan = {x = mx, lo = lo} end
+    if ImGui.IsMouseDoubleClicked(ctx, ImGui.MouseButton_Middle) then view_lo, view_span, pan = 0, 1, nil end
+  end
+  -- Middle-drag: scroll
+  if pan then
+    if ImGui.IsMouseDown(ctx, ImGui.MouseButton_Middle) then
+      view_lo = pan.lo - (mx - pan.x) / w * span
+      ImGui.SetMouseCursor(ctx, ImGui.MouseCursor_ResizeEW)
+    else
+      pan = nil
     end
   end
 
@@ -843,6 +921,11 @@ local function draw_canvas(st)
     if ImGui.MenuItem(ctx, "Insert last playthrough at edit cursor") then insert_kind("playthrough") end
     if ImGui.MenuItem(ctx, "Insert last X seconds at edit cursor...") then ask_seconds() end
     ImGui.Separator(ctx)
+    if ImGui.MenuItem(ctx, "Zoom to selection", nil, false, sel ~= nil) then
+      view_span = math.min(1, sel.len / F * 1.2)
+      view_lo = (wmod(sel.a, F) / F) - view_span * (1 / 12)
+    end
+    if ImGui.MenuItem(ctx, "Zoom out to whole buffer", nil, false, span < 1) then view_lo, view_span = 0, 1 end
     if ImGui.MenuItem(ctx, "Clear selection", nil, false, sel ~= nil) then sel = nil end
     ImGui.EndPopup(ctx)
   end
@@ -852,6 +935,8 @@ end
 -- Main loop
 -- ============================================================
 local function update_instance(now)
+  -- A project switch or track deletion invalidates the cached track pointer: look again now
+  if inst and not reaper.ValidatePtr2(0, inst.track, "MediaTrack*") then inst, next_locate = nil, 0 end
   if now >= next_locate then
     local found = RR.locate()
     -- New or re-enabled instance: open its window hidden so @gfx (exports) runs
