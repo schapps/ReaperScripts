@@ -1,6 +1,6 @@
 -- @description Rolling Recorder
 -- @author Stephen Schappler
--- @version 1.05
+-- @version 1.06
 -- @about
 --   Always-on rolling recorder: a JSFX on the Monitor FX chain keeps the last
 --   N seconds of audio, and this window shows it with a sweeping record head so you can drag
@@ -20,6 +20,7 @@
 --   [main] Rolling Recorder - Insert Last X Seconds.lua
 --   [main] Rolling Recorder - Insert Selection at Edit Cursor.lua
 -- @changelog
+--   12/03/26 v1.06 - Spectral waveform matches REAPER's spectral peaks: dominant-frequency color, tint fades in for tonal sounds; add tint threshold setting.
 --   12/03/26 v1.05 - Add Spectral waveform option: colors the waveform by frequency content.
 --   12/02/26 v1.04 - Add Insert Selection at Edit Cursor action; dragging below the last track makes a new track.
 --   12/02/26 v1.03 - Add Normalize waveform display option.
@@ -59,6 +60,7 @@ local zoom  = get_ext("zoom", 1)
 local normalize_wave = get_ext("normalize", 0) == 1
 local norm_gain, norm_t = 1, nil
 local spectral = get_ext("spectral", 0) == 1
+local spec_thresh = get_ext("spec_tonal", 0.75)
 local split = get_ext("split", 0) == 1
 local click_db = get_ext("click_db", -60)
 local HEAD_FX = {"None", "Trail", "Glow", "Pulse", "Sparkles"}
@@ -88,6 +90,15 @@ local function color(key)
   for _, c in ipairs(COLORS) do
     if c.key == key then return custom_colors[key] and normalize(c, custom_colors[key]) or c.default() end
   end
+end
+
+-- Blend RGB from a to b by t (0..1), keeping a's alpha.
+local function mix(a, b, t)
+  local function ch(shift)
+    local x, y = (a >> shift) & 0xFF, (b >> shift) & 0xFF
+    return math.floor(x + (y - x) * t + 0.5) << shift
+  end
+  return ch(24) | ch(16) | ch(8) | (a & 0xFF)
 end
 
 -- Lighten (amount > 0) or darken (< 0) a color's RGB, keeping its alpha.
@@ -268,6 +279,12 @@ local function draw_settings_popup(st)
   local sc, sv = ImGui.Checkbox(ctx, "Spectral waveform", spectral)
   if sc then spectral = sv; set_ext("spectral", sv and 1 or 0) end
   tooltip("Color the waveform by frequency content, like REAPER's spectral peaks:\nblue and magenta for lows, red and yellow for low mids, green and cyan for highs.")
+  ImGui.BeginDisabled(ctx, not spectral)
+  ImGui.SetNextItemWidth(ctx, W)
+  local stc, stv = ImGui.SliderDouble(ctx, "Spectral tint threshold", spec_thresh, 0.5, 0.95, "%.2f")
+  if stc then spec_thresh = stv; set_ext("spec_tonal", stv) end
+  tooltip("How tonal a sound must be to get tinted, as in REAPER's spectral peaks.\nNoisy or hissy sounds stay the waveform color; steady tones get full color.\nLower it to tint more, raise it to tint less. 0.75 is close to REAPER's default.")
+  ImGui.EndDisabled(ctx)
   local c, v = ImGui.Checkbox(ctx, "Show channels separately", split)
   if c then split = v; set_ext("split", v and 1 or 0) end
   ImGui.SetNextItemWidth(ctx, W)
@@ -347,6 +364,7 @@ end
 -- ============================================================
 local peaks = {}  -- [lane][bin] read from gmem each frame
 local freqs = {}  -- [lane][bin] frequency color: 0 = none, else 1 + 0..1 low->high
+local tonals = {}  -- [lane][bin] tonality 0..1 (white noise ~0.5, steady tones ~1)
 
 local function read_lanes(dst, base, lanes, bins)
   for l = 1, #lanes do
@@ -358,7 +376,10 @@ local function read_lanes(dst, base, lanes, bins)
 end
 local function read_peaks(lanes, bins)
   read_lanes(peaks, RR.G.DISP, lanes, bins)
-  if spectral then read_lanes(freqs, RR.freq_base(bins), lanes, bins) end
+  if spectral then
+    read_lanes(freqs, RR.freq_base(bins), lanes, bins)
+    read_lanes(tonals, RR.tonal_base(bins), lanes, bins)
+  end
 end
 
 -- Spectral palette matching REAPER's default spectral peaks: a hue wheel on a
@@ -592,6 +613,7 @@ local function draw_canvas(st)
   for l = 1, #lanes do
     local t = peaks[l]
     local fq = spectral and freqs[l]
+    local tn = spectral and tonals[l]
     local cy = y0 + (l - 0.5) * lane_h
     local half = lane_h / 2 - 2
     ImGui.DrawList_AddLine(dl, x0, cy, x1, cy, shade(bg, 20))
@@ -609,7 +631,12 @@ local function draw_canvas(st)
         if fq then
           -- Color of the loudest bin under this pixel
           local f = fq[pb]
-          if f >= 1 then col = SPEC[math.floor((f - 1) * (SPEC_N - 1) + 0.5)] end
+          if f >= 1 then
+            -- Tint fades in above the threshold, on the curve measured from REAPER
+            local a = math.max(0, math.min(1, (tn[pb] - spec_thresh) / (1 - spec_thresh))) ^ 1.2
+            if a >= 1 then col = SPEC[math.floor((f - 1) * (SPEC_N - 1) + 0.5)]
+            elseif a > 0 then col = mix(wave_col, SPEC[math.floor((f - 1) * (SPEC_N - 1) + 0.5)], a) end
+          end
         end
         ImGui.DrawList_AddLine(dl, x0 + i + 0.5, cy - hh, x0 + i + 0.5, cy + hh, col)
       end
@@ -799,6 +826,7 @@ local function loop()
   end
   theme.Pop(ctx, cc, vc)
   publish(st)
+  reaper.gmem_write(RR.G.SPEC_ON, spectral and 1 or 0)
 
   if open then
     reaper.defer(loop)

@@ -16,11 +16,12 @@ RR.G = {
   HEARTBEAT = 5, REG_START = 6, REG_LEN = 7, PV_ON = 10, PV_START = 11,
   PV_POS = 12, PAUSE = 13, CLEAR = 14, STATE = 15, SECS = 16, NCH = 17,
   SRATE = 18, FRAMES = 19, TOTAL = 20, MAXSECS = 21, EXPORT_DONE = 22,
-  DISP_BINS = 23, ALLOC_ID = 24, DISP = 64,
+  DISP_BINS = 23, ALLOC_ID = 24, SPEC_ON = 25, DISP = 64,
 }
 RR.MAX_CH = 8
 -- Per-bin frequency colors follow the peaks (see G_FREQ in the JSFX)
 function RR.freq_base(bins) return RR.G.DISP + (RR.MAX_CH + 1) * bins end
+function RR.tonal_base(bins) return RR.G.DISP + (RR.MAX_CH + 1) * bins * 2 end
 
 -- JSFX slider indices (0-based param index)
 RR.P_LENGTH, RR.P_CHANNELS, RR.P_SILENCE, RR.P_HOLD = 0, 1, 2, 3

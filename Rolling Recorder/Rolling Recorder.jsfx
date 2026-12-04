@@ -58,19 +58,38 @@ G_MAXSECS     = 21;  // longest buffer that fits at this channel count/srate
 G_EXPORT_DONE = 22;  // increments after each export
 G_DISP_BINS   = 23;
 G_ALLOC_ID    = 24;  // increments on every realloc/clear
+G_SPEC_ON     = 25;  // Lua sets 1 while the spectral waveform is shown
 G_DISP        = 64;  // display peaks: lane*DISP_BINS + bin; lane 8 = all channels
 // G_FREQ (after the peaks): per-bin frequency color, same layout. 0 = no data,
-// else 1 + log position of the bin's RMS frequency between F_LO and F_HI.
+// else 1 + log position of the bin's dominant frequency between F_LO and F_HI.
+// G_TONAL (after that): per-bin tonality 0..1, scaled like REAPER's spectral
+// peaks (white noise ~0.5, steady tones ~1). Valid where G_FREQ is nonzero.
 
 DISP_BINS = 2048;
 MAX_CH    = 8;
 MAXMEM    = 128000000;
 G_FREQ    = G_DISP + (MAX_CH + 1) * DISP_BINS;
+G_TONAL   = G_FREQ + (MAX_CH + 1) * DISP_BINS;
 PK        = 0;       // local per-lane peak cache for the current bin (9 slots)
 ES        = 16;      // per-lane signal energy in the current bin (9 slots)
 ED        = 25;      // per-lane first-difference energy in the current bin (9 slots)
-PS        = 34;      // per-channel previous sample (8 slots)
-BUF       = 64;      // ring starts here; export scratch follows the ring
+EE        = 34;      // per-lane second-difference energy in the current bin (9 slots)
+PS        = 43;      // per-channel previous sample (8 slots)
+PD        = 51;      // per-channel previous first difference (8 slots)
+// Spectral analysis: a Hann-windowed FFT every FFT_HOP recorded frames, per
+// channel; power spectra add up per display bin (lane 8 sums the channels).
+FFT_N     = 2048;
+FFT_H     = 1024;
+FFT_HOP   = 1024;
+FFTB      = 4096;    // FFT work buffer (FFT_N slots, inside one 65536 block)
+WIN       = 6144;    // window (FFT_N slots)
+ACC       = 8192;    // per-lane power spectrum for the current bin (9 * FFT_H)
+LF        = 17408;   // per-lane last dominant frequency (9 slots)
+PF        = 17424;   // per-lane last dominant peak's share of the power (9 slots)
+BUF       = 65536;   // ring starts here; export scratch follows the ring
+TINY      = 10^(-30);
+i = 0;
+loop(FFT_N, WIN[i] = 0.5 - 0.5 * cos(2 * $pi * i / (FFT_N - 1)); i += 1;);
 F_LO      = 14;      // 10 octaves, matching REAPER's spectral peaks scale
 F_HI      = 14336;
 SIL_THRESH = 10^(-150/20); // "digital silence"
@@ -87,18 +106,138 @@ function publish() (
 
 function clear_display() local(i) (
   i = 0;
-  loop((MAX_CH + 1) * DISP_BINS * 2, gmem[G_DISP + i] = 0; i += 1;);
+  loop((MAX_CH + 1) * DISP_BINS * 3, gmem[G_DISP + i] = 0; i += 1;);
   memset(PK, 0, MAX_CH + 1);
-  memset(ES, 0, (MAX_CH + 1) * 2);
+  memset(ES, 0, (MAX_CH + 1) * 3);
+  memset(ACC, 0, (MAX_CH + 1) * FFT_H);
+  memset(LF, 0, MAX_CH + 1);
+  memset(PF, 0, MAX_CH + 1);
+  nfr = 0;
   cur_bin = -1;
+  cur_sbin = -1;
 );
 
-// RMS frequency of a sine-ish signal: rms(diff)/rms(x) = 2 sin(pi f / srate).
-// Energy-weighted, so it tracks where the bin's energy sits, like a centroid.
+// FFT the last FFT_N recorded frames of every channel into ACC.
+function analyze() local(l, i, fi, k, re, im, p, base) (
+  l = 0;
+  loop(nch,
+    fi = counter - FFT_N; fi < 0 ? fi += frames;
+    i = 0;
+    loop(FFT_N,
+      FFTB[i] = BUF[fi * nch + l] * WIN[i];
+      i += 1; fi += 1; fi >= frames ? fi = 0;
+    );
+    fft_real(FFTB, FFT_N);
+    fft_permute(FFTB, FFT_H);
+    base = ACC + l * FFT_H;
+    k = 1;
+    loop(FFT_H - 1,
+      re = FFTB[2 * k]; im = FFTB[2 * k + 1];
+      p = re * re + im * im;
+      base[k] += p; ACC[MAX_CH * FFT_H + k] += p;
+      k += 1;
+    );
+    l += 1;
+  );
+  nfr += 1;
+);
+
+// Dominant frequency of lane l's accumulated spectrum (lightly smoothed peak,
+// refined by parabolic interpolation), or the lane's last one if no FFT ran.
+// Also stores the peak's share of the total power in PF[l].
+function dominant(l) local(base, k, p, best, bk, l0, l1, l2, den, dk, tot, pk) (
+  nfr > 0 ? (
+    base = ACC + l * FFT_H;
+    best = 0; bk = 0; k = 2; tot = base[1];
+    loop(FFT_H - 4,
+      p = base[k - 1] + 2 * base[k] + base[k + 1];
+      p > best ? (best = p; bk = k;);
+      tot += base[k];
+      k += 1;
+    );
+    bk > 0 && tot > 0 ? (
+      pk = 0; k = max(1, bk - 3);
+      loop(7, k < FFT_H ? pk += base[k]; k += 1;);
+      PF[l] = min(1, pk / tot);
+      l0 = log(base[bk - 1] + TINY); l1 = log(base[bk] + TINY); l2 = log(base[bk + 1] + TINY);
+      den = l0 - 2 * l1 + l2;
+      dk = den < 0 ? max(-0.5, min(0.5, 0.5 * (l0 - l2) / den)) : 0;
+      LF[l] = (bk + dk) * srate / FFT_N;
+    );
+  );
+  LF[l];
+);
+
+// Tonality from the bin's energies (ES signal, ED first difference, EE second
+// difference). ln(EE/ED) is low when the waveform is smooth and high when it is
+// noisy; the table maps it to REAPER's tonality scale, fitted on test signals.
+// A pure tone has EE*ES == ED^2 at any pitch, so near-equality counts as tonal.
+// A tone over faint hiss is caught by how far the rest of the spectrum sits
+// below the dominant peak (nd, dB), on the curve REAPER gives tone + noise.
+function tonality(l) local(b, t, d, nd, g) (
+  b = log(EE[l] / ED[l]);
+  t = 0.5;
+  b <= 1.1 ? t = 0.7 - 0.2 * (b - 0.8) / 0.3;
+  b <= 0.8 ? t = 0.76 - 0.06 * b / 0.8;
+  b <= 0 ? t = 0.81 - 0.05 * (b + 0.4) / 0.4;
+  b <= -0.4 ? t = 0.87 - 0.06 * (b + 1.3) / 0.9;
+  b <= -1.3 ? t = 0.94 - 0.07 * (b + 2.6) / 1.3;
+  b <= -2.6 ? t = 1 - 0.06 * (b + 3.5) / 0.9;
+  b <= -3.5 ? t = 1;
+  d = log(EE[l] * ES[l] / (ED[l] * ED[l]));
+  t = max(t, min(1, 1 - d / 0.2));
+  nd = -10 * log10(max(0.000001, 1 - PF[l]));
+  g = nd * 0.034;
+  nd > 10 ? g = 0.34 + (nd - 10) * 0.0258;
+  nd > 13.8 ? g = 0.438 + (nd - 13.8) * 0.0276;
+  nd > 20 ? g = 0.609 + (nd - 20) * 0.0223;
+  nd > 30 ? g = 0.832 + (nd - 30) * 0.0108;
+  nd > 40 ? g = min(1, 0.94 + (nd - 40) * 0.004);
+  max(t, g);
+);
+
 function write_freq(l, b) local(f) (
-  ES[l] > 0.0000000001 ? (
-    f = asin(min(1, 0.5 * sqrt(ED[l] / ES[l]))) * srate / $pi;
+  ES[l] > 0.0000000001 && ED[l] > 0 && EE[l] > 0 ? (
+    f = dominant(l);
+    // Before the first FFT: the bin's RMS frequency, rms(diff)/rms(x) = 2 sin(pi f / srate)
+    f <= 0 ? f = asin(min(1, 0.5 * sqrt(ED[l] / ES[l]))) * srate / $pi;
     gmem[G_FREQ + l * DISP_BINS + b] = 1 + min(1, log(max(F_LO, f) / F_LO) / log(F_HI / F_LO));
+    gmem[G_TONAL + l * DISP_BINS + b] = tonality(l);
+  );
+);
+
+// Spectral data runs FFT_N/2 frames behind the record head, so each FFT
+// window is centered on the display bin it describes.
+function spectral_step() local(c, sb, i, o, s, d, dd) (
+  c = counter - FFT_N / 2; c < 0 ? c += frames;
+  sb = floor(c * DISP_BINS / frames);
+  sb != cur_sbin ? (
+    cur_sbin >= 0 ? (
+      nfr == 0 ? analyze(); // bins shorter than the hop get their own FFT
+      i = 0;
+      loop(nch, write_freq(i, cur_sbin); i += 1;);
+      write_freq(MAX_CH, cur_sbin);
+    );
+    nfr > 0 ? (memset(ACC, 0, (MAX_CH + 1) * FFT_H); nfr = 0;);
+    memset(ES, 0, (MAX_CH + 1) * 3);
+    cur_sbin = sb;
+  );
+  o = BUF + c * nch;
+  i = 0;
+  loop(nch,
+    s = o[i];
+    d = s - PS[i]; PS[i] = s;
+    dd = d - PD[i]; PD[i] = d;
+    ES[i] += s * s; ED[i] += d * d; EE[i] += dd * dd;
+    ES[MAX_CH] += s * s; ED[MAX_CH] += d * d; EE[MAX_CH] += dd * dd;
+    i += 1;
+  );
+  (total & (FFT_HOP - 1)) == 0 ? (
+    analyze();
+    // Color long bins while they are still being recorded
+    i = 0;
+    loop(nch, write_freq(i, sb); i += 1;);
+    write_freq(MAX_CH, sb);
   );
 );
 
@@ -140,6 +279,7 @@ gmem[G_HEARTBEAT] = (gmem[G_HEARTBEAT] + 1) % 1000000;
 gmem[G_WRITEHEAD] = counter / frames;
 gmem[G_TOTAL] = total;
 gmem[G_STATE] = state;
+spec_on = gmem[G_SPEC_ON];
 publish();
 
 @sample
@@ -159,14 +299,8 @@ state == 0 ? (
   o = BUF + counter * nch;
   bin = floor(counter * DISP_BINS / frames);
   bin != cur_bin ? (
-    cur_bin >= 0 ? (
-      i = 0;
-      loop(nch, write_freq(i, cur_bin); i += 1;);
-      write_freq(MAX_CH, cur_bin);
-    );
     cur_bin = bin;
     memset(PK, 0, MAX_CH + 1);
-    memset(ES, 0, (MAX_CH + 1) * 2);
     i = 0;
     loop(nch,
       gmem[G_DISP + i * DISP_BINS + bin] = 0;
@@ -184,22 +318,14 @@ state == 0 ? (
     v = abs(s);
     v > PK[i] ? (PK[i] = v; gmem[G_DISP + i * DISP_BINS + bin] = v;);
     peak = max(peak, v);
-    d = s - PS[i]; PS[i] = s;
-    ES[i] += s * s; ED[i] += d * d;
-    ES[MAX_CH] += s * s; ED[MAX_CH] += d * d;
     i += 1;
   );
   peak > PK[MAX_CH] ? (PK[MAX_CH] = peak; gmem[G_DISP + MAX_CH * DISP_BINS + bin] = peak;);
-  // Keep the bin being recorded colored too (long buffers have long bins)
-  (counter & 1023) == 0 ? (
-    i = 0;
-    loop(nch, write_freq(i, bin); i += 1;);
-    write_freq(MAX_CH, bin);
-  );
 
   counter += 1;
   counter >= frames ? counter = 0;
   total += 1;
+  spec_on && total >= FFT_N && frames >= FFT_N ? spectral_step();
   playing ? play_frames = min(play_frames + 1, frames);
 );
 
