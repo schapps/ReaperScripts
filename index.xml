@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="SPS Scripts" commit="1dca4f68e6ca22ede0c638d0155e0c7759afec38">
+<index version="1" name="SPS Scripts" commit="d42a511c7fa43007fabd178f2fc20f1961b17894">
   <category name="Common">
     <reapack name="ReaImGuiTheme.lua" type="script" desc="Schapps ReaImGUI Theme">
       <metadata>
@@ -10838,6 +10838,24 @@ v1.5 Visual Editor: drag and drop support]]></changelog>
         <source main="main" file="Rolling Recorder - Insert Last Playthrough.lua">https://github.com/schapps/ReaperScripts/raw/1dca4f68e6ca22ede0c638d0155e0c7759afec38/Rolling%20Recorder/Rolling%20Recorder%20-%20Insert%20Last%20Playthrough.lua</source>
         <source main="main" file="Rolling Recorder - Insert Last X Seconds.lua">https://github.com/schapps/ReaperScripts/raw/1dca4f68e6ca22ede0c638d0155e0c7759afec38/Rolling%20Recorder/Rolling%20Recorder%20-%20Insert%20Last%20X%20Seconds.lua</source>
         <source main="main" file="Rolling Recorder - Insert Selection at Edit Cursor.lua">https://github.com/schapps/ReaperScripts/raw/1dca4f68e6ca22ede0c638d0155e0c7759afec38/Rolling%20Recorder/Rolling%20Recorder%20-%20Insert%20Selection%20at%20Edit%20Cursor.lua</source>
+      </version>
+      <version name="1.07" author="Stephen Schappler" time="2026-12-04T00:19:45Z">
+        <changelog><![CDATA[12/03/26 v1.07 - Add Hearts, Snowflakes and Shapes record head effects.
+12/03/26 v1.06 - Spectral waveform matches REAPER's spectral peaks: dominant-frequency color, tint fades in for tonal sounds; add tint threshold setting.
+12/03/26 v1.05 - Add Spectral waveform option: colors the waveform by frequency content.
+12/02/26 v1.04 - Add Insert Selection at Edit Cursor action; dragging below the last track makes a new track.
+12/02/26 v1.03 - Add Normalize waveform display option.
+12/02/26 v1.02 - Add optional record head effects (Trail, Glow, Pulse, Sparkles) in settings.
+12/02/26 v1.01 - Fix window popping out of its dock when a window set is loaded.
+12/01/26 v1.0 - Initial release: configurable buffer length and channel
+                count, pause on silence, fixed waveform view with a sweeping record head,
+                click a sound to select it, customizable colors.]]></changelog>
+        <source main="main">https://github.com/schapps/ReaperScripts/raw/d42a511c7fa43007fabd178f2fc20f1961b17894/Rolling%20Recorder/Rolling%20Recorder.lua</source>
+        <source type="effect" file="Rolling Recorder.jsfx">https://github.com/schapps/ReaperScripts/raw/d42a511c7fa43007fabd178f2fc20f1961b17894/Rolling%20Recorder/Rolling%20Recorder.jsfx</source>
+        <source file="Lib/RollingRecorderCore.lua">https://github.com/schapps/ReaperScripts/raw/d42a511c7fa43007fabd178f2fc20f1961b17894/Rolling%20Recorder/Lib/RollingRecorderCore.lua</source>
+        <source main="main" file="Rolling Recorder - Insert Last Playthrough.lua">https://github.com/schapps/ReaperScripts/raw/d42a511c7fa43007fabd178f2fc20f1961b17894/Rolling%20Recorder/Rolling%20Recorder%20-%20Insert%20Last%20Playthrough.lua</source>
+        <source main="main" file="Rolling Recorder - Insert Last X Seconds.lua">https://github.com/schapps/ReaperScripts/raw/d42a511c7fa43007fabd178f2fc20f1961b17894/Rolling%20Recorder/Rolling%20Recorder%20-%20Insert%20Last%20X%20Seconds.lua</source>
+        <source main="main" file="Rolling Recorder - Insert Selection at Edit Cursor.lua">https://github.com/schapps/ReaperScripts/raw/d42a511c7fa43007fabd178f2fc20f1961b17894/Rolling%20Recorder/Rolling%20Recorder%20-%20Insert%20Selection%20at%20Edit%20Cursor.lua</source>
       </version>
     </reapack>
   </category>
