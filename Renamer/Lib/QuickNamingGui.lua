@@ -515,17 +515,16 @@ function QuickNamingGui.DrawTabContent(ctx, wgt)
     reaper.ImGui_PopItemFlag(ctx)
     acendan.ImGui_Tooltip("Captures the name of the currently selected item into the box above.")
 
-    -- Same "x##<id> + NoTabStop + clear tooltip" convention
+    -- Same xmark icon button + NoTabStop convention
     -- SchemeEditorGui.ComboBox/AutoFillComboBox use for their own clear
     -- buttons, but sized to input_h (the name box's own height, captured
-    -- above) on both axes - square, matching the box's actual height -
-    -- rather than SmallButton's tight auto-fit, which left it visibly
-    -- shorter than the input next to it.
+    -- above) so it's square and exactly as tall as the box next to it.
     reaper.ImGui_SameLine(ctx)
     reaper.ImGui_PushItemFlag(ctx, reaper.ImGui_ItemFlags_NoTabStop(), true)
-    if reaper.ImGui_Button(ctx, "x##quick_name_clear", input_h, input_h) then ClearText() end
+    if acendan.ImGui_SmallIconButton(acendan.Icons.REMOVE, "quick_name_clear", "Clear the name box.", input_h) then
+      ClearText()
+    end
     reaper.ImGui_PopItemFlag(ctx)
-    acendan.ImGui_Tooltip("Clear the name box.")
 
     reaper.ImGui_SameLine(ctx)
     reaper.ImGui_TextDisabled(ctx, "#" .. Helpers.PadZeroes(badge_start, enumeration.zeroes))
@@ -569,8 +568,14 @@ function QuickNamingGui.DrawTabContent(ctx, wgt)
     local footer_h = wgt.quick.targets_footer_h or
         (reaper.ImGui_GetTextLineHeightWithSpacing(ctx) + 3 * reaper.ImGui_GetFrameHeightWithSpacing(ctx))
     local table_h = math.max(QUICK_PREVIEW_TABLE_HEIGHT * scale, avail_h - footer_h)
+    -- The Files target previews in its own pane, next to this tab.
+    local files_target = wgt.target == "Files"
+    if files_target then
+      table_h = 0
+      reaper.ImGui_TextDisabled(ctx, "Old and new file names are shown in the Files pane.")
+    end
     acendan.ImGui_PushMonoFont(13)
-    if reaper.ImGui_BeginTable(ctx, "quick_naming_preview", 2, table_flags, avail_w, table_h) then
+    if not files_target and reaper.ImGui_BeginTable(ctx, "quick_naming_preview", 2, table_flags, avail_w, table_h) then
       reaper.ImGui_TableSetupColumn(ctx, "Current Name")
       reaper.ImGui_TableSetupColumn(ctx, "New Name")
       reaper.ImGui_TableHeadersRow(ctx)

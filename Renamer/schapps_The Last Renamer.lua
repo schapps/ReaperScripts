@@ -1,6 +1,6 @@
 -- @description Schapps Renamer - a fork of The Last Renamer
 -- @author Aaron Cendan, modified by Stephen Schappler
--- @version 1.20
+-- @version 1.33
 -- @about
 --   # The Last Renamer (schapps fork)
 --   Based on acendan_The Last Renamer v2.32 by Aaron Cendan
@@ -11,6 +11,29 @@
 --   Meta/*.{yaml}
 --   Lib/*.{lua}
 -- @changelog
+--   v1.33 Files target: the file list is now always kept in alphabetical order, including when files are added a few at a time and after renaming. Numbers sort naturally (take2 before take10), like Finder/Explorer.
+--   v1.32 Fixed: with "Auto Clear Fields" on, the script failed to open with "attempt to index a nil value". Auto Clear now actually resets the fields to their defaults when the scheme loads.
+--   v1.31 Settings > Export Script: the path can now be typed in, and relative paths (e.g. .\Scripts\My Script.lua) are resolved from the REAPER resource folder. Browse stores scripts inside the resource folder as relative paths. A missing script is flagged in red.
+--   v1.30 The clear buttons next to dropdowns and the Predictive Naming name box now use the same x icon as the Visual Editor
+--   v1.29 New "Files" target: rename audio (or any) files on disk. Pick Target > Files and a pane opens on the right; drag files or folders in from Finder/Explorer (or use + to pick several), then rename them with your scheme like items. The pane previews each file's current and new name, flags problems in red (empty names, two files getting the same name, a name that already exists), and refuses the whole batch until they're fixed. Extensions are kept. Takes in the open project that use a renamed file are pointed at the new name. "Undo Rename" (top right of the pane) puts the names back (REAPER's own Undo can't touch files on disk). Capture Name and Auto Populate read the selected file's name. The divider between the naming fields and the pane can be dragged.
+--   v1.28 Visual Editor: the Enumeration "Singles" checkbox is now "Number single items (e.g. _01)", with a tooltip explaining it
+--         Fixed: with overlap grouping on, a single stack of overlapping items still got a number when "Number single items" was off
+--   v1.27 Visual Editor: clearer node connections. Each parent has its own vertical trunk with a branch into each child, and the condition label (e.g. "Feet") sits on that branch right next to its child. A parent's first child shares its row. Hovering or selecting a node highlights its connections.
+--   v1.26 Dropdowns can be linked: give them the same link group (Visual Editor field form, or `link:` in the scheme) and picking an item in one picks the item with the same name in the others, each writing its own short code
+--         Visual Editor: fixed a crash ("attempt to call a nil value (field 'FindSharedShorts')") when ticking "Use an existing $wildcard" in the field form
+--   v1.25 Visual Editor: middle-mouse drag pans the canvas (works over nodes too)
+--         Visual Editor: fixed an "ImGui_EndChild: Assertion failed" error after collapsing or shrinking the window, which kept coming back on every reopen
+--   v1.24 Visual Editor: "Show when parent is" (field form and Move to...) has an "All" checkbox that ticks or clears every option at once
+--         Manage Wildcards: list items can be reordered with ^/v; Save List moves every field's short codes with their items and keeps each field's selected item
+--         Manage Wildcards: each wildcard is a collapsible section (remembered between runs), and the Close button stays pinned at the bottom while the list scrolls
+--         Visual Editor: move up / move down / remove buttons on list rows (field options, Manage Wildcards, Root Settings) use proper icons instead of ^ v x
+--   v1.23 Fixed dropdowns turning into text fields in schemes where one $wildcard name starts with another (e.g. $Character and $CharacterSEType); it could appear or vanish whenever the scheme reloaded, such as after adding a field. Wildcards defined further down the file, written as "$Name : [...]", or containing a % now load correctly too.
+--   v1.22 Visual Editor: picking a $wildcard for a dropdown now prefills the short codes other fields already use for it
+--   v1.21 Visual Editor: editing a dropdown that uses a shared $wildcard now keeps the wildcard link. Its item names are greyed out (edit them via Manage Wildcards) and you can give each item a short code for this field only, when creating or editing the field.
+--         Fields sharing a $wildcard list keep their own short codes lined up with it when items are added, moved, or removed (main-window right-click menu or Manage Wildcards); a new item's code starts as its own name.
+--         Edit/Add Field, Add/Rename Item, Manage Wildcards and the other editor forms no longer vanish when you switch to another app and come back.
+--         Edit/Add Field form: Save/Cancel stay pinned at the bottom while the rest scrolls; Items/Options, "Show when parent is" and Settings are collapsible sections (remembered between runs), and the parent's options are laid out in columns.
+--         New icon button next to Settings opens the Visual Editor for the current scheme.
 --   v1.20 Fixed the script (including the Visual Editor) quitting when the main window was briefly hidden or minimized, e.g. on alt-tab
 --   v1.19 Friendlier ReaImGui check: if ReaImGui is missing or too old, the script now says which, explains how to install/update it, and offers to open ReaPack to it (shared check in Schapps ReaImGUI Theme v1.34).
 --   v1.18 Now uses the shared theme's Push/Pop, so the accent color and fonts from Theme Settings apply here too
@@ -417,6 +440,38 @@ function acendan.ImGui_Tooltip(desc, wrap_pos)
   end
 end
 
+-- Small square icon button (a Font Awesome glyph from the shared theme),
+-- as tall as an InputText row so it lines up beside one. Used for the
+-- move up / move down / remove buttons on list rows. Unlike
+-- theme.IconButton, the glyph is drawn with ImGui_GetColor, which applies
+-- the current style alpha, so it dims inside BeginDisabled like the
+-- button does. `id` must be unique within the current ID scope.
+acendan.Icons = {
+  UP     = theme.Icons.CHEVRON_UP,
+  DOWN   = theme.Icons.CHEVRON_DOWN,
+  REMOVE = theme.Icons.CLOSE,
+}
+
+function acendan.ImGui_SmallIconButtonSize()
+  return reaper.ImGui_GetFrameHeight(ctx)
+end
+
+-- `size` (optional) overrides the default frame-height square.
+function acendan.ImGui_SmallIconButton(icon, id, tooltip, size)
+  size = size or reaper.ImGui_GetFrameHeight(ctx)
+  local glyph_size = math.floor(reaper.ImGui_GetFontSize(ctx) * 0.75 + 0.5)
+  local clicked = reaper.ImGui_Button(ctx, "##" .. id, size, size)
+  if tooltip then acendan.ImGui_Tooltip(tooltip) end
+  local x0, y0 = reaper.ImGui_GetItemRectMin(ctx)
+  theme.PushIconFont(ctx, glyph_size)
+  local gw, gh = reaper.ImGui_CalcTextSize(ctx, icon)
+  reaper.ImGui_DrawList_AddText(reaper.ImGui_GetWindowDrawList(ctx),
+    x0 + (size - gw) * 0.5, y0 + (size - gh) * 0.5,
+    reaper.ImGui_GetColor(ctx, reaper.ImGui_Col_Text()), icon)
+  theme.PopIconFont(ctx)
+  return clicked
+end
+
 function acendan.ImGui_Button(label, callback, color)
   local col_normal, col_hover, col_active
   if type(color) == "table" then
@@ -466,25 +521,27 @@ acendan.loadYaml = function(filename)
   end
   local content = readAll(filename)
 
-  -- Replace $wildcards
-  local new_content = ""
-  local wildcards = {}
+  -- Replace $wildcards. Pass 1 collects every "$name: value" definition
+  -- (column 0) wherever it sits in the file; pass 2 replaces each $name
+  -- reference with its value. Each reference is matched as a WHOLE name
+  -- ("%$([%w_]+)" is greedy), so $Character never eats the start of
+  -- $CharacterSEType - the old per-wildcard gsub did, depending on pairs()
+  -- order, turning that dropdown into a text field. The replacement is a
+  -- function, so a '%' in a wildcard's items is taken literally. Unknown
+  -- names are left as they are.
+  local lines, wildcards = {}, {}
   for line in content:gmatch("([^\r\n]*)\r?\n?") do
     if line:sub(1, 1) == "$" and line:find(":") then
-      local wc_key = line:match("%$(.-):")
-      local wc_val = line:match(": (.*)")
-      wildcards[wc_key] = wc_val
-      line = ""
-    else
-      for k, v in pairs(wildcards) do
-        line = line:gsub("%$" .. k, v)
-      end
-    end
-    if #line > 0 then
-      new_content = new_content .. line .. "\r\n"
+      local wc_key, wc_val = line:match("^%$([%w_]+)%s*:%s*(.-)%s*$")
+      if wc_key then wildcards[wc_key] = wc_val end
+    elseif #line > 0 then
+      lines[#lines + 1] = line
     end
   end
-  content = new_content
+  for i, line in ipairs(lines) do
+    lines[i] = line:gsub("%$([%w_]+)", function(name) return wildcards[name] end)
+  end
+  content = table.concat(lines, "\r\n") .. "\r\n"
 
   return yaml.eval(content)
 end
@@ -505,6 +562,10 @@ local SCRIPT_DIR  = ({ reaper.get_action_context() })[2]:sub(1,
 -- window is plainly resizable, same size regardless of which tab is active,
 -- and simply remembers the user's own last resize across sessions).
 local WINDOW_SIZE  = { width = 500, height = 700 }
+local FILES_PANE_WIDTH     = 460   -- default width of the Files target's pane (unscaled px)
+local FILES_PANE_MIN_WIDTH = 260
+local NAMING_MIN_WIDTH     = 320   -- the naming side never gets narrower than this
+local SPLITTER_WIDTH       = 8
 local WINDOW_FLAGS = reaper.ImGui_WindowFlags_NoCollapse()
 local CONFIG_FLAGS = reaper.ImGui_ConfigFlags_DockingEnable() | reaper.ImGui_ConfigFlags_NavEnableKeyboard()
 local SLIDER_FLAGS = reaper.ImGui_SliderFlags_AlwaysClamp()
@@ -567,6 +628,8 @@ local SchemeVisualizer          = dofile(script_path .. "Lib" .. SEP .. "SchemeV
 -- further down.
 local NamePredictor             = dofile(script_path .. "Lib" .. SEP .. "NamePredictor.lua")
 local QuickNamingGui            = dofile(script_path .. "Lib" .. SEP .. "QuickNamingGui.lua")
+-- Also init()'d at the bottom of this file, for the same reason.
+local FilesPane                 = dofile(script_path .. "Lib" .. SEP .. "FilesPane.lua")
 SchemeEditorGui.init(SchemeEditor, acendan)
 P4Integration.init({
   msg         = acendan.msg,
@@ -613,6 +676,12 @@ function Init()
   wgt.targets.Regions = { "Selected", "All", "Time Selection", "Edit Cursor" }
   wgt.targets.Items   = { "Selected", "All" }
   wgt.targets.Tracks  = { "Selected", "All" }
+  wgt.targets.Files   = { "Selected", "All" }
+  wgt.files_pane_w    = tonumber(GetPreviousValue("opt_files_pane_w", FILES_PANE_WIDTH))
+  -- Reopening with the Files target: start wide enough for its pane.
+  if GetPreviousValue("target", nil) == "Files" then
+    wgt.window_w = math.max(wgt.window_w, WINDOW_SIZE.width + wgt.files_pane_w)
+  end
 
   if not LoadScheme(wgt.scheme) then wgt.scheme = nil end
 
@@ -683,6 +752,9 @@ function LoadField(field)
     if rv then
       field.selected = rownum
       AppendSerializedField(serialize, field.field, field.selected)
+      if field.link ~= nil then
+        PropagateLinkedSelection(meta and wgt.meta.fields or wgt.data.fields, field, serialize)
+      end
     end
     if reload_requests then
       wgt.__pending_reload = { is_meta = meta, requests = reload_requests }
@@ -730,6 +802,34 @@ function LoadField(field)
   end
 end
 
+-- Dropdowns sharing the same `link:` group name pick the same item: when
+-- `src` changes, every other dropdown in that group (anywhere in the scheme,
+-- visible or not) selects the item with the same text, or clears if it has
+-- no such item. Matched by text, not index, so a shorter list (e.g. just the
+-- enemies) can link to a full one. Each field keeps its own short codes.
+function PropagateLinkedSelection(root, src, serialize)
+  local group = tostring(src.link)
+  local text = src.selected and src.value[src.selected]
+  text = text ~= nil and tostring(text) or nil
+  local function walk(fields)
+    for _, f in ipairs(fields or {}) do
+      if f ~= src and f.link ~= nil and tostring(f.link) == group and type(f.value) == "table" then
+        local idx = 0
+        if text then
+          for i, v in ipairs(f.value) do
+            if tostring(v) == text then idx = i; break end
+          end
+        end
+        f.selected = idx
+        if f.filter then reaper.ImGui_TextFilter_Set(f.filter, f.value[idx] or "") end
+        AppendSerializedField(serialize, f.field, f.selected)
+      end
+      walk(f.fields)
+    end
+  end
+  walk(root)
+end
+
 function PassesIDCheck(field, parent)
   if field.id == nil then return true end
   if not parent then return false end
@@ -768,6 +868,10 @@ function LoadTargets()
         SetCurrentValue("target", target)
         wgt.mode = nil
         DeleteCurrentValue("mode")
+        -- Make room for the Files pane if the window is too narrow for it.
+        if target == "Files" and wgt.window_w < WINDOW_SIZE.width + wgt.files_pane_w then
+          wgt.__pending_resize = { WINDOW_SIZE.width + wgt.files_pane_w, wgt.window_h }
+        end
       end
     end
     reaper.ImGui_EndCombo(ctx)
@@ -1047,9 +1151,14 @@ function TabNaming()
 
   local capture_label = "Capture Name"
   Button(capture_label, function()
-    local sel_item = reaper.GetSelectedMediaItem(0, 0)
-    if sel_item then AutoFillFromItem(sel_item, true) end
-  end, "Captures the name of the currently selected item and populates the naming fields.\n\nUse this when Auto Populate is off, or to force-capture an item that doesn't match the current scheme.")
+    if wgt.target == "Files" then
+      local file = FilesPane.FirstSelected()
+      if file then AutoFillFromName(file.base, true) end
+    else
+      local sel_item = reaper.GetSelectedMediaItem(0, 0)
+      if sel_item then AutoFillFromItem(sel_item, true) end
+    end
+  end, "Captures the name of the currently selected item (or file, with the Files target) and populates the naming fields.\n\nUse this when Auto Populate is off, or to force-capture a name that doesn't match the current scheme.")
 
   reaper.ImGui_SameLine(ctx)
   local clear_label = "Clear All Fields"
@@ -1065,6 +1174,11 @@ function TabNaming()
 
   local preview_name = SanitizeName(wgt.name, wgt.enumeration, {}, true)
   ValidateFields(preview_name)
+  -- Feeds the Files pane's New Name column (Quick Naming does the same
+  -- through its own preview table).
+  if wgt.target == "Files" then
+    PreviewRename(wgt.target, wgt.mode, wgt.name, wgt.enumeration or DefaultEnumeration())
+  end
   reaper.ImGui_SetCursorPosY(ctx, reaper.ImGui_GetCursorPosY(ctx) + 20)
   -- The shared theme's PrimaryButton owns its own (bold, 1.3x) font, unlike
   -- the other buttons here which get their "big" look from a manual 1.5x
@@ -1164,7 +1278,8 @@ function TabMetadata()
   reaper.ImGui_SeparatorText(ctx, "Targets")
   LoadTargets()
 
-  local disabled = not wgt.target or wgt.target == "Tracks" or not wgt.mode
+  local unsupported = wgt.target == "Tracks" or wgt.target == "Files"
+  local disabled = not wgt.target or unsupported or not wgt.mode
   if disabled then reaper.ImGui_BeginDisabled(ctx) end
 
   Button("Apply Metadata", ApplyMetadata,
@@ -1174,7 +1289,7 @@ function TabMetadata()
   if disabled then
     reaper.ImGui_SameLine(ctx)
     local warning = wgt.target and
-        ((wgt.target == "Tracks" or wgt.mode) and "Unsupported metadata target: " .. wgt.target or
+        ((unsupported or wgt.mode) and "Unsupported metadata target: " .. wgt.target or
           "Please select a mode for: " .. wgt.target) or "Please select a target."
     reaper.ImGui_TextColored(ctx, 0xFFFF00BB, warning)
     reaper.ImGui_EndDisabled(ctx)
@@ -1345,17 +1460,23 @@ function TabSettings()
   reaper.ImGui_SeparatorText(ctx, "Export Script")
 
   local export_path = GetPreviousValue("opt_export_script", nil)
-  local display_path = (export_path and export_path ~= "" and export_path ~= "false")
-                       and export_path or "None configured"
-  reaper.ImGui_PushTextWrapPos(ctx, 0.0)
-  reaper.ImGui_TextDisabled(ctx, display_path)
-  reaper.ImGui_PopTextWrapPos(ctx)
+  if not export_path or export_path == "false" then export_path = "" end
+  reaper.ImGui_SetNextItemWidth(ctx, -1)
+  local rv_path, typed = reaper.ImGui_InputTextWithHint(ctx, "##export_script", "None configured", export_path)
+  if rv_path then SetCurrentValue("opt_export_script", typed) end
+  acendan.ImGui_Tooltip("Path to the Lua script the Export button runs.\n\n" ..
+    "Relative paths (e.g. .\\Scripts\\My Script.lua) are resolved from the REAPER resource folder:\n" ..
+    reaper.GetResourcePath())
+  if export_path ~= "" and not reaper.file_exists(ResolveExportScriptPath(export_path)) then
+    reaper.ImGui_TextColored(ctx, 0xFF6060FF, "Script not found: " .. ResolveExportScriptPath(export_path))
+  end
 
   if reaper.ImGui_Button(ctx, "Browse...") then
     local path = acendan.promptForFile("Select export script", "", "", "Lua Scripts (*.lua)\0*.lua\0\0")
-    if path then SetCurrentValue("opt_export_script", path) end
+    if path then SetCurrentValue("opt_export_script", MakeExportScriptPathRelative(path)) end
   end
-  acendan.ImGui_Tooltip("Select the Reaper Lua script to run when the Export button is clicked.")
+  acendan.ImGui_Tooltip("Select the Reaper Lua script to run when the Export button is clicked.\n" ..
+    "Scripts inside the REAPER resource folder are stored as relative paths.")
 
   if export_path and export_path ~= "" and export_path ~= "false" then
     reaper.ImGui_SameLine(ctx)
@@ -1523,7 +1644,11 @@ function Main()
       -- one per field whose selection needs re-resolving after the edit.
       for _, req in ipairs(p.requests) do
         local field = SchemeEditor.LookupFieldByPath(root, req.path)
-        if field and req.new_value then
+        if field and req.clear then
+          -- Its selected item was removed from a shared list.
+          field.selected = nil
+          DeleteCurrentValue((p.is_meta and "Metadata" or wgt.data.title) .. " - " .. field.field)
+        elseif field and req.new_value then
           local idx = acendan.tableContainsVal(field.value, req.new_value)
           if idx then
             field.selected = idx
@@ -1535,13 +1660,29 @@ function Main()
     end
   end
 
-  -- Auto-fill fields from selected item's take name when selection changes
+  -- Auto-fill fields from the selected item's take name (or, with the
+  -- Files target, the first selected file's name) when the selection changes
   if wgt.data and GetPreviousValue("opt_auto_populate", false) == "true" then
-    local sel_item = reaper.GetSelectedMediaItem(0, 0)
-    if sel_item ~= wgt.last_selected_item then
-      wgt.last_selected_item = sel_item
-      if sel_item then AutoFillFromItem(sel_item) end
+    if wgt.target == "Files" then
+      local file = FilesPane.FirstSelected()
+      local path = file and file.path
+      if path ~= wgt.last_selected_file then
+        wgt.last_selected_file = path
+        if file then AutoFillFromName(file.base) end
+      end
+    else
+      local sel_item = reaper.GetSelectedMediaItem(0, 0)
+      if sel_item ~= wgt.last_selected_item then
+        wgt.last_selected_item = sel_item
+        if sel_item then AutoFillFromItem(sel_item) end
+      end
     end
+  end
+
+  if wgt.__pending_resize then
+    local scale = acendan.ImGui_GetScale()
+    reaper.ImGui_SetNextWindowSize(ctx, wgt.__pending_resize[1] * scale, wgt.__pending_resize[2] * scale)
+    wgt.__pending_resize = nil
   end
 
   acendan.ImGui_PushStyles()
@@ -1609,10 +1750,22 @@ function Main()
     -- why this (not a hardcoded pixel size) is what actually guarantees
     -- matching Smart Export Selected Items' icon buttons.
     local icon_size = reaper.ImGui_GetFontSize(ctx)
+    local editor_w = theme.IconButtonSize(ctx, icon_size)
     local settings_w = theme.IconButtonSize(ctx, icon_size)
     local info_w = theme.IconButtonSize(ctx, icon_size)
     local ICON_GAP = 6
-    reaper.ImGui_SetCursorPos(ctx, top_row_x + avail_w - settings_w - ICON_GAP - info_w, top_row_y)
+    -- fa-diagram-project; defined here rather than in theme.Icons so this
+    -- doesn't need a newer Schapps ReaImGUI Theme.
+    local ICON_DIAGRAM = "\u{f542}"
+    reaper.ImGui_SetCursorPos(ctx,
+      top_row_x + avail_w - editor_w - ICON_GAP - settings_w - ICON_GAP - info_w, top_row_y)
+    if theme.IconButton(ctx, ICON_DIAGRAM .. "##visual_editor_icon", nil, nil, icon_size) then
+      wgt.show_visual_editor = not wgt.show_visual_editor
+    end
+    if reaper.ImGui_IsItemHovered(ctx) then
+      reaper.ImGui_SetTooltip(ctx, "Visual Editor" .. (wgt.scheme and (" - " .. tostring(wgt.scheme)) or ""))
+    end
+    reaper.ImGui_SameLine(ctx, 0, ICON_GAP)
     if theme.IconButton(ctx, theme.Icons.SETTINGS .. "##settings_icon", nil, nil, icon_size) then
       wgt.show_settings = not wgt.show_settings
     end
@@ -1687,6 +1840,11 @@ function LoadScheme(scheme)
   if wgt.data then return true end
   wgt.data = ValidateScheme(scheme)
   if not wgt.data then return false end
+  -- Auto clear wipes the saved values before they're recalled, so the fields
+  -- keep their scheme defaults (same as the Clear All Fields button).
+  if GetPreviousValue("opt_auto_clear", false) == "true" then
+    ClearFields(wgt.data.title, wgt.data.fields)
+  end
   RecallSettings(wgt.data.title, wgt.data.fields)
 
   wgt.preset.presets = nil
@@ -1695,7 +1853,6 @@ function LoadScheme(scheme)
   wgt.history.presets = nil
   RecallHistories()
 
-  if GetPreviousValue("opt_auto_clear", false) == "true" then ClearFields(wgt.data.fields) end
   return true
 end
 
@@ -2231,6 +2388,10 @@ end
 -- one free-type text box, so its own "Capture Name" button only needs the
 -- raw take name itself, unparsed, for the user to drop in and edit further.
 function GetSelectedItemName()
+  if wgt.target == "Files" then
+    local file = FilesPane.FirstSelected()
+    return file and file.base or nil
+  end
   local item = reaper.GetSelectedMediaItem(0, 0)
   if not item then return nil end
   local take = reaper.GetActiveTake(item)
@@ -2281,10 +2442,14 @@ local function StripEnumerationSuffix(parts)
 end
 
 function AutoFillFromItem(item, force)
-  if not wgt.data or not wgt.data.fields or not wgt.data.separator then return end
   local take = reaper.GetActiveTake(item)
   if not take then return end
   local _, name = reaper.GetSetMediaItemTakeInfo_String(take, "P_NAME", "", false)
+  AutoFillFromName(name, force)
+end
+
+function AutoFillFromName(name, force)
+  if not wgt.data or not wgt.data.fields or not wgt.data.separator then return end
   if not name or name == "" then return end
 
   local parts = SplitBySep(name, wgt.data.separator)
@@ -2372,10 +2537,55 @@ function NamingModeTabItem(mode_key, name, tab, do_restore, accent_color)
       SetCurrentValue("opt_naming_mode", mode_key)
     end
     reaper.ImGui_PushStyleVar(ctx, reaper.ImGui_StyleVar_FramePadding(), COMPACT_FRAME_PADDING[1], COMPACT_FRAME_PADDING[2])
-    tab()
+    if wgt.target == "Files" then
+      WithFilesPane(tab)
+    else
+      tab()
+    end
     reaper.ImGui_PopStyleVar(ctx, 1)
     reaper.ImGui_EndTabItem(ctx)
   end
+end
+
+-- Files target: the naming tab on the left, the Files pane on the right,
+-- with a draggable divider between them (its width is remembered).
+function WithFilesPane(tab)
+  local scale = acendan.ImGui_GetScale()
+  local avail_w = select(1, reaper.ImGui_GetContentRegionAvail(ctx))
+  local split_w = SPLITTER_WIDTH * scale
+  local max_w = math.max(FILES_PANE_MIN_WIDTH * scale, avail_w - split_w - NAMING_MIN_WIDTH * scale)
+  local pane_w = math.min(math.max(wgt.files_pane_w * scale, FILES_PANE_MIN_WIDTH * scale), max_w)
+
+  if reaper.ImGui_BeginChild(ctx, "##naming_side", avail_w - pane_w - split_w, 0) then
+    tab()
+  end
+  reaper.ImGui_EndChild(ctx)
+
+  reaper.ImGui_SameLine(ctx, 0, 0)
+  local x, y = reaper.ImGui_GetCursorScreenPos(ctx)
+  local _, h = reaper.ImGui_GetContentRegionAvail(ctx)
+  reaper.ImGui_InvisibleButton(ctx, "##files_splitter", split_w, h)
+  local active = reaper.ImGui_IsItemActive(ctx)
+  local hovered = reaper.ImGui_IsItemHovered(ctx)
+  if active or hovered then
+    reaper.ImGui_SetMouseCursor(ctx, reaper.ImGui_MouseCursor_ResizeEW())
+  end
+  if active then
+    local dx = reaper.ImGui_GetMouseDelta(ctx)
+    wgt.files_pane_w = math.min(math.max(pane_w - dx, FILES_PANE_MIN_WIDTH * scale), max_w) / scale
+  elseif reaper.ImGui_IsItemDeactivated(ctx) then
+    SetCurrentValue("opt_files_pane_w", math.floor(wgt.files_pane_w))
+  end
+  local line_col = reaper.ImGui_GetStyleColor(ctx, (active or hovered)
+    and reaper.ImGui_Col_SeparatorHovered() or reaper.ImGui_Col_Separator())
+  local draw_list = reaper.ImGui_GetWindowDrawList(ctx)
+  reaper.ImGui_DrawList_AddLine(draw_list, x + split_w / 2, y, x + split_w / 2, y + h, line_col, 1)
+
+  reaper.ImGui_SameLine(ctx, 0, 0)
+  if reaper.ImGui_BeginChild(ctx, "##files_pane", pane_w, 0) then
+    FilesPane.Draw(ctx, wgt.mode)
+  end
+  reaper.ImGui_EndChild(ctx)
 end
 
 -- ~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2426,8 +2636,42 @@ function HasExportScript()
   return export_path and export_path ~= "" and export_path ~= "false"
 end
 
+local function IsAbsolutePath(path)
+  return path:match("^[/\\]") or path:match("^%a:[/\\]")
+end
+
+local function NormalizeSeparators(path)
+  if reaper.GetOS():find("Win") then return (path:gsub("/", "\\")) end
+  return (path:gsub("\\", "/"))
+end
+
+-- Relative export script paths (".\Scripts\x.lua", "Scripts/x.lua") are
+-- resolved from the REAPER resource folder so the setting works across
+-- machines and portable installs.
+function ResolveExportScriptPath(path)
+  if not path or path == "" then return path end
+  if IsAbsolutePath(path) then return NormalizeSeparators(path) end
+  local rel = path:gsub("^%.[/\\]+", "")
+  return NormalizeSeparators(reaper.GetResourcePath() .. "/" .. rel)
+end
+
+-- Browse picks an absolute path; store it relative when it lives inside the
+-- resource folder.
+function MakeExportScriptPathRelative(path)
+  local res = NormalizeSeparators(reaper.GetResourcePath()):gsub("[/\\]+$", "")
+  local norm = NormalizeSeparators(path)
+  local win = reaper.GetOS():find("Win")
+  local a, b = norm:sub(1, #res), res
+  if win then a, b = a:lower(), b:lower() end
+  local sep = norm:sub(#res + 1, #res + 1)
+  if a == b and (sep == "/" or sep == "\\") then
+    return "." .. norm:sub(#res + 1)
+  end
+  return path
+end
+
 function RunExportScript()
-  local export_path = GetPreviousValue("opt_export_script", nil)
+  local export_path = ResolveExportScriptPath(GetPreviousValue("opt_export_script", nil))
   if reaper.file_exists(export_path) then
     local cmd_id = reaper.AddRemoveReaScript(true, 0, export_path, false)
     if cmd_id and cmd_id > 0 then
@@ -2436,6 +2680,17 @@ function RunExportScript()
   else
     acendan.msg("Export script not found:\n\n" .. export_path, "Export")
   end
+end
+
+-- Numbering used when the scheme has no Enumeration field of its own.
+function DefaultEnumeration()
+  return {
+    start    = 1,
+    zeroes   = 1,
+    singles  = false,
+    wildcard = "$enum",
+    sep      = wgt.data.separator
+  }
 end
 
 function Rename(target, mode, name, enumeration)
@@ -2447,14 +2702,12 @@ function Rename(target, mode, name, enumeration)
     if FindField(wgt.data.fields, "Enumeration") then
       return "Missing enumeration!"
     else
-      enumeration = {
-        start    = 1,
-        zeroes   = 1,
-        singles  = false,
-        wildcard = "$enum",
-        sep      = wgt.data.separator
-      }
+      enumeration = DefaultEnumeration()
     end
+  end
+
+  if target == "Files" then
+    return FilesPane.Apply(mode, name, enumeration)
   end
 
   if target == "Regions" then
@@ -2492,7 +2745,9 @@ function PreviewRename(target, mode, name, enumeration)
   name = name or ""
 
   local result
-  if target == "Regions" then
+  if target == "Files" then
+    return FilesPane.Plan(mode, name, enumeration, true)
+  elseif target == "Regions" then
     local _, num_markers, num_regions = reaper.CountProjectMarkers(0)
     result = num_regions > 0 and ProcessRegions(mode, num_markers + num_regions, name, enumeration, false, true)
         or "Project has no Regions to rename!"
@@ -2724,9 +2979,19 @@ function ProcessItems(mode, num_items, name, enumeration, meta, preview)
 
   if #queue > 0 then
     if meta then return queue end
-    enumeration.num = #queue
     local rows = preview and {} or nil
     local group_of   = wgt.overlap and GetOverlapGroups(queue) or nil
+    -- "Singles" counts renaming targets: with overlap grouping, a stack of
+    -- overlapping items is one target, so count groups rather than items.
+    if group_of then
+      local seen, count = {}, 0
+      for _, g in pairs(group_of) do
+        if not seen[g] then seen[g] = true; count = count + 1 end
+      end
+      enumeration.num = count
+    else
+      enumeration.num = #queue
+    end
     local group_nums = {}
     for idx, item_data in ipairs(queue) do
       local item, take, wildcards, item_start, item_end, item_num, item_name = table.unpack(item_data)
@@ -2950,6 +3215,14 @@ QuickNamingGui.init(NamePredictor, {
   GetSelectedItemName  = GetSelectedItemName,
   HasExportScript      = HasExportScript,
   RunExportScript      = RunExportScript,
+}, acendan, theme)
+FilesPane.init({
+  SanitizeName     = SanitizeName,
+  PadZeroes        = PadZeroes,
+  GetPreviousValue = GetPreviousValue,
+  SetCurrentValue  = SetCurrentValue,
+  win              = WIN,
+  sep              = SEP,
 }, acendan, theme)
 
 -- ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

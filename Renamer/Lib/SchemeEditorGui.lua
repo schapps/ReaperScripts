@@ -16,6 +16,26 @@ function SchemeEditorGui.init(scheme_editor, helpers)
   Helpers = helpers
 end
 
+-- Opens a form popup as a MODAL. A plain BeginPopup is closed by Dear ImGui
+-- whenever the app loses focus (switching to another app and back), which
+-- threw away half-filled forms; modals survive that. Centered on the window
+-- that opened it, no title bar (each form draws its own heading), and
+-- Escape still dismisses it like the old popups did, unless a text field
+-- is being edited.
+local function BeginFormModal(ctx, id)
+  if not reaper.ImGui_IsPopupOpen(ctx, id) then return false end
+  local x, y = reaper.ImGui_GetWindowPos(ctx)
+  local w, h = reaper.ImGui_GetWindowSize(ctx)
+  reaper.ImGui_SetNextWindowPos(ctx, x + w * 0.5, y + h * 0.5, reaper.ImGui_Cond_Appearing(), 0.5, 0.5)
+  local visible = reaper.ImGui_BeginPopupModal(ctx, id, nil,
+    reaper.ImGui_WindowFlags_NoTitleBar() | reaper.ImGui_WindowFlags_AlwaysAutoResize())
+  if visible and reaper.ImGui_IsWindowFocused(ctx) and not reaper.ImGui_IsAnyItemActive(ctx) and
+      reaper.ImGui_IsKeyPressed(ctx, reaper.ImGui_Key_Escape()) then
+    reaper.ImGui_CloseCurrentPopup(ctx)
+  end
+  return visible
+end
+
 -- Data-driven action lists so future actions (Delete, Rename, Sort, ...)
 -- are just new entries here, not a restructure of the rendering code.
 SchemeEditorGui.LIST_ACTIONS = {
@@ -130,7 +150,7 @@ local function DrawAddItemPopup(ctx, field, source_path, title)
   end
 
   local reload_requests = nil
-  if reaper.ImGui_BeginPopup(ctx, "AddItem_" .. title) then
+  if BeginFormModal(ctx, "AddItem_" .. title) then
     reaper.ImGui_Text(ctx, "Add option to \"" .. field.field .. "\"")
     DrawWildcardWarning(ctx, field)
 
@@ -185,7 +205,7 @@ local function DrawRenameItemPopup(ctx, field, source_path, title)
   end
 
   local reload_requests = nil
-  if reaper.ImGui_BeginPopup(ctx, "RenameItem_" .. title) then
+  if BeginFormModal(ctx, "RenameItem_" .. title) then
     local i = field.__rename_index
     local old_value = i and field.value[i]
     if old_value == nil then
@@ -274,11 +294,10 @@ function SchemeEditorGui.ComboBox(ctx, field, source_path)
 
   reaper.ImGui_SameLine(ctx)
   reaper.ImGui_PushItemFlag(ctx, reaper.ImGui_ItemFlags_NoTabStop(), true)
-  if reaper.ImGui_SmallButton(ctx, 'x##' .. title) then
+  if Helpers.ImGui_SmallIconButton(Helpers.Icons.REMOVE, "clear_" .. title, "Clear selection.") then
     ret = { 0, "" }
   end
   reaper.ImGui_PopItemFlag(ctx)
-  Helpers.ImGui_Tooltip("Clear selection.")
 
   if ret then return true, ret[1], ret[2], reload_requests end
   return nil, nil, nil, reload_requests
@@ -348,12 +367,11 @@ function SchemeEditorGui.AutoFillComboBox(ctx, field, source_path, filter)
   end
   reaper.ImGui_SameLine(ctx)
   reaper.ImGui_PushItemFlag(ctx, reaper.ImGui_ItemFlags_NoTabStop(), true)
-  if reaper.ImGui_SmallButton(ctx, 'x##' .. title) then
+  if Helpers.ImGui_SmallIconButton(Helpers.Icons.REMOVE, "clear_" .. title, "Clear selection.") then
     ret = { 0, "" }
     reaper.ImGui_TextFilter_Clear(filter)
   end
   reaper.ImGui_PopItemFlag(ctx)
-  Helpers.ImGui_Tooltip("Clear selection.")
   if filteractive and (tabbed or clicked) then reaper.ImGui_SetKeyboardFocusHere(ctx) end
   if ret then
     reaper.ImGui_TextFilter_Set(filter, ret[2])
