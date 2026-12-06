@@ -7,6 +7,8 @@ weren't recording, drag it straight out of the window into your project.
 
 Based on BirdBird's Global Sampler.
 
+![Rolling Recorder recording, with the Spectral waveform and the Sparkles record head effect](images/rolling-recorder.gif)
+
 ## Features
 
 - Rolling buffer of 1 to 600 seconds, recording 2, 4, 6 or 8 channels
@@ -15,7 +17,7 @@ Based on BirdBird's Global Sampler.
 - Click a sound to select it, then drag it onto any track, or below the last track to make a new one
 - Alt+click to preview from any point
 - Actions to insert the last playthrough, the last X seconds, or the current selection, which you can bind to keys or toolbar buttons
-- Custom colors and optional record head effects
+- Custom colors and 14 optional [record head effects](#record-head-effects)
 
 ## Installation
 
@@ -79,6 +81,14 @@ and wraps around: just left of the head is the newest audio, just right of it is
 oldest, about to be written over. A selection can't cross the head, because the
 audio on either side of it isn't continuous.
 
+Click a sound to select it. Here recording is paused while choosing what to keep:
+
+![A sound selected in the waveform, with recording paused](images/select.png)
+
+Zoom in with the mouse wheel, or with **Zoom to selection** in the right-click menu. A scroll bar appears at the bottom:
+
+![Zoomed in on a selection](images/zoom.png)
+
 ### Mouse
 
 | Mouse | Action |
@@ -98,6 +108,8 @@ audio on either side of it isn't continuous.
 The same list is in the Settings popup under **Mouse**.
 
 ### Right-click menu
+
+![Right-click menu](images/right-click-menu.png)
 
 - **Insert selection at edit cursor**: on the first selected track, or a new track if none is selected
 - **Insert last playthrough at edit cursor**
@@ -123,6 +135,8 @@ Selection inserts use a new track if none is selected. Bind them to keys or add 
 toolbar to grab audio without opening the window.
 
 ## Settings
+
+<img src="images/settings.png" alt="Settings popup" width="300" align="right">
 
 Open these with the gear button.
 
@@ -151,8 +165,7 @@ These are saved for the window and apply in every project.
 - **Spectral tint threshold**: how tonal a sound must be to get color. Lower it to tint
   more, raise it to tint less. 0.75 is close to REAPER's default.
 - **Show channels separately**: one lane per channel instead of a combined waveform.
-- **Record head effect**: None, Trail, Glow, Pulse, Sparkles, Hearts, Snowflakes, Shapes,
-  Rainbow, Bubbles, Embers, Confetti, Notes, Stars or Petals.
+- **Record head effect**: None, or one of the 14 [record head effects](#record-head-effects).
 - **Effect size (px)**: how large the effect is.
 - **Particles react to audio**: for particle effects, loud sounds throw out bigger,
   faster bursts and silence makes none.
@@ -161,6 +174,25 @@ These are saved for the window and apply in every project.
 
 - **Clear buffer**: erase everything recorded.
 - **Show JSFX**: open the JSFX's own window.
+
+## Record head effects
+
+Purely for fun: pick an effect for the record head in **Settings > Record head effect**, and set
+its size with **Effect size (px)**. These clips show each one at 150 px with the Spectral waveform on.
+
+With **Particles react to audio** on, the particle effects (Sparkles, Hearts, Snowflakes, Shapes,
+Bubbles, Embers, Confetti, Notes, Stars and Petals) follow the level at the record head: loud sounds
+throw out bursts of bigger, faster particles, and silence makes none.
+
+<table>
+<tr><td width="50%"><img src="images/effects/trail.gif" alt="Trail effect"><br><b>Trail</b>: A fading trail behind the head</td><td width="50%"><img src="images/effects/glow.gif" alt="Glow effect"><br><b>Glow</b>: A soft halo around the head</td></tr>
+<tr><td width="50%"><img src="images/effects/pulse.gif" alt="Pulse effect"><br><b>Pulse</b>: A glow that breathes</td><td width="50%"><img src="images/effects/sparkles.gif" alt="Sparkles effect"><br><b>Sparkles</b>: Twinkling particles drifting off behind the head</td></tr>
+<tr><td width="50%"><img src="images/effects/hearts.gif" alt="Hearts effect"><br><b>Hearts</b>: Little hearts floating up</td><td width="50%"><img src="images/effects/snowflakes.gif" alt="Snowflakes effect"><br><b>Snowflakes</b>: Flakes drifting down</td></tr>
+<tr><td width="50%"><img src="images/effects/shapes.gif" alt="Shapes effect"><br><b>Shapes</b>: Colored triangles, circles, crosses and squares</td><td width="50%"><img src="images/effects/rainbow.gif" alt="Rainbow effect"><br><b>Rainbow</b>: A wavy rainbow trail behind the head</td></tr>
+<tr><td width="50%"><img src="images/effects/bubbles.gif" alt="Bubbles effect"><br><b>Bubbles</b>: Rising bubbles that pop</td><td width="50%"><img src="images/effects/embers.gif" alt="Embers effect"><br><b>Embers</b>: Glowing sparks drifting up</td></tr>
+<tr><td width="50%"><img src="images/effects/confetti.gif" alt="Confetti effect"><br><b>Confetti</b>: Tumbling colored paper</td><td width="50%"><img src="images/effects/notes.gif" alt="Notes effect"><br><b>Notes</b>: Music notes floating up</td></tr>
+<tr><td width="50%"><img src="images/effects/stars.gif" alt="Stars effect"><br><b>Stars</b>: Spinning stars</td><td width="50%"><img src="images/effects/petals.gif" alt="Petals effect"><br><b>Petals</b>: Pink petals drifting down</td></tr>
+</table>
 
 ## Tips
 
