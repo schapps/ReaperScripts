@@ -1,7 +1,8 @@
 ﻿-- @description ReaStart Dashboard
 -- @author Stephen Schappler
--- @version 1.2.2
+-- @version 1.3.0
 -- @changelog
+--    v1.3.0 - adding "other user has this project open" feature as well as saved filter views
 --    v1.2.2 - bug fixes and network share improvements
 --    v1.2 - adding features to auto open on new project tab and to open projects in any blank project tab
 -- @provides
