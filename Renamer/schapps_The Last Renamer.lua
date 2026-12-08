@@ -1,6 +1,6 @@
 -- @description Schapps Renamer - a fork of The Last Renamer
 -- @author Aaron Cendan, modified by Stephen Schappler
--- @version 1.34
+-- @version 1.36
 -- @about
 --   # The Last Renamer (schapps fork)
 --   Based on acendan_The Last Renamer v2.32 by Aaron Cendan
@@ -11,6 +11,8 @@
 --   Meta/*.{yaml}
 --   Lib/*.{lua}
 -- @changelog
+--   v1.36 Linked dropdowns can be set to "Hide if linked" (Visual Editor field form, or `hidelinked: true` in the scheme): the field disappears from the list but still follows its link group and adds its own short code to the name. If the group's pick isn't one of its items, a warning shows where the field would be. A group always keeps at least one dropdown visible.
+--   v1.35 Presets are now saved in their own file per scheme (Presets/<scheme title>.ini next to the script) instead of reaper-extstate.ini. Existing presets are moved over automatically the first time each scheme is opened. The file uses the same format as Export Presets, so it can be backed up, shared or imported directly. Overwrite now replaces the selected preset where it is instead of moving it to the end of the list.
 --   v1.34 Text fields can now take `zeroes` (pads an all-digit entry, e.g. 300 -> 0000300) and their own `maxchars` limit, also settable in the Visual Editor
 --   v1.33 Files target: the file list is now always kept in alphabetical order, including when files are added a few at a time and after renaming. Numbers sort naturally (take2 before take10), like Finder/Explorer.
 --   v1.32 Fixed: with "Auto Clear Fields" on, the script failed to open with "attempt to index a nil value". Auto Clear now actually resets the fields to their defaults when the scheme loads.
@@ -575,6 +577,7 @@ local DBL_MIN, DBL_MAX = reaper.ImGui_NumericLimits_Double()
 
 local SCHEMES_DIR = SCRIPT_DIR .. "Schemes" .. SEP
 local BACKUPS_DIR = SCRIPT_DIR .. "Backups" .. SEP
+local PRESETS_DIR = SCRIPT_DIR .. "Presets" .. SEP
 local META_DIR    = SCRIPT_DIR .. "Meta" .. SEP
 
 local META_MKR_PREFIX = "#META"
@@ -699,6 +702,8 @@ function LoadField(field)
   local value = ""
   local wildcard_help = ""
   local serialize = meta and wgt.meta.serialize or wgt.serialize
+  local root = meta and wgt.meta.fields or wgt.data.fields
+  local hidden = false
 
   if meta and not field.value then return end
 
@@ -741,6 +746,26 @@ function LoadField(field)
       -- "0000300"); anything else is used as typed.
       value = (field.zeroes and field.value:match("^%d+$")) and PadZeroes(field.value, field.zeroes) or field.value
       wildcard_help = wildcard_help .. "$name: Use original name from renaming target.\n"
+    end
+
+  elseif type(field.value) == "table" and IsHiddenLinked(root, field) then
+    -- "Hide if linked": not drawn, but still follows its group and adds its
+    -- own short code to the name. Only speaks up when the group's pick isn't
+    -- one of its items, since it then silently drops out of the name.
+    hidden = true
+    if not field.selected then field.selected = field.default or 0 end
+    local text = field.selected and field.value[field.selected]
+    if text == nil then
+      local group_text = LinkedGroupText(root, field)
+      if group_text then
+        reaper.ImGui_TextColored(ctx, 0xFFFF00BB, ('%s (hidden) has no "%s"'):format(field.field, group_text))
+        acendan.ImGui_Tooltip(field.field .. " is linked to this group and hidden from the list, but it doesn't " ..
+          "have this item, so it's left out of the name.\n\nAdd the item to " .. field.field ..
+          " in the Visual Editor, or untick its \"Hide if linked\" box to pick something by hand.")
+      end
+    end
+    if not meta then
+      value = (field.selected and field.short) and field.short[field.selected] or text or ""
     end
 
   elseif type(field.value) == "table" then
@@ -795,10 +820,13 @@ function LoadField(field)
 
   local empty_short = (field.selected and field.short) and field.short[field.selected] == "" or false
   if field.required and value == "" and not empty_short then
-    reaper.ImGui_SameLine(ctx)
-    reaper.ImGui_TextColored(ctx, 0xFF0000FF, "*")
+    if not hidden then
+      reaper.ImGui_SameLine(ctx)
+      reaper.ImGui_TextColored(ctx, 0xFF0000FF, "*")
+    end
     if wgt.required == "" then wgt.required = field.field end
   end
+  if hidden then return end
 
   if field.help and wildcard_help ~= "" then
     acendan.ImGui_HelpMarker(field.help .. "\n\nWildcards\n" .. wildcard_help)
@@ -835,6 +863,39 @@ function PropagateLinkedSelection(root, src, serialize)
     end
   end
   walk(root)
+end
+
+-- Calls fn(f) for every other dropdown in `field`'s link group.
+local function EachLinkedPeer(root, field, fn)
+  local group = tostring(field.link)
+  local function walk(fields)
+    for _, f in ipairs(fields or {}) do
+      if f ~= field and f.link ~= nil and tostring(f.link) == group and type(f.value) == "table" then
+        if fn(f) then return true end
+      end
+      if walk(f.fields) then return true end
+    end
+  end
+  return walk(root) or false
+end
+
+-- A `hidelinked` dropdown is hidden from the list as long as its link group
+-- has at least one dropdown that isn't hidden, so the group can always be
+-- picked from somewhere.
+function IsHiddenLinked(root, field)
+  if not field.hidelinked or field.link == nil then return false end
+  return EachLinkedPeer(root, field, function(f) return not f.hidelinked end)
+end
+
+-- The item currently picked in `field`'s link group (from a dropdown that
+-- has a selection), or nil if nothing in the group is picked.
+function LinkedGroupText(root, field)
+  local text
+  EachLinkedPeer(root, field, function(f)
+    local v = f.selected and f.value[f.selected]
+    if v ~= nil then text = tostring(v); return true end
+  end)
+  return text
 end
 
 function PassesIDCheck(field, parent)
@@ -1033,8 +1094,7 @@ function LoadPresets()
     reaper.ImGui_SameLine(ctx)
     acendan.ImGui_Button("Overwrite", function()
       local preset = wgt.preset.presets[wgt.preset.idx].preset
-      DeletePreset(wgt.preset.idx)
-      StorePreset(preset)
+      StorePreset(preset, nil, nil, nil, wgt.preset.idx)
     end, 0.15)
     acendan.ImGui_Tooltip("Overwrites the selected preset with the current naming fields.")
 
@@ -1499,10 +1559,9 @@ function TabSettings()
   Button("Export Presets", function()
     local presets = {}
     while true do
-      local preset_title = wgt.data.title .. " - Preset" .. tostring(#presets + 1)
-      local preset = GetPreviousValue(preset_title, nil)
+      local preset = GetPresetSlot("Preset", #presets + 1)
       if not preset then break end
-      presets[#presets + 1] = { title = preset_title, preset = preset }
+      presets[#presets + 1] = { title = wgt.data.title .. " - Preset" .. tostring(#presets + 1), preset = preset }
     end
     if #presets == 0 then
       acendan.msg("No presets found for scheme: " .. wgt.data.title, "The Last Renamer")
@@ -1549,24 +1608,15 @@ function TabSettings()
 
     local presets = {}
     for _, file in ipairs(wgt.dragdrop) do
-      local i = 1
-      while true do
-        local preset_title = wgt.data.title .. " - Preset" .. tostring(i)
-        local ret, preset = reaper.BR_Win32_GetPrivateProfileString("The Last Renamer", preset_title, "", file)
-        if not ret or not preset or preset == "" then break end
-        presets[#presets + 1] = {
-          title  = wgt.data.title .. " - Preset" .. tostring(#presets + 1),
-          preset = preset
-        }
-        i = i + 1
+      for _, preset in ipairs(ReadPresetFile(file, wgt.data.title) or {}) do
+        presets[#presets + 1] = { title = wgt.data.title .. " - Preset" .. tostring(#presets + 1), preset = preset }
       end
     end
 
     if GetPreviousValue("opt_overwrite", false) == "true" then
-      local num_presets = #wgt.preset.presets
-      for i = 1, num_presets do
-        local preset_title = wgt.data.title .. " - Preset" .. tostring(i)
-        if HasValue(preset_title) then DeleteCurrentValue(preset_title) end
+      if GetPresetSlot("Preset", 1) then
+        preset_store.list = {}
+        SavePresetStore()
       end
       wgt.preset.presets = {}
     end
@@ -1922,6 +1972,104 @@ function HasValue(key)
   return reaper.HasExtState(SCRIPT_NAME, key)
 end
 
+-- ~~~~~~~~~~~~ PRESET FILES ~~~~~~~~~~~~
+-- Presets live in Presets/<scheme title>.ini next to the script, one file per
+-- scheme, in the same format as Settings > Export Presets (so a preset file
+-- is also a valid import/backup file):
+--   [The Last Renamer]
+--   <title> - Preset1=preset=Name||Field=Value||...
+-- History stays in ExtState. Older versions kept presets in ExtState too;
+-- those are moved into the file the first time the scheme loads.
+local preset_store = { title = nil, list = {} }
+
+function PresetFilePath(title)
+  local safe = tostring(title):gsub('[<>:"/\\|%?%*%c]', "_")
+  return PRESETS_DIR .. safe .. ".ini"
+end
+
+-- Reads every "<title> - PresetN=..." entry from an ini file, in N order.
+-- Returns nil if the file can't be opened.
+function ReadPresetFile(path, title)
+  local file = io.open(path, "r")
+  if not file then return nil end
+  local prefix = title .. " - Preset"
+  local found = {}
+  for line in file:lines() do
+    line = line:gsub("\r$", "")
+    if line:sub(1, #prefix) == prefix then
+      local n, value = line:sub(#prefix + 1):match("^(%d+)=(.*)$")
+      if n and value ~= "" then
+        found[#found + 1] = { n = tonumber(n), value = value }
+      end
+    end
+  end
+  file:close()
+  table.sort(found, function(a, b) return a.n < b.n end)
+  local list = {}
+  for _, entry in ipairs(found) do list[#list + 1] = entry.value end
+  return list
+end
+
+function WritePresetFile(path, title, list)
+  if not acendan.directoryExists(PRESETS_DIR) then
+    reaper.RecursiveCreateDirectory(PRESETS_DIR, 0)
+  end
+  local file, err = io.open(path, "w")
+  if not file then return false, err end
+  file:write("[The Last Renamer]\n")
+  for i, value in ipairs(list) do
+    file:write(title .. " - Preset" .. i .. "=" .. value .. "\n")
+  end
+  file:close()
+  return true
+end
+
+-- Moves presets saved in ExtState by older versions into the preset file.
+-- The ExtState copies are only deleted once the file reads back intact.
+function MigrateExtStatePresets(title, path, list)
+  local legacy = {}
+  while true do
+    local value = GetPreviousValue(title .. " - Preset" .. (#legacy + 1), nil)
+    if not value then break end
+    legacy[#legacy + 1] = value
+  end
+  if #legacy == 0 then return list end
+  local merged = { table.unpack(list) }
+  for _, value in ipairs(legacy) do merged[#merged + 1] = value end
+  if not WritePresetFile(path, title, merged) then return list end
+  local check = ReadPresetFile(path, title)
+  if not check or #check ~= #merged then return list end
+  for i = 1, #legacy do DeleteCurrentValue(title .. " - Preset" .. i) end
+  return check
+end
+
+-- (Re)reads the current scheme's preset file into preset_store.
+function LoadPresetStore()
+  local title = wgt.data.title
+  local path  = PresetFilePath(title)
+  local list  = ReadPresetFile(path, title) or {}
+  preset_store.title = title
+  preset_store.list  = MigrateExtStatePresets(title, path, list)
+end
+
+function SavePresetStore()
+  local ok, err = WritePresetFile(PresetFilePath(preset_store.title), preset_store.title, preset_store.list)
+  if not ok then
+    acendan.msg("Error saving presets to:\n\n" .. PresetFilePath(preset_store.title) .. "\n\n" .. tostring(err),
+      "The Last Renamer")
+  end
+end
+
+-- Serialized preset/history string for slot i ("Preset" reads the preset
+-- file, anything else, i.e. "History", reads ExtState).
+function GetPresetSlot(prefix, i)
+  if prefix == "Preset" then
+    if preset_store.title ~= wgt.data.title then LoadPresetStore() end
+    return preset_store.list[i]
+  end
+  return GetPreviousValue(wgt.data.title .. " - " .. prefix .. i, nil)
+end
+
 function StoreSettings(title, serialize)
   title     = title     or wgt.data.title
   serialize = serialize or wgt.serialize
@@ -2002,7 +2150,8 @@ function StoreHistory()
   RecallHistories()
 end
 
-function StorePreset(preset, prefix, settings, preserialized)
+-- `slot` (presets only) replaces that preset in place instead of appending.
+function StorePreset(preset, prefix, settings, preserialized, slot)
   prefix   = prefix   or "Preset"
   settings = settings or wgt.preset
   local function SerializeFields(fields)
@@ -2031,20 +2180,25 @@ function StorePreset(preset, prefix, settings, preserialized)
     end
   end
 
+  if preserialized then
+    settings.buf = preserialized
+  else
+    settings.buf = prefix:lower() .. "=" .. preset .. "||"
+    SerializeFields(wgt.data.fields)
+  end
+  if slot and prefix == "Preset" and GetPresetSlot(prefix, slot) then
+    preset_store.list[slot] = settings.buf
+    SavePresetStore()
+    settings.presets[slot] = RecallPreset(slot, prefix)
+    return
+  end
   local i = 1
-  while true do
-    local prev = GetPreviousValue(wgt.data.title .. " - " .. prefix .. i, nil)
-    if not prev then
-      if preserialized then
-        settings.buf = preserialized
-      else
-        settings.buf = prefix:lower() .. "=" .. preset .. "||"
-        SerializeFields(wgt.data.fields)
-      end
-      SetCurrentValue(wgt.data.title .. " - " .. prefix .. i, settings.buf)
-      break
-    end
-    i = i + 1
+  while GetPresetSlot(prefix, i) do i = i + 1 end
+  if prefix == "Preset" then
+    preset_store.list[i] = settings.buf
+    SavePresetStore()
+  else
+    SetCurrentValue(wgt.data.title .. " - " .. prefix .. i, settings.buf)
   end
 
   settings.presets[#settings.presets + 1] = RecallPreset(#settings.presets + 1, prefix)
@@ -2055,9 +2209,10 @@ function RecallPresets(prefix, settings)
   settings = settings or wgt.preset
   if settings.presets then return end
   settings.presets = {}
+  if prefix == "Preset" then LoadPresetStore() end
   local i = 1
   while true do
-    local preset = GetPreviousValue(wgt.data.title .. " - " .. prefix .. i, nil)
+    local preset = GetPresetSlot(prefix, i)
     if not preset then break end
     settings.presets[#settings.presets + 1] = RecallPreset(i, prefix)
     i = i + 1
@@ -2085,25 +2240,16 @@ function RecallPreset(idx, prefix)
     end
     return fields
   end
-  local preset = GetPreviousValue(wgt.data.title .. " - " .. prefix .. idx, nil)
+  local preset = GetPresetSlot(prefix, idx)
   if not preset then return nil end
   return DeserializePreset(preset)
 end
 
-function DeletePreset(idx, prefix)
-  prefix = prefix or "Preset"
-  DeleteCurrentValue(wgt.data.title .. " - " .. prefix .. idx)
-  wgt.preset.presets[idx] = nil
-  local i = idx + 1
-  while true do
-    local preset = GetPreviousValue(wgt.data.title .. " - " .. prefix .. i, nil)
-    if not preset then break end
-    SetCurrentValue(wgt.data.title .. " - " .. prefix .. i - 1, preset)
-    wgt.preset.presets[i - 1] = wgt.preset.presets[i]
-    i = i + 1
-  end
-  DeleteCurrentValue(wgt.data.title .. " - " .. prefix .. i - 1)
-  wgt.preset.presets[i - 1] = nil
+function DeletePreset(idx)
+  if not GetPresetSlot("Preset", idx) then return end
+  table.remove(preset_store.list, idx)
+  SavePresetStore()
+  if wgt.preset.presets[idx] then table.remove(wgt.preset.presets, idx) end
 end
 
 function Capitalize(str, capitalization)

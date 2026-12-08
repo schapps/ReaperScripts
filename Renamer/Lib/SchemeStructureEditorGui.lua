@@ -67,6 +67,7 @@ local form = {
   separator = "",
   help = "",
   link = "",            -- dropdown: link group name ("" = not linked)
+  hidelinked = false,   -- dropdown: hide from the list when linked
   options = {},         -- dropdown: array of { value = "", short = "" }
   use_short = false,
   use_wildcard = false, -- dropdown: use an existing $wildcard instead of literal options
@@ -297,6 +298,7 @@ local function ResetForm(mode, parent_field, target)
   form.separator = ""
   form.help = ""
   form.link = ""
+  form.hidelinked = false
   form.options = { { value = "", short = "" } }
   form.use_short = false
   form.use_wildcard = false
@@ -348,6 +350,7 @@ local function ResetFormForEdit(field, parent_field)
   form.separator = field.separator or ""
   form.help = field.help or ""
   form.link = field.link ~= nil and tostring(field.link) or ""
+  form.hidelinked = field.hidelinked and true or false
 
   form.options = { { value = "", short = "" } }
   form.use_short = false
@@ -607,6 +610,7 @@ local function BuildFieldSpec()
   if type_key == "dropdown" then
     local link = (form.link or ""):match("^%s*(.-)%s*$")
     spec.link = link ~= "" and link or nil
+    spec.hidelinked = spec.link ~= nil and form.hidelinked or nil
     if form.use_wildcard then
       spec.wildcard_ref = form.wildcard_ref
       if form.use_short and form.wildcard_ref then
@@ -918,6 +922,47 @@ local function DrawLinkGroupMembers(ctx, top_level_fields)
   end
 end
 
+-- For a "Hide if linked" field: lists items the rest of its link group can
+-- pick that this field doesn't have. Picking one leaves this (hidden) field
+-- empty, so it drops out of the name without the user seeing why.
+local function DrawHiddenLinkMismatch(ctx, top_level_fields)
+  local group = (form.link or ""):match("^%s*(.-)%s*$")
+  local own = {}
+  if form.use_wildcard then
+    local def = form.wildcard_ref and FindListWildcard(form.wildcard_ref)
+    for _, v in ipairs(def and def.items or {}) do own[tostring(v)] = true end
+  else
+    for _, opt in ipairs(form.options) do
+      local v = (opt.value or ""):match("^%s*(.-)%s*$")
+      if v ~= "" then own[v] = true end
+    end
+  end
+  local missing, seen = {}, {}
+  local function walk(fields)
+    for _, f in ipairs(fields or {}) do
+      if f ~= form.target_field and f.link ~= nil and tostring(f.link) == group and type(f.value) == "table" then
+        for _, v in ipairs(f.value) do
+          v = tostring(v)
+          if not own[v] and not seen[v] then
+            seen[v] = true
+            missing[#missing + 1] = v
+          end
+        end
+      end
+      walk(f.fields)
+    end
+  end
+  walk(top_level_fields)
+  if #missing == 0 then return end
+  local shown = {}
+  for i = 1, math.min(#missing, 8) do shown[i] = '"' .. missing[i] .. '"' end
+  local list = table.concat(shown, ", ") .. (#missing > 8 and (" and " .. (#missing - 8) .. " more") or "")
+  reaper.ImGui_PushTextWrapPos(ctx, 0)
+  reaper.ImGui_TextColored(ctx, 0xFFFF00BB, "Not in this field: " .. list ..
+    ". Picking one of these in the group leaves this field out of the name.")
+  reaper.ImGui_PopTextWrapPos(ctx)
+end
+
 function SchemeStructureEditorGui.DrawCreatePopup(ctx, source_path, top_level_fields)
   if form.pending_open then
     form.pending_open = false
@@ -1038,6 +1083,15 @@ function SchemeStructureEditorGui.DrawCreatePopup(ctx, source_path, top_level_fi
             "selects the item with the same name in the others (or clears them if\n" ..
             "they don't have it). Each field still uses its own short codes.")
           DrawLinkGroupMembers(ctx, top_level_fields)
+          local linked = (form.link or ""):match("%S") ~= nil
+          if not linked then reaper.ImGui_BeginDisabled(ctx) end
+          rv, form.hidelinked = reaper.ImGui_Checkbox(ctx, "Hide if linked", form.hidelinked and linked)
+          if not linked then reaper.ImGui_EndDisabled(ctx) end
+          Helpers.ImGui_Tooltip("Hides this field from the list. It still follows its link group and\n" ..
+            "adds its own short code to the name, so there's no need to see it.\n\n" ..
+            "A group always keeps at least one dropdown visible: if every field in\n" ..
+            "the group has this ticked, they all show.")
+          if linked and form.hidelinked then DrawHiddenLinkMismatch(ctx, top_level_fields) end
         end
       end
 

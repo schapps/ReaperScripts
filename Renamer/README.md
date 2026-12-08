@@ -24,6 +24,8 @@ Everything in Aaron's The Last Renamer, plus:
 - **Visual Editor**: view and edit a scheme as a node graph instead of editing YAML by hand.
 - **Files target**: rename audio (or any) files on disk with your scheme, with undo.
 - **Linked dropdowns**: dropdowns in the same link group pick the same item together.
+  Tick **Hide if linked** on one (or add `hidelinked: true`) to hide it from the list
+  while it still adds its own short code to the name.
 - **Perforce integration**: offers to check out a scheme file before changing it.
 - **Export button**: run a render or export script of your choice right after naming.
 - Self-contained: doesn't need Aaron's ACendan Lua Utilities, and uses the shared
@@ -86,6 +88,7 @@ Under the fields:
 - **Clear All Fields**: resets every field.
 - **Presets** (page icon): save the current fields as a named preset, then **Load**,
   **Overwrite** or **Delete** presets.
+  Presets are saved per scheme in `Presets/<scheme title>.ini` next to the script.
 - **History** (clock icon): reload one of the last names you used with this scheme.
 
   ![History list](images/history.png)
@@ -258,10 +261,29 @@ ID that must always be 7 digits, use a text field with `zeroes` and `maxchars`:
     maxchars: 7   # the field accepts no more than 7 characters
 ```
 
+Linked dropdowns pick the same item by name. When one only exists to write a different
+code for the same pick, hide it with `hidelinked`:
+
+```yaml
+  - field: Character
+    value: [Bob, Alice, Ghost]
+    link: "character"
+  - field: Character Code
+    value: [Bob, Alice]
+    short: [B01, A02]
+    link: "character"
+    hidelinked: true   # not shown; follows Character and adds B01/A02
+```
+
+A group always keeps at least one dropdown visible. If you pick an item the hidden field
+doesn't have (Ghost here), a yellow warning appears where the field would be, and the
+field is left out of the name. The Visual Editor lists those missing items when you tick
+**Hide if linked**.
+
 Open `Example.yaml` (**Example - All Features**) to see every option in use:
 conditional child fields, shared `$wildcard` lists, required fields, character limits
 and more. Aaron's [scheme documentation](https://github.com/acendan/reascripts/wiki/The-Last-Renamer)
-explains each option. This edition adds `link:` for [linked dropdowns](#what-this-edition-adds).
+explains each option. This edition adds `link:` and `hidelinked:` for [linked dropdowns](#what-this-edition-adds).
 
 ## Credits
 

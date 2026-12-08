@@ -132,6 +132,9 @@ function M.SerializeNewFieldBlock(field_spec, item_indent, style)
     if field_spec.link and field_spec.link ~= "" then
       emit(pad_prop .. 'link: "' .. EscapeDquote(field_spec.link) .. '"')
     end
+    if field_spec.link and field_spec.link ~= "" and field_spec.hidelinked then
+      emit(pad_prop .. "hidelinked: true")
+    end
 
   elseif field_spec.type == "text" then
     local val_tok, verr = Editor.QuoteBareToken(field_spec.value or "", style.quote_char, false)
