@@ -1,6 +1,6 @@
 -- @description Schapps Renamer - a fork of The Last Renamer
 -- @author Aaron Cendan, modified by Stephen Schappler
--- @version 1.33
+-- @version 1.34
 -- @about
 --   # The Last Renamer (schapps fork)
 --   Based on acendan_The Last Renamer v2.32 by Aaron Cendan
@@ -11,6 +11,7 @@
 --   Meta/*.{yaml}
 --   Lib/*.{lua}
 -- @changelog
+--   v1.34 Text fields can now take `zeroes` (pads an all-digit entry, e.g. 300 -> 0000300) and their own `maxchars` limit, also settable in the Visual Editor
 --   v1.33 Files target: the file list is now always kept in alphabetical order, including when files are added a few at a time and after renaming. Numbers sort naturally (take2 before take10), like Finder/Explorer.
 --   v1.32 Fixed: with "Auto Clear Fields" on, the script failed to open with "attempt to index a nil value". Auto Clear now actually resets the fields to their defaults when the scheme loads.
 --   v1.31 Settings > Export Script: the path can now be typed in, and relative paths (e.g. .\Scripts\My Script.lua) are resolved from the REAPER resource folder. Browse stores scripts inside the resource folder as relative paths. A missing script is flagged in red.
@@ -728,11 +729,17 @@ function LoadField(field)
   elseif type(field.value) == "string" then
     local rv, str = reaper.ImGui_InputTextWithHint(ctx, field.field, field.hint, field.value)
     if rv then
-      field.value = str
+      field.value = TruncateChars(str, field.maxchars)
       AppendSerializedField(serialize, field.field, field.value)
     end
+    if field.maxchars then
+      acendan.ImGui_Tooltip("Up to " .. field.maxchars .. " characters.")
+    end
     if not meta then
-      value = field.value
+      -- `zeroes` on a text field pads an all-digit entry the same way a
+      -- number field's zeroes pads the count ("300" with zeroes: 6 ->
+      -- "0000300"); anything else is used as typed.
+      value = (field.zeroes and field.value:match("^%d+$")) and PadZeroes(field.value, field.zeroes) or field.value
       wildcard_help = wildcard_help .. "$name: Use original name from renaming target.\n"
     end
 
@@ -2193,8 +2200,9 @@ local function TryMatchField(field, parts, idx)
     return nil
 
   elseif type(field.value) == "string" then
-    -- Don't consume pure-numeric parts (e.g. "01", "003") — leave them for enumeration fields
-    if parts[idx]:match("^%d+$") then return nil end
+    -- Don't consume pure-numeric parts (e.g. "01", "003") — leave them for enumeration fields,
+    -- unless this is a zero-padded text field (an ID number typed by hand)
+    if parts[idx]:match("^%d+$") and not field.zeroes then return nil end
     return "string", parts[idx], 1
 
   elseif type(field.value) == "number" or field.numwild then
@@ -2329,7 +2337,7 @@ local function ClaimedByLaterField(following, part)
     if type(f.value) == "boolean" then
       if f.btrue and f.btrue ~= "" and f.btrue:lower() == lower then return true end
       if f.bfalse and f.bfalse ~= "" and f.bfalse:lower() == lower then return true end
-    elseif numeric and (type(f.value) == "number" or f.numwild) then
+    elseif numeric and (type(f.value) == "number" or f.numwild or (type(f.value) == "string" and f.zeroes)) then
       return true
     end
   end
@@ -2349,7 +2357,7 @@ local function FillFields(fields, parent, parts, state, ancestors)
     else
       local match_type, match_val, n
 
-      if type(field.value) == "string" then
+      if type(field.value) == "string" and not field.zeroes then
         -- Greedy text field: consume all parts not reserved by later fields
         local following = CollectFollowingFields(fields, i, parent, ancestors)
         local trailing = CountTrailingParts(following, parts, state.idx)
@@ -2410,6 +2418,7 @@ local function HasEnumerationField(fields, parent)
   for _, field in ipairs(fields) do
     if PassesIDCheck(field, parent) then
       if type(field.value) == "number" or field.numwild then return true end
+      if type(field.value) == "string" and field.zeroes then return true end -- padded number typed by hand
       if field.fields and HasEnumerationField(field.fields, field) then return true end
     end
   end
@@ -2802,6 +2811,14 @@ function SanitizeName(name, enumeration, wildcards, skipincrement)
     end
   end
   return stripped
+end
+
+-- Cuts `str` to at most `max` characters (UTF-8 aware); no limit when max is nil.
+function TruncateChars(str, max)
+  max = tonumber(max)
+  if not max or max < 0 or (utf8.len(str) or #str) <= max then return str end
+  local cut = utf8.offset(str, max + 1)
+  return cut and str:sub(1, cut - 1) or str:sub(1, max)
 end
 
 function PadZeroes(num, zeroes)

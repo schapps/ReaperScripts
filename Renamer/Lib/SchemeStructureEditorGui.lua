@@ -79,7 +79,8 @@ local form = {
   btrue = "",
   bfalse = "",
   num_value = "1",
-  zeroes = "",
+  zeroes = "",          -- number, and text (pads an all-digit entry)
+  maxchars = "",        -- text: per-field character limit
   singles = false,
   id_checks = {},       -- child mode: option-string (or "true"/"false") -> bool
   error = nil,
@@ -309,6 +310,7 @@ local function ResetForm(mode, parent_field, target)
   form.bfalse = ""
   form.num_value = "1"
   form.zeroes = ""
+  form.maxchars = ""
   form.singles = false
   form.id_checks = {}
   form.error = nil
@@ -360,6 +362,7 @@ local function ResetFormForEdit(field, parent_field)
   form.bfalse = ""
   form.num_value = "1"
   form.zeroes = ""
+  form.maxchars = ""
   form.singles = false
 
   if type(field.value) == "table" then
@@ -391,6 +394,8 @@ local function ResetFormForEdit(field, parent_field)
     form.type_idx = IndexOf(TYPE_KEYS, "text")
     form.text_value = field.value or ""
     form.hint = field.hint or ""
+    form.zeroes = field.zeroes and tostring(field.zeroes) or ""
+    form.maxchars = field.maxchars and tostring(field.maxchars) or ""
   end
 
   form.id_checks = {}
@@ -626,6 +631,8 @@ local function BuildFieldSpec()
   elseif type_key == "text" then
     spec.value = form.text_value
     spec.hint = form.hint ~= "" and form.hint or nil
+    spec.zeroes = tonumber(form.zeroes)
+    spec.maxchars = tonumber(form.maxchars)
   elseif type_key == "boolean" then
     spec.value = form.bool_value
     -- Unlike hint/help/separator (genuinely optional - many real fields
@@ -657,6 +664,14 @@ local function ValidateForSubmit(spec, id_value)
       if spec.wildcard_ref == "" then return "Select a wildcard." end
     elseif not spec.options or #spec.options == 0 then
       return "Add at least one option."
+    end
+  end
+  if spec.type == "text" then
+    if form.zeroes:match("%S") and not (spec.zeroes and spec.zeroes >= 0 and spec.zeroes == math.floor(spec.zeroes)) then
+      return "Zero Padding must be blank or a whole number."
+    end
+    if form.maxchars:match("%S") and not (spec.maxchars and spec.maxchars > 0 and spec.maxchars == math.floor(spec.maxchars)) then
+      return "Max Characters must be blank or a positive whole number."
     end
   end
   if form.mode == "child" and id_value == nil then
@@ -963,6 +978,14 @@ function SchemeStructureEditorGui.DrawCreatePopup(ctx, source_path, top_level_fi
         rv, form.text_value = reaper.ImGui_InputText(ctx, "##TextValue", form.text_value)
         reaper.ImGui_Text(ctx, "Hint")
         rv, form.hint = reaper.ImGui_InputText(ctx, "##Hint", form.hint)
+        reaper.ImGui_Text(ctx, "Zero Padding")
+        rv, form.zeroes = reaper.ImGui_InputText(ctx, "##TextZeroes", form.zeroes)
+        Helpers.ImGui_Tooltip("Leave blank for none. If the entry is all digits, it's padded " ..
+          "with leading zeroes in the name, same as a Number field.\n\n" ..
+          "e.g. 6 turns 300 into 0000300 (7 digits).")
+        reaper.ImGui_Text(ctx, "Max Characters")
+        rv, form.maxchars = reaper.ImGui_InputText(ctx, "##TextMaxChars", form.maxchars)
+        Helpers.ImGui_Tooltip("Leave blank for no limit. The field won't accept more characters than this.")
       elseif type_key == "boolean" then
         rv, form.bool_value = reaper.ImGui_Checkbox(ctx, "Initial Value (checked)", form.bool_value)
         reaper.ImGui_Text(ctx, "True Suffix")

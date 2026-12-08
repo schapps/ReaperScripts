@@ -140,6 +140,8 @@ function M.SerializeNewFieldBlock(field_spec, item_indent, style)
     if field_spec.hint and field_spec.hint ~= "" then
       emit(pad_prop .. 'hint: "' .. EscapeDquote(field_spec.hint) .. '"')
     end
+    if field_spec.zeroes then emit(pad_prop .. "zeroes: " .. tostring(math.floor(field_spec.zeroes))) end
+    if field_spec.maxchars then emit(pad_prop .. "maxchars: " .. tostring(math.floor(field_spec.maxchars))) end
 
   elseif field_spec.type == "boolean" then
     emit(pad_prop .. "value: " .. tostring(not not field_spec.value))

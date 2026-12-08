@@ -248,6 +248,16 @@ fields:
 
 `Footsteps` + `concrete run` + Loop off gives `FS_Concrete_Run_01`, `FS_Concrete_Run_02`, and so on.
 
+Only one number field per scheme counts up. For a number someone types by hand, such as an
+ID that must always be 7 digits, use a text field with `zeroes` and `maxchars`:
+
+```yaml
+  - field: Asset ID
+    value: ""
+    zeroes: 6     # an all-digit entry is padded: 300 -> 0000300
+    maxchars: 7   # the field accepts no more than 7 characters
+```
+
 Open `Example.yaml` (**Example - All Features**) to see every option in use:
 conditional child fields, shared `$wildcard` lists, required fields, character limits
 and more. Aaron's [scheme documentation](https://github.com/acendan/reascripts/wiki/The-Last-Renamer)
