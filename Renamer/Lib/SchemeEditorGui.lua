@@ -267,6 +267,15 @@ local function DrawRenameItemPopup(ctx, field, source_path, title)
   return reload_requests
 end
 
+-- Tallest a dropdown's list may grow before it scrolls: 2/3 of the
+-- script's window (Dear ImGui's default stops at 8 items), but never
+-- less than those 8 items' worth.
+local function MaxListHeight(ctx)
+  local _, window_h = reaper.ImGui_Viewport_GetSize(reaper.ImGui_GetWindowViewport(ctx))
+  local eight = 8 * reaper.ImGui_GetTextLineHeightWithSpacing(ctx)
+  return math.max(eight, window_h * 2 / 3)
+end
+
 -- Returns rv, rownum, rowtext, reload_requests. rv/rownum/rowtext mirror the
 -- old acendan.ImGui_ComboBox; reload_requests is a non-nil array of
 -- {path, new_value} entries when an Add/Move action just wrote to disk and
@@ -276,6 +285,8 @@ function SchemeEditorGui.ComboBox(ctx, field, source_path)
   local ret, reload_requests = nil, nil
   local title = field.field
 
+  -- The combo sizes its list to its items, up to this height.
+  reaper.ImGui_SetNextWindowSizeConstraints(ctx, 0, 0, math.huge, MaxListHeight(ctx))
   if reaper.ImGui_BeginCombo(ctx, title, field.value[field.selected]) then
     for i, value in ipairs(field.value) do
       local is_selected = field.selected == i
@@ -336,13 +347,27 @@ function SchemeEditorGui.AutoFillComboBox(ctx, field, source_path, filter)
   local visible_items = {}
   local x_l, y_hi = reaper.ImGui_GetItemRectMin(ctx)
   local x_r, y_lo = reaper.ImGui_GetItemRectMax(ctx)
+  -- Measured here, in the main window: the popup can be a window of its own.
+  -- As tall as the items that pass the filter, up to MaxListHeight and
+  -- the room left below the box.
+  local shown = 0
+  for _, item in ipairs(items) do
+    if reaper.ImGui_TextFilter_PassFilter(filter, item) then shown = shown + 1 end
+  end
+  local _, pad_y = reaper.ImGui_GetStyleVar(ctx, reaper.ImGui_StyleVar_FramePadding())
+  local _, vp_y = reaper.ImGui_Viewport_GetPos(reaper.ImGui_GetWindowViewport(ctx))
+  local _, vp_h = reaper.ImGui_Viewport_GetSize(reaper.ImGui_GetWindowViewport(ctx))
+  local line_h = reaper.ImGui_GetTextLineHeightWithSpacing(ctx)
+  local room = vp_y + vp_h - y_lo - 4 * pad_y
+  local list_h = math.min(math.max(shown, 1) * line_h + 2 * pad_y, MaxListHeight(ctx),
+    math.max(room, 4 * line_h))
   reaper.ImGui_SetNextWindowPos(ctx, x_l, y_lo, reaper.ImGui_Cond_Always(), 0, 0)
   if reaper.ImGui_BeginPopup(ctx, title .. "_popup", Helpers.ImGui_AutoFillComboFlags) then
     if not filterfocused and reaper.ImGui_IsWindowFocused(ctx) then reaper.ImGui_SetNextWindowFocus(ctx) end
     if arrowed and not reaper.ImGui_IsAnyItemFocused(ctx) then
       reaper.ImGui_SetWindowFocusEx(ctx, title .. "_popup")
     end
-    if reaper.ImGui_BeginListBox(ctx, "##" .. title .. "_listbox") then
+    if reaper.ImGui_BeginListBox(ctx, "##" .. title .. "_listbox", 0, list_h) then
       for i, item in ipairs(items) do
         if reaper.ImGui_TextFilter_PassFilter(filter, item) then
           visible_items[#visible_items + 1] = item
