@@ -26,6 +26,8 @@ Everything in Aaron's The Last Renamer, plus:
 - **Linked dropdowns**: dropdowns in the same link group pick the same item together.
   Tick **Hide if linked** on one (or add `hidelinked: true`) to hide it from the list
   while it still adds its own short code to the name.
+- **Alphabetized dropdowns**: tick **Alphabetize** in a dropdown's options (or add
+  `alphabetize: true`) to keep its list in alphabetical order as items are added.
 - **Perforce integration**: offers to check out a scheme file before changing it.
 - **Export button**: run a render or export script of your choice right after naming.
 - Self-contained: doesn't need Aaron's ACendan Lua Utilities, and uses the shared
@@ -156,6 +158,12 @@ Right-click the canvas to add a field, or right-click a field to edit it, add a 
 field, move it, or delete it. Drag a field onto another to make it that field's
 child. Middle-drag pans the canvas.
 
+In a dropdown's **Options**, tick **Alphabetize** to keep the list in alphabetical order.
+Numbers count up naturally (Item 2 before Item 10), and each item keeps its short code.
+New and renamed items move into place when you save the field or add them from the main
+window's right-click menu, and the move up/down buttons are turned off. On a dropdown that
+uses a shared `$wildcard`, the wildcard itself is sorted, for every field that uses it.
+
 ![Visual Editor field menu](images/visual-editor-menu.png)
 
 - **Manage Wildcards...** edits shared `$wildcard` lists that several fields use.
@@ -280,10 +288,14 @@ doesn't have (Ghost here), a yellow warning appears where the field would be, an
 field is left out of the name. The Visual Editor lists those missing items when you tick
 **Hide if linked**.
 
+To keep a dropdown sorted as items are added, add `alphabetize: true`. Items added by
+hand in the YAML are sorted the next time the list is saved from the script.
+
 Open `Example.yaml` (**Example - All Features**) to see every option in use:
 conditional child fields, shared `$wildcard` lists, required fields, character limits
 and more. Aaron's [scheme documentation](https://github.com/acendan/reascripts/wiki/The-Last-Renamer)
-explains each option. This edition adds `link:` and `hidelinked:` for [linked dropdowns](#what-this-edition-adds).
+explains each option. This edition adds `link:` and `hidelinked:` for [linked dropdowns](#what-this-edition-adds),
+and `alphabetize:`.
 
 ## Credits
 

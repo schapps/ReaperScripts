@@ -68,6 +68,7 @@ local form = {
   help = "",
   link = "",            -- dropdown: link group name ("" = not linked)
   hidelinked = false,   -- dropdown: hide from the list when linked
+  alphabetize = false,  -- dropdown: keep the options in alphabetical order
   options = {},         -- dropdown: array of { value = "", short = "" }
   use_short = false,
   use_wildcard = false, -- dropdown: use an existing $wildcard instead of literal options
@@ -299,6 +300,7 @@ local function ResetForm(mode, parent_field, target)
   form.help = ""
   form.link = ""
   form.hidelinked = false
+  form.alphabetize = false
   form.options = { { value = "", short = "" } }
   form.use_short = false
   form.use_wildcard = false
@@ -316,6 +318,21 @@ local function ResetForm(mode, parent_field, target)
   form.singles = false
   form.id_checks = {}
   form.error = nil
+end
+
+-- Puts the form's option rows (value + short code together) in
+-- alphabetical order. Blank rows stay at the bottom, where "+ Add Option"
+-- puts them, so a row being filled in doesn't jump around.
+local function SortFormOptions()
+  local filled, blank = {}, {}
+  for _, opt in ipairs(form.options) do
+    if (opt.value or ""):match("%S") then filled[#filled + 1] = opt else blank[#blank + 1] = opt end
+  end
+  local values = {}
+  for i, opt in ipairs(filled) do values[i] = opt.value:match("^%s*(.-)%s*$") end
+  Editor.Alphabetize(values, { filled })
+  for _, opt in ipairs(blank) do filled[#filled + 1] = opt end
+  form.options = filled
 end
 
 -- Finds the index of `value` in `list` (linear search over a plain array),
@@ -351,6 +368,7 @@ local function ResetFormForEdit(field, parent_field)
   form.help = field.help or ""
   form.link = field.link ~= nil and tostring(field.link) or ""
   form.hidelinked = field.hidelinked and true or false
+  form.alphabetize = field.alphabetize and true or false
 
   form.options = { { value = "", short = "" } }
   form.use_short = false
@@ -375,6 +393,7 @@ local function ResetFormForEdit(field, parent_field)
       form.options[i] = { value = tostring(v), short = field.short and field.short[i] or "" }
     end
     form.use_short = field.short ~= nil
+    if form.alphabetize and not field.__wildcard_key then SortFormOptions() end
     -- A wildcard-backed dropdown opens in wildcard mode, so saving keeps the
     -- `value: $name` reference and only the field-owned short codes change.
     if field.__wildcard_key then
@@ -611,6 +630,7 @@ local function BuildFieldSpec()
     local link = (form.link or ""):match("^%s*(.-)%s*$")
     spec.link = link ~= "" and link or nil
     spec.hidelinked = spec.link ~= nil and form.hidelinked or nil
+    spec.alphabetize = form.alphabetize or nil
     if form.use_wildcard then
       spec.wildcard_ref = form.wildcard_ref
       if form.use_short and form.wildcard_ref then
@@ -631,6 +651,7 @@ local function BuildFieldSpec()
           if form.use_short then spec.short[#spec.short + 1] = opt.short or "" end
         end
       end
+      if form.alphabetize then Editor.Alphabetize(spec.options, { spec.short }) end
     end
   elseif type_key == "text" then
     spec.value = form.text_value
@@ -712,6 +733,11 @@ local function Section(ctx, label, key)
   return open
 end
 
+local ALPHABETIZE_TIP = "Keeps this list in alphabetical order (numbers count up naturally,\n" ..
+  "so Item 2 comes before Item 10). New and renamed items are put in\n" ..
+  "place whenever the list is saved, here or from the main window's\n" ..
+  "right-click menu. Short codes move with their items."
+
 local function DrawDropdownFields(ctx, source_path)
   local rv
   local was_wildcard = form.use_wildcard
@@ -772,11 +798,18 @@ local function DrawDropdownFields(ctx, source_path)
         "Short codes belong to this field only, so each field using $" .. current.name ..
         " can have its own.")
       rv, form.use_short = reaper.ImGui_Checkbox(ctx, "Use short codes", form.use_short)
+      reaper.ImGui_SameLine(ctx)
+      rv, form.alphabetize = reaper.ImGui_Checkbox(ctx, "Alphabetize", form.alphabetize)
+      Helpers.ImGui_Tooltip(ALPHABETIZE_TIP .. "\n\n$" .. current.name .. " is shared, so this sorts it for\n" ..
+        "every field that uses it.")
 
       local spacing = reaper.ImGui_GetStyleVar(ctx, reaper.ImGui_StyleVar_ItemSpacing())
       local avail = reaper.ImGui_GetContentRegionAvail(ctx)
       local col_w = form.use_short and (avail - spacing) / 2 or avail
-      for i, v in ipairs(current.items) do
+      -- Shown in the order Save will write.
+      local items = { table.unpack(current.items) }
+      if form.alphabetize then Editor.Alphabetize(items) end
+      for i, v in ipairs(items) do
         local name = tostring(v)
         reaper.ImGui_PushID(ctx, i)
         -- Greyed-out, read-only name: the list is shared, not this field's.
@@ -800,6 +833,11 @@ local function DrawDropdownFields(ctx, source_path)
   reaper.ImGui_Spacing(ctx)
   if not Section(ctx, "Options (" .. #form.options .. ")", "items") then return end
   rv, form.use_short = reaper.ImGui_Checkbox(ctx, "Use short codes", form.use_short)
+  reaper.ImGui_SameLine(ctx)
+  rv, form.alphabetize = reaper.ImGui_Checkbox(ctx, "Alphabetize", form.alphabetize)
+  if rv and form.alphabetize then SortFormOptions() end
+  Helpers.ImGui_Tooltip(ALPHABETIZE_TIP)
+  local sorted = form.alphabetize
 
   -- Room for the three move up / move down / remove buttons, then split the rest.
   local spacing = reaper.ImGui_GetStyleVar(ctx, reaper.ImGui_StyleVar_ItemSpacing())
@@ -807,24 +845,26 @@ local function DrawDropdownFields(ctx, source_path)
   local avail = reaper.ImGui_GetContentRegionAvail(ctx) - 3 * (btn_w + spacing) - spacing
   local col_w = form.use_short and (avail - spacing) / 2 or avail
 
-  local remove_idx, swap_idx = nil, nil
+  local remove_idx, swap_idx, resort = nil, nil, false
   for i, opt in ipairs(form.options) do
     reaper.ImGui_PushID(ctx, i)
     reaper.ImGui_SetNextItemWidth(ctx, col_w)
     rv, opt.value = reaper.ImGui_InputText(ctx, "##OptValue", opt.value)
+    -- Re-sort once the user is done typing a name, not on every keystroke.
+    if sorted and reaper.ImGui_IsItemDeactivatedAfterEdit(ctx) then resort = true end
     if form.use_short then
       reaper.ImGui_SameLine(ctx)
       reaper.ImGui_SetNextItemWidth(ctx, col_w)
       rv, opt.short = reaper.ImGui_InputText(ctx, "##OptShort", opt.short)
     end
     reaper.ImGui_SameLine(ctx)
-    if i == 1 then reaper.ImGui_BeginDisabled(ctx) end
+    if i == 1 or sorted then reaper.ImGui_BeginDisabled(ctx) end
     if Helpers.ImGui_SmallIconButton(Helpers.Icons.UP, "up", "Move up") then swap_idx = i - 1 end
-    if i == 1 then reaper.ImGui_EndDisabled(ctx) end
+    if i == 1 or sorted then reaper.ImGui_EndDisabled(ctx) end
     reaper.ImGui_SameLine(ctx)
-    if i == #form.options then reaper.ImGui_BeginDisabled(ctx) end
+    if i == #form.options or sorted then reaper.ImGui_BeginDisabled(ctx) end
     if Helpers.ImGui_SmallIconButton(Helpers.Icons.DOWN, "down", "Move down") then swap_idx = i end
-    if i == #form.options then reaper.ImGui_EndDisabled(ctx) end
+    if i == #form.options or sorted then reaper.ImGui_EndDisabled(ctx) end
     reaper.ImGui_SameLine(ctx)
     if Helpers.ImGui_SmallIconButton(Helpers.Icons.REMOVE, "remove", "Remove") then remove_idx = i end
     reaper.ImGui_PopID(ctx)
@@ -833,6 +873,7 @@ local function DrawDropdownFields(ctx, source_path)
     form.options[swap_idx], form.options[swap_idx + 1] = form.options[swap_idx + 1], form.options[swap_idx]
   end
   if remove_idx then table.remove(form.options, remove_idx) end
+  if resort then SortFormOptions() end
   if reaper.ImGui_Button(ctx, "+ Add Option") then
     form.options[#form.options + 1] = { value = "", short = "" }
   end
@@ -961,6 +1002,28 @@ local function DrawHiddenLinkMismatch(ctx, top_level_fields)
   reaper.ImGui_TextColored(ctx, 0xFFFF00BB, "Not in this field: " .. list ..
     ". Picking one of these in the group leaves this field out of the name.")
   reaper.ImGui_PopTextWrapPos(ctx)
+end
+
+-- Selections are restored by index after a reload, so a list that was just
+-- re-sorted would otherwise point at whatever item now sits at the old
+-- index. Re-selects, by its value, the item `field` and every field using
+-- $wildcard_name had picked. Paths are the ordinal index chains LoadFields
+-- stamps onto field.__path.
+local function ReselectByValue(top_level_fields, field, wildcard_name)
+  local requests = {}
+  local function walk(list, path)
+    for i, f in ipairs(list or {}) do
+      local p = { table.unpack(path) }
+      p[#p + 1] = i
+      local affected = (field ~= nil and f == field) or (wildcard_name ~= nil and f.__wildcard_key == wildcard_name)
+      if affected and type(f.value) == "table" and f.selected and f.value[f.selected] ~= nil then
+        requests[#requests + 1] = { path = p, new_value = f.value[f.selected] }
+      end
+      walk(f.fields, p)
+    end
+  end
+  walk(top_level_fields, {})
+  return requests
 end
 
 function SchemeStructureEditorGui.DrawCreatePopup(ctx, source_path, top_level_fields)
@@ -1127,6 +1190,11 @@ function SchemeStructureEditorGui.DrawCreatePopup(ctx, source_path, top_level_fi
       if ok then
         form.error = nil
         reload_requests = reqs
+        if field_spec.alphabetize then
+          for _, r in ipairs(ReselectByValue(top_level_fields, form.target_field, field_spec.wildcard_ref)) do
+            reload_requests[#reload_requests + 1] = r
+          end
+        end
         reaper.ImGui_CloseCurrentPopup(ctx)
       else
         form.error = save_err
@@ -1453,6 +1521,16 @@ end
 -- re-select each such field's item by its NEW value (following renames),
 -- or clear the selection if its item was removed. Paths are the same
 -- ordinal index chains LoadFields stamps onto field.__path.
+-- Name of the first field that uses $name with "Alphabetize" on, or nil.
+local AlphabetizedBy
+function AlphabetizedBy(fields, name)
+  for _, f in ipairs(fields or {}) do
+    if f.__wildcard_key == name and f.alphabetize then return f.field end
+    local found = AlphabetizedBy(f.fields, name)
+    if found then return found end
+  end
+end
+
 local function ReselectAfterListEdit(fields, name, final_items, final_origin)
   local new_index_of_old = {}
   for j, o in ipairs(final_origin) do
@@ -1527,18 +1605,22 @@ function SchemeStructureEditorGui.DrawWildcardsPopup(ctx, source_path, fields)
         if Section(ctx, "$" .. row.name .. "  " .. summary, "wc_" .. row.name) then
           local rv
           if row.is_list then
+            local sorted_by = AlphabetizedBy(fields, row.name)
+            if sorted_by then
+              reaper.ImGui_TextDisabled(ctx, "Alphabetized (\"" .. sorted_by .. "\" has Alphabetize on); sorted on Save List.")
+            end
             local remove_idx, swap_idx = nil, nil
             for i, item in ipairs(row.items) do
               reaper.ImGui_PushID(ctx, i)
               rv, row.items[i] = reaper.ImGui_InputText(ctx, "##Item", item)
               reaper.ImGui_SameLine(ctx)
-              if i == 1 then reaper.ImGui_BeginDisabled(ctx) end
+              if i == 1 or sorted_by then reaper.ImGui_BeginDisabled(ctx) end
               if Helpers.ImGui_SmallIconButton(Helpers.Icons.UP, "up", "Move up") then swap_idx = i - 1 end
-              if i == 1 then reaper.ImGui_EndDisabled(ctx) end
+              if i == 1 or sorted_by then reaper.ImGui_EndDisabled(ctx) end
               reaper.ImGui_SameLine(ctx)
-              if i == #row.items then reaper.ImGui_BeginDisabled(ctx) end
+              if i == #row.items or sorted_by then reaper.ImGui_BeginDisabled(ctx) end
               if Helpers.ImGui_SmallIconButton(Helpers.Icons.DOWN, "down", "Move down") then swap_idx = i end
-              if i == #row.items then reaper.ImGui_EndDisabled(ctx) end
+              if i == #row.items or sorted_by then reaper.ImGui_EndDisabled(ctx) end
               reaper.ImGui_SameLine(ctx)
               if Helpers.ImGui_SmallIconButton(Helpers.Icons.REMOVE, "remove", "Remove") then remove_idx = i end
               reaper.ImGui_PopID(ctx)
@@ -1570,6 +1652,7 @@ function SchemeStructureEditorGui.DrawWildcardsPopup(ctx, source_path, fields)
                   final_origin[#final_origin + 1] = row.origin[i] or trimmed
                 end
               end
+              if sorted_by then Editor.Alphabetize(final_items, { final_origin }) end
               local ok, err = Editor.CommitEditWildcardList(source_path, row.name, final_items, final_origin)
               if ok then
                 RefreshWildcardRows(source_path)

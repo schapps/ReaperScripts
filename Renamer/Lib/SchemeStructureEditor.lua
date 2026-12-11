@@ -126,6 +126,7 @@ function M.SerializeNewFieldBlock(field_spec, item_indent, style)
         emit(pad_prop .. "short: [" .. SerializeList(field_spec.short, style) .. "]")
       end
     end
+    if field_spec.alphabetize then emit(pad_prop .. "alphabetize: true") end
     if field_spec.default then
       emit(pad_prop .. "default: " .. tostring(math.floor(field_spec.default)))
     end
@@ -413,6 +414,25 @@ function M.ReplaceFieldProperties(source_path, field, field_spec)
   return true
 end
 
+-- An alphabetized dropdown that uses a shared $wildcard sorts the wildcard
+-- itself (its only order). CommitEditWildcardList moves every field's short
+-- codes for $name along with the items, including the ones just written
+-- for this field. A no-op when the list is already in order.
+local function AlphabetizeWildcardFor(source_path, field_spec)
+  if not (field_spec.alphabetize and field_spec.wildcard_ref) then return true end
+  for _, def in ipairs(Editor.ListWildcardDefinitions(source_path)) do
+    if def.name == field_spec.wildcard_ref and def.is_list then
+      if Editor.IsAlphabetical(def.items) then return true end
+      local items = { table.unpack(def.items) }
+      local origin = Editor.Alphabetize(items)
+      local ok, err = Editor.CommitEditWildcardList(source_path, def.name, items, origin)
+      if not ok then return false, "$" .. def.name .. " could not be alphabetized: " .. tostring(err) end
+      return true
+    end
+  end
+  return true
+end
+
 -- Orchestration: validates and replaces `field`'s properties, returning
 -- ok, err, reload_requests (an empty array on success, same policy as
 -- CommitCreateField/CommitDeleteField - nothing meaningful to reselect).
@@ -444,6 +464,9 @@ function M.CommitEditField(source_path, field, field_spec, is_child)
 
   local rok, rerr = M.ReplaceFieldProperties(source_path, field, field_spec)
   if not rok then return false, rerr end
+
+  local aok, aerr = AlphabetizeWildcardFor(source_path, field_spec)
+  if not aok then return false, "The field was saved, but " .. aerr end
 
   return true, nil, {}
 end
@@ -1069,6 +1092,11 @@ function M.CommitReorderOption(field, source_path, from_index, to_index)
   return Editor.CommitReorderItemTo(field, source_path, from_index, to_index)
 end
 
+-- Alphabetize helpers, for the field form and Manage Wildcards.
+function M.Alphabetize(values, lists) return Editor.Alphabetize(values, lists) end
+function M.IsAlphabetical(values) return Editor.IsAlphabetical(values) end
+function M.WantsAlphabetize(field) return Editor.WantsAlphabetize(field) end
+
 -- Short codes other fields already use for $name's items (field form
 -- prefill when a dropdown picks an existing wildcard).
 function M.FindSharedShorts(source_path, name, exclude_line)
@@ -1104,6 +1132,9 @@ function M.CommitCreateField(source_path, top_level_fields, target, field_spec)
 
   local iok, ierr = M.InsertFieldBlock(source_path, top_level_fields, target, field_spec)
   if not iok then return false, ierr end
+
+  local aok, aerr = AlphabetizeWildcardFor(source_path, field_spec)
+  if not aok then return false, "The field was created, but " .. aerr end
 
   return true, nil, {}
 end

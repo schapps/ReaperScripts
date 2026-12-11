@@ -1069,6 +1069,82 @@ function M.WriteSchemeList(source_path, line_number, items)
   return true
 end
 
+-- ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+-- ~~~~~~~~~ ALPHABETIZE ~~~~~~~~~~~~
+-- ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+-- A dropdown with `alphabetize: true` keeps its list in alphabetical order:
+-- every edit from the GUI (Add/Rename Item, the Visual Editor's field form,
+-- Manage Wildcards) writes the list back sorted, with each item's short
+-- code moving with it.
+
+-- Finder/Explorer-style order: case-insensitive, with digit runs compared
+-- as numbers so "Item 2" sorts before "Item 10".
+function M.NaturalLess(x, y)
+  x, y = tostring(x):lower(), tostring(y):lower()
+  local i, j = 1, 1
+  while i <= #x and j <= #y do
+    local xd, yd = x:match("^%d+", i), y:match("^%d+", j)
+    if xd and yd then
+      local xn, yn = xd:gsub("^0+", ""), yd:gsub("^0+", "")
+      if #xn ~= #yn then return #xn < #yn end
+      if xn ~= yn then return xn < yn end
+      if #xd ~= #yd then return #xd < #yd end
+      i, j = i + #xd, j + #yd
+    else
+      local xc, yc = x:sub(i, i), y:sub(j, j)
+      if xc ~= yc then return xc < yc end
+      i, j = i + 1, j + 1
+    end
+  end
+  return (#x - i) < (#y - j)
+end
+
+-- The alphabetical order of `values` as a permutation: sorted[j] =
+-- values[order[j]]. Ties (same text ignoring case) keep their current
+-- order, so sorting an already-sorted list never moves anything.
+function M.AlphabeticalOrder(values)
+  local order = {}
+  for i = 1, #values do order[i] = i end
+  table.sort(order, function(a, b)
+    local va, vb = tostring(values[a]), tostring(values[b])
+    if M.NaturalLess(va, vb) then return true end
+    if M.NaturalLess(vb, va) then return false end
+    return a < b
+  end)
+  return order
+end
+
+-- Reorders each array in `lists` (all index-aligned with `values`, which
+-- is reordered too) into alphabetical order. nil entries in `lists` are
+-- skipped. Returns the permutation used.
+function M.Alphabetize(values, lists)
+  local order = M.AlphabeticalOrder(values)
+  local function apply(t)
+    local copy = { table.unpack(t) }
+    for j, i in ipairs(order) do t[j] = copy[i] end
+  end
+  apply(values)
+  for _, t in pairs(lists or {}) do apply(t) end
+  return order
+end
+
+function M.IsAlphabetical(values)
+  for i, j in ipairs(M.AlphabeticalOrder(values)) do
+    if i ~= j then return false end
+  end
+  return true
+end
+
+-- A shared $wildcard list is kept sorted as soon as any field using it
+-- asks for it (the list has only one order).
+function M.WantsAlphabetize(field)
+  if field.alphabetize then return true end
+  for _, other in ipairs(field.__shared_fields or {}) do
+    if other.alphabetize then return true end
+  end
+  return false
+end
+
 -- Builds the list of {path, new_value} reselection requests for a
 -- just-committed edit to `field`: `field` itself reselects `primary_value`
 -- (the operation's own policy - e.g. always the newly typed value, for
@@ -1101,13 +1177,19 @@ function M.CommitAddItem(field, source_path, new_value, new_short)
 
   local new_values = { table.unpack(field.value) }
   new_values[#new_values + 1] = new_value
+  local new_shorts = field.short and { table.unpack(field.short) } or nil
+  if new_shorts then new_shorts[#new_shorts + 1] = new_short end
+  -- origin[j]: old index of new_values[j], or the new item's own text.
+  local origin = {}
+  for i = 1, #field.value do origin[i] = i end
+  origin[#origin + 1] = new_value
+  if M.WantsAlphabetize(field) then M.Alphabetize(new_values, { new_shorts, origin }) end
+
   if not M.WriteSchemeList(source_path, field.__value_line, new_values) then
     return false, "Failed to save new option to the scheme file. See error above."
   end
 
-  if field.short then
-    local new_shorts = { table.unpack(field.short) }
-    new_shorts[#new_shorts + 1] = new_short
+  if new_shorts then
     if not M.WriteSchemeList(source_path, field.__short_line, new_shorts) then
       return false, "Value was saved, but the short code failed to save. Please check the YAML file."
     end
@@ -1116,9 +1198,6 @@ function M.CommitAddItem(field, source_path, new_value, new_short)
   -- Other fields sharing this $wildcard keep their own short lists the
   -- same length as the list.
   if field.__wildcard_key then
-    local origin = {}
-    for i = 1, #field.value do origin[i] = i end
-    origin[#origin + 1] = new_value
     local rok, rerr = M.RemapSharedShortsInFile(source_path, field.__wildcard_key, origin, field.__short_line)
     if not rok then
       return false, "Value was saved, but other fields' short codes for $" .. field.__wildcard_key ..
@@ -1147,15 +1226,30 @@ function M.CommitRenameItem(field, source_path, item_index, new_value, new_short
 
   local new_values = { table.unpack(field.value) }
   new_values[item_index] = new_value
+  local new_shorts = field.short and { table.unpack(field.short) } or nil
+  if new_shorts then new_shorts[item_index] = new_short end
+  local origin = {}
+  for i = 1, #field.value do origin[i] = i end
+  local moved = M.WantsAlphabetize(field) and not M.IsAlphabetical(new_values)
+  if moved then M.Alphabetize(new_values, { new_shorts, origin }) end
+
   if not M.WriteSchemeList(source_path, field.__value_line, new_values) then
     return false, "Failed to save renamed option to the scheme file. See error above."
   end
 
-  if field.short then
-    local new_shorts = { table.unpack(field.short) }
-    new_shorts[item_index] = new_short
+  if new_shorts then
     if not M.WriteSchemeList(source_path, field.__short_line, new_shorts) then
       return false, "Value was renamed, but the short code failed to save. Please check the YAML file."
+    end
+  end
+
+  -- A rename that moved the item (alphabetized list) moves every other
+  -- field's short code for it too.
+  if moved and field.__wildcard_key then
+    local rok, rerr = M.RemapSharedShortsInFile(source_path, field.__wildcard_key, origin, field.__short_line)
+    if not rok then
+      return false, "Value was renamed, but other fields' short codes for $" .. field.__wildcard_key ..
+        " failed to update: " .. tostring(rerr)
     end
   end
 
@@ -1183,6 +1277,10 @@ function M.CommitMoveItem(field, source_path, item_index, direction)
   end
   if field.short and not field.__short_line then
     return false, "Could not locate this list's short-code line in the scheme file."
+  end
+
+  if M.WantsAlphabetize(field) then
+    return false, "This list is alphabetized, so its items can't be moved by hand."
   end
 
   local target_index = item_index + direction

@@ -58,9 +58,9 @@ SchemeEditorGui.LIST_ACTIONS = {
 }
 
 SchemeEditorGui.ITEM_ACTIONS = {
-  { label = "Move Up", enabled = function(i, n) return i > 1 end,
+  { label = "Move Up", enabled = function(i, n, field) return i > 1 and not Editor.WantsAlphabetize(field) end,
     handler = function(field, source_path, i) return Editor.CommitMoveItem(field, source_path, i, -1) end },
-  { label = "Move Down", enabled = function(i, n) return i < n end,
+  { label = "Move Down", enabled = function(i, n, field) return i < n and not Editor.WantsAlphabetize(field) end,
     handler = function(field, source_path, i) return Editor.CommitMoveItem(field, source_path, i, 1) end },
 }
 
@@ -101,7 +101,7 @@ local function DrawItemContextMenu(ctx, field, source_path, title, i)
   if reaper.ImGui_BeginPopupContextItem(ctx, "ItemCtx_" .. title .. "_" .. i) then
     DrawWildcardWarning(ctx, field)
     for _, action in ipairs(SchemeEditorGui.ITEM_ACTIONS) do
-      local en = action.enabled(i, #field.value)
+      local en = action.enabled(i, #field.value, field)
       if not en then reaper.ImGui_BeginDisabled(ctx) end
       if reaper.ImGui_MenuItem(ctx, action.label) then
         local ok, err, rr = action.handler(field, source_path, i)
@@ -112,6 +112,9 @@ local function DrawItemContextMenu(ctx, field, source_path, title, i)
         end
       end
       if not en then reaper.ImGui_EndDisabled(ctx) end
+    end
+    if Editor.WantsAlphabetize(field) then
+      reaper.ImGui_TextDisabled(ctx, "Alphabetized list")
     end
     reaper.ImGui_EndPopup(ctx)
   end
