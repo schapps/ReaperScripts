@@ -16,7 +16,8 @@ Based on BirdBird's Global Sampler.
 - Waveform view with zoom, scroll, normalize and REAPER-style spectral coloring
 - Click a sound to select it, then drag it onto any track, or below the last track to make a new one
 - Alt+click to preview from any point
-- Actions to insert the last playthrough, the last X seconds, or the current selection, which you can bind to keys or toolbar buttons
+- Actions to insert the last sound, the last playthrough, the last X seconds, or the current selection, which you can bind to keys or toolbar buttons
+- Minimal display mode that shows only the waveform, for a slim docked strip
 - Custom colors and 14 optional [record head effects](#record-head-effects)
 
 ## Installation
@@ -75,6 +76,9 @@ Monitor FX instance first, then the master, then tracks.
 - **Pause / Resume**: stops and restarts recording without clearing the buffer.
 - **Settings** (gear icon): see [Settings](#settings).
 
+Turn on **Minimal display mode** in Settings to hide the toolbar and show only the
+waveform. Pause, resume and Settings are still in the right-click menu.
+
 ### Waveform
 
 The waveform shows the whole buffer as a ring. The record head moves left to right
@@ -118,6 +122,8 @@ The same list is in the Settings popup under **Mouse**.
 - **Zoom to selection**
 - **Zoom out to whole buffer**
 - **Clear selection**
+- **Pause recording** / **Resume recording**
+- **Settings...**
 
 ## Inserting audio
 
@@ -129,17 +135,20 @@ places it as an item at the edit cursor.
 - **Last playthrough**: everything recorded since playback or recording last
   started (or the current playthrough, if the transport is still running).
   This is the way to keep a take you played while not recording.
+- **Last sound**: the most recent sound before the record head, the same chunk you'd get
+  by clicking it in the window (it uses the **Click-select silence** setting). If a sound is
+  still coming in, it's inserted up to the record head. Only available as an action.
 - **Last X seconds**: the most recent X seconds. The script remembers the last value you used.
 
 Playthrough and X-seconds inserts need a selected track; they use the first one.
-Selection inserts use a new track if none is selected. Bind them to keys or add them to a
+Selection and last-sound inserts use a new track if none is selected. Bind them to keys or add them to a
 toolbar to grab audio without opening the window.
 
 ## Settings
 
 <img src="images/settings.png" alt="Settings popup" width="300" align="right">
 
-Open these with the gear button.
+Open these with the gear button, or **Settings...** in the right-click menu.
 
 ### Recording
 
@@ -151,11 +160,15 @@ These are stored in the JSFX, so they stay with the Monitor FX chain (or the tra
 - **Pause on silence**: stop recording during digital silence.
 - **Silence hold (ms)**: how long silence must last before recording pauses.
 
-### Display
+### Colors
 
-These are saved for the window and apply in every project.
+Background, record head, waveform and selection. Each has a **Reset** button.
+Colors and view settings are saved for the window and apply in every project.
 
-- **Colors**: background, record head, waveform and selection. Each has a **Reset** button.
+### View
+
+- **Minimal display mode**: hide the toolbar and show only the waveform. Right-click
+  the waveform to pause, resume or open Settings.
 - **Click-select silence (dB)**: how quiet it must get for a click selection to stop there.
   Lower it to split sounds less, raise it to split them more.
 - **Waveform zoom**: waveform height (same as Ctrl/Cmd+wheel).
@@ -198,6 +211,9 @@ throw out bursts of bigger, faster particles, and silence makes none.
 ## Tips
 
 - Dock the window under the arrange view so the last few minutes are always in view.
+  Turn on **Minimal display mode** to keep it as short as possible.
+- Bind **Insert Last Sound** to a key: play something, put the edit cursor where you want it,
+  and press the key, without reaching for the window.
 - With **Pause on silence** on, a 60-second buffer can hold far more than a minute of
   session time, because the gaps between takes aren't recorded.
 - To record what an instrument plays without recording the whole mix, put the JSFX on that track instead.
