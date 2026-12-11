@@ -1,6 +1,6 @@
 -- @description Rolling Recorder
 -- @author Stephen Schappler
--- @version 1.09
+-- @version 1.10
 -- @about
 --   Always-on rolling recorder: a JSFX on the Monitor FX chain keeps the last
 --   N seconds of audio, and this window shows it with a sweeping record head so you can drag
@@ -20,6 +20,7 @@
 --   [main] Rolling Recorder - Insert Last X Seconds.lua
 --   [main] Rolling Recorder - Insert Selection at Edit Cursor.lua
 -- @changelog
+--   12/10/26 v1.10 - Open settings from the right-click menu; add Minimal display mode (hides the top bar).
 --   12/03/26 v1.09 - Add Rainbow, Bubbles, Embers, Confetti, Notes, Stars and Petals record head effects, and an option for particles to react to audio.
 --   12/03/26 v1.08 - Waveform time zoom (mouse wheel) and scroll; waveform height moves to Ctrl/Cmd+wheel. Fix crash after switching projects.
 --   12/03/26 v1.07 - Add Hearts, Snowflakes and Shapes record head effects.
@@ -71,6 +72,7 @@ local HEAD_FX = {"None", "Trail", "Glow", "Pulse", "Sparkles", "Hearts", "Snowfl
 local head_fx = math.max(1, math.min(#HEAD_FX, math.floor(get_ext("head_fx", 1))))
 local head_fx_size = get_ext("head_fx_size", 40)
 local head_fx_react = get_ext("head_fx_react", 0) == 1
+local minimal = get_ext("minimal", 0) == 1
 local PARTICLE_KINDS  -- the particle effects, defined with their drawing code below
 
 -- Canvas colors (0xRRGGBBAA). Waveform and selection default to the shared
@@ -132,6 +134,7 @@ local drag           -- {mode = "select"|"move"|"preview", anchor, x0, y0}
 local last_alloc_id
 local len_edit       -- in-progress text of the length field
 local status_msg, status_until = nil, 0
+local open_settings  -- set by the right-click menu: open the settings popup at window level
 
 local function flash(msg)
   status_msg, status_until = msg, reaper.time_precise() + 4
@@ -274,6 +277,9 @@ local function draw_settings_popup(st)
   end
 
   section("View")
+  local mc, mv = ImGui.Checkbox(ctx, "Minimal display mode", minimal)
+  if mc then minimal = mv; set_ext("minimal", mv and 1 or 0) end
+  tooltip("Hide the top status bar and show only the waveform.\nRight-click the waveform to open settings or pause recording.")
   ImGui.SetNextItemWidth(ctx, W)
   local tc, tv = ImGui.SliderInt(ctx, "Click-select silence (dB)", math.floor(click_db), -96, -20)
   if tc then click_db = tv; set_ext("click_db", tv) end
@@ -369,7 +375,6 @@ local function draw_toolbar(st)
   ImGui.SetCursorPosY(ctx, row_y) -- SameLine would use the chip's (centered, lower) y
   if theme.IconButton(ctx, theme.Icons.SETTINGS .. "##settings") then ImGui.OpenPopup(ctx, "settings") end
   tooltip("Settings")
-  draw_settings_popup(st)
 end
 
 -- ============================================================
@@ -808,6 +813,7 @@ local function draw_canvas(st)
   ImGui.DrawList_AddRect(dl, x0, y0, x1, y1, shade(bg, 37), 3)
 
   if not inst or not alive then
+    if ImGui.IsItemClicked(ctx, ImGui.MouseButton_Right) then open_settings = true end
     local msg = not inst and "Add the Rolling Recorder JSFX to the Monitor FX chain to start recording."
       or "The Rolling Recorder JSFX isn't processing audio (is the audio device running?)."
     local tw, th = ImGui.CalcTextSize(ctx, msg)
@@ -1103,6 +1109,9 @@ local function draw_canvas(st)
     end
     if ImGui.MenuItem(ctx, "Zoom out to whole buffer", nil, false, span < 1) then view_lo, view_span = 0, 1 end
     if ImGui.MenuItem(ctx, "Clear selection", nil, false, sel ~= nil) then sel = nil end
+    ImGui.Separator(ctx)
+    if ImGui.MenuItem(ctx, st.paused and "Resume recording" or "Pause recording") then RR.set_paused(not st.paused) end
+    if ImGui.MenuItem(ctx, "Settings...") then open_settings = true end
     ImGui.EndPopup(ctx)
   end
 end
@@ -1146,11 +1155,14 @@ local function loop()
     local d = ImGui.GetWindowDockID(ctx)
     if d ~= dock_id then dock_id = d; set_ext("dock", d) end
 
-    draw_toolbar(st)
+    if not minimal then draw_toolbar(st) end
     if status_msg and now < status_until then
       ImGui.TextColored(ctx, 0xE0A050FF, status_msg)
     end
     draw_canvas(st)
+    -- Opened here, at window level, so the toolbar button and the right-click menu share one popup
+    if open_settings then ImGui.OpenPopup(ctx, "settings"); open_settings = nil end
+    draw_settings_popup(st)
     ImGui.End(ctx)
   end
   theme.Pop(ctx, cc, vc)
