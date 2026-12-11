@@ -1,6 +1,6 @@
 -- @description Rolling Recorder
 -- @author Stephen Schappler
--- @version 1.10
+-- @version 1.11
 -- @about
 --   Always-on rolling recorder: a JSFX on the Monitor FX chain keeps the last
 --   N seconds of audio, and this window shows it with a sweeping record head so you can drag
@@ -19,7 +19,9 @@
 --   [main] Rolling Recorder - Insert Last Playthrough.lua
 --   [main] Rolling Recorder - Insert Last X Seconds.lua
 --   [main] Rolling Recorder - Insert Selection at Edit Cursor.lua
+--   [main] Rolling Recorder - Insert Last Sound.lua
 -- @changelog
+--   12/10/26 v1.11 - Add Insert Last Sound action: inserts the most recent sound before the record head at the edit cursor.
 --   12/10/26 v1.10 - Open settings from the right-click menu; add Minimal display mode (hides the top bar).
 --   12/03/26 v1.09 - Add Rainbow, Bubbles, Embers, Confetti, Notes, Stars and Petals record head effects, and an option for particles to react to audio.
 --   12/03/26 v1.08 - Waveform time zoom (mouse wheel) and scroll; waveform height moves to Ctrl/Cmd+wheel. Fix crash after switching projects.

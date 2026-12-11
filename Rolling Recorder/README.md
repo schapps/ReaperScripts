@@ -33,7 +33,7 @@ Based on BirdBird's Global Sampler.
    - **js_ReaScriptAPI**
 4. Install the [SWS Extension](https://www.sws-extension.org) and restart REAPER.
 
-ReaPack installs four actions, which you can find in the Action List:
+ReaPack installs five actions, which you can find in the Action List:
 
 | Action | What it does |
 | --- | --- |
@@ -41,6 +41,7 @@ ReaPack installs four actions, which you can find in the Action List:
 | `Rolling Recorder - Insert Last Playthrough` | Inserts what was recorded since playback last started |
 | `Rolling Recorder - Insert Last X Seconds` | Asks for a number of seconds and inserts that much |
 | `Rolling Recorder - Insert Selection at Edit Cursor` | Inserts the audio selected in the window |
+| `Rolling Recorder - Insert Last Sound` | Inserts the most recent sound before the record head, as if you'd clicked it |
 
 ## Getting started
 

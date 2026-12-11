@@ -195,6 +195,39 @@ function RR.get_selection()
   return a - math.floor(a / st.frames) * st.frames, len
 end
 
+-- The most recent sound behind the record head, found the same way the
+-- window's click-select does: walk back from the head through the
+-- all-channel peak bins to the first one louder than the click-select
+-- threshold, then on to a quiet stretch at least 50 ms long. Returns ring
+-- start frame and length, or nil and a message.
+function RR.find_last_sound()
+  local st = RR.status()
+  local F, bins = st.frames, st.bins
+  if F <= 0 or bins <= 0 or st.total <= 0 then return nil, "The Rolling Recorder buffer is empty." end
+  local db = tonumber(reaper.GetExtState(SEL_EXT, "click_db")) or -60
+  local thresh = 10 ^ (db / 20)
+  local base = G.DISP + RR.MAX_CH * bins
+  local bin_frames = F / bins
+  local hb = math.floor((st.total % F) / bin_frames)
+  local avail = math.floor(math.min(st.total, F) / bin_frames) - 1  -- whole bins behind the head
+  local function loud(j) return gr(base + (hb - j) % bins) > thresh end
+
+  local j1 = 1
+  while j1 <= avail and not loud(j1) do j1 = j1 + 1 end
+  if j1 > avail then return nil, "No sound found in the Rolling Recorder buffer." end
+  local gap = math.max(1, math.ceil(0.05 / (bin_frames / st.srate)))
+  local j2, quiet, j = j1, 0, j1
+  while j < avail do
+    j = j + 1
+    if loud(j) then j2, quiet = j, 0 else
+      quiet = quiet + 1
+      if quiet >= gap then break end
+    end
+  end
+  local start = math.floor(((hb - j2) % bins) * bin_frames)
+  return start, math.floor((j2 - j1 + 1) * bin_frames)
+end
+
 -- track, or a new track at the end of the project (selected) if track is nil.
 function RR.track_or_new(track)
   if track then return track end
