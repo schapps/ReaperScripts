@@ -15,12 +15,14 @@ ReaStart is a native REAPER extension (not a script) for Windows and macOS.
 - **Browse every project** under one or more root folders, in a table or a grid of artwork cards
 - **Search** by name, path or tag, and filter by tags and team members
 - **Search inside projects**: find the project an exported file came from by the name of the item or region it was made from
+- **Saved views**: keep a set of filters under a name and bring it back with one click
 - **Organize** projects with tags, team members, notes, colors, icons and artwork
 - **Create** new projects from blank or from a project template, in any folder
 - **Sets**: group projects that belong together and open them all at once
 - **Track Templates**: browse, tag and insert track templates, and save new ones
 - **Auto Rules**: tag, color and assign projects automatically by folder or name
 - **Opened By and time tracking**: see who opened each project and how long they actively worked on it
+- **See who has a project open**: get a warning before you open a project a teammate is already working in
 - **Project Health Monitor**: a separate window that watches the open project for media outside the project folder, missing media and plugins, unused files and unsaved changes
 - **Quick search**: a Spotlight-style popup to open a project or insert a template by typing its name
 - **Perforce** integration (optional): check out, get latest, view history and submit from the dashboard
@@ -97,7 +99,32 @@ Tick one or more to show only matching projects. **AND** shows projects that hav
 the ticked tags; click it to switch to **OR**, which shows projects with any of them.
 Right-click a tag or user to edit its name and color or delete it. **+** adds a new one.
 
+Click the **Views**, **Tags** or **Users** heading to collapse that section. A collapsed
+section shows how many of its entries are active.
+
+### Saved views
+
+![A saved view selected in the filter panel, showing only the projects that match it](images/saved-views.png)
+
+A saved view remembers a set of filters so you don't have to tick them again: the tags and
+users (with **AND**/**OR**), the search text, and list or grid view. Unlike a set, a view
+isn't a fixed list. New projects that match the filters show up in it on their own.
+
+To make one, set up the filters you want, click **+** next to **Views** at the top of the
+filter panel, and give it a name.
+
+- **Click a view** to apply it, replacing the current filters. The active view is highlighted.
+  Click it again to clear the filters.
+- **Right-click a view** to **Rename** or **Delete** it, or choose **Update to current filters**
+  to save your current filters over it.
+- **Drag** views to reorder them.
+
+Views work on the Projects, Recent and Templates tabs. They're stored on your computer,
+not shared with the team.
+
 ### Searching inside projects
+
+![Searching for "impact": each project shows the region that matched, and the detail pane lists every match](images/search-inside.png)
 
 With **Inside projects** ticked next to the search box (it is by default), search on the
 Projects and Recent tabs also looks at the names of the items, regions and subprojects
@@ -149,6 +176,35 @@ The right side shows the selected project's artwork, path, tags, team, who opene
 when, how much time each person spent on it, file stats, notes, and its Perforce status
 if Perforce is on.
 
+### When a teammate has a project open
+
+![A project open on a teammate's computer, with an amber badge in the list and the details on the right](images/open-by-teammate.png)
+
+When someone on your team has a project open, ReaStart shows an amber badge next to its name.
+Select the project to see who has it open, on which computer, since when, and whether they
+have unsaved changes.
+
+If you open a project that someone else already has open, ReaStart asks first, so you don't
+overwrite each other's work:
+
+![ReaStart's warning that Jordan Lee already has the project open](images/already-open.png)
+
+If you open several at once, you can open all of them or only the ones nobody else has
+open. If you open a project from REAPER's own File menu instead, ReaStart tells you just
+after it opens.
+
+- It works for projects inside your project root directories on a shared drive. Everyone
+  needs ReaStart 1.3.0 or later.
+- While you have a project open, ReaStart keeps a small hidden file next to it
+  (its name contains `.reastart-lock`) and removes it when you close the project. If REAPER crashes,
+  teammates stop seeing the project as open after about 5 minutes.
+- It's only a warning. It doesn't lock the project or stop anyone from saving.
+- Perforce workspaces are separate copies, so badges don't appear between them. With Perforce on,
+  the warning also tells you when someone else has the project checked out.
+
+To stop showing teammates what you have open, turn off **Let teammates see when I have a
+project open** in **Settings > General**. You'll still see theirs.
+
 ### Right-click menu
 
 ![Right-click menu on a project](images/context-menu.png)
@@ -184,7 +240,7 @@ When someone copies or syncs the project folder, its tags, notes and history go 
 There's no server or shared database: everyone who points ReaStart at the same shared
 folder sees the same information.
 
-Your own settings, cache, pins and sets are stored on your computer only, in
+Your own settings, cache, pins, sets and saved views are stored on your computer only, in
 `UserPlugins/ReaStart` inside REAPER's resource folder.
 
 ## Recent and Templates
@@ -276,7 +332,7 @@ Click a tile to list what it found.
 | **Outside Project** | Media used by the project that lives outside the project folder |
 | **Missing Media** | Media files that are offline or missing |
 | **Missing Plugins** | Plugins the project uses that aren't installed |
-| **Unused Media** | Audio files in the project folder that no item uses |
+| **Unused Media** | Audio files in the project's recording folder that no item uses |
 | **Folder Size** | The project folder's size, by category (media, peaks, backups, other) |
 | **Unsaved Changes** | Whether the project has unsaved changes, and when it was last saved |
 
@@ -300,6 +356,8 @@ when REAPER starts** in **Settings > General** to keep it open.
 name, path or tag to search projects, project templates and track templates. Use the
 **up and down arrows** to pick a result and **Enter** to open the project or insert the
 template. **Esc** closes it. Bind this action to a shortcut for the fastest way to open a project.
+
+![Quick search showing regions found inside projects](images/spotlight-inside.png)
 
 Quick search also [looks inside projects](#searching-inside-projects). Those results are in
 their own **Inside Projects** group, one per project. Press **Enter** to open the project, or
@@ -326,6 +384,8 @@ else, not in the workspace, and so on), and the right-click menu gets **Check Ou
 **General**
 
 - **Your name**, and the idle time after which active time stops counting
+- **Let teammates see when I have a project open**: see
+  [When a teammate has a project open](#when-a-teammate-has-a-project-open)
 - **Open ReaStart when REAPER starts**
 - **Open ReaStart when a new project tab is created**
 - **Open Project Health Monitor when REAPER starts**
@@ -361,6 +421,9 @@ also needs to have been saved since the item or region was named.
 
 **A teammate's tags or notes don't show up.** They're saved in the `.reastart.json` file
 next to the project. Make sure that file was synced or copied along with the `.rpp`.
+
+**A project shows as open, but nobody has it open.** REAPER probably crashed or lost its
+connection on that computer. The badge goes away on its own after about 5 minutes.
 
 **Missing Media's Fix All does nothing.** It needs the [SWS Extension](https://www.sws-extension.org).
 
