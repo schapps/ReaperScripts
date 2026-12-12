@@ -14,6 +14,7 @@ ReaStart is a native REAPER extension (not a script) for Windows and macOS.
 
 - **Browse every project** under one or more root folders, in a table or a grid of artwork cards
 - **Search** by name, path or tag, and filter by tags and team members
+- **Search inside projects**: find the project an exported file came from by the name of the item or region it was made from
 - **Organize** projects with tags, team members, notes, colors, icons and artwork
 - **Create** new projects from blank or from a project template, in any folder
 - **Sets**: group projects that belong together and open them all at once
@@ -95,6 +96,31 @@ The filter panel lists every tag and team member used in your projects, with a c
 Tick one or more to show only matching projects. **AND** shows projects that have all
 the ticked tags; click it to switch to **OR**, which shows projects with any of them.
 Right-click a tag or user to edit its name and color or delete it. **+** adds a new one.
+
+### Searching inside projects
+
+With **Inside projects** ticked next to the search box (it is by default), search on the
+Projects and Recent tabs also looks at the names of the items, regions and subprojects
+inside each project. If your exported files are named after items or regions, search for
+a file's name to find the project it was made in. You can paste the whole file name:
+an extension like `.wav` is ignored.
+
+- Type at least 3 characters to search inside projects.
+- The list shows why a project matched, such as `Contains region: SFX_Dirt_Footstep_01 (+3 more)`.
+  The detail pane lists the matches under **Search Matches**.
+- **Click a match** in the detail pane to open the project and go straight to it, with the
+  item selected or the cursor at the region. You can also right-click a project and choose
+  **Open and go to item** (or **region** or **subproject**) for its best match.
+- With **Collapse subprojects** on, a match inside a subproject shows on its parent project.
+- Markers and track names aren't searched.
+
+ReaStart reads each project once in the background to learn its names, and shows
+**Indexing projects** with a count next to the search box while it works. Until that
+finishes, some matches may be missing. After that it only re-reads projects that change.
+Names are from the last time each project was saved.
+
+Untick **Inside projects** to search only project names, paths and tags. ReaStart
+remembers your choice.
 
 ### List and grid views
 
@@ -275,6 +301,11 @@ name, path or tag to search projects, project templates and track templates. Use
 **up and down arrows** to pick a result and **Enter** to open the project or insert the
 template. **Esc** closes it. Bind this action to a shortcut for the fastest way to open a project.
 
+Quick search also [looks inside projects](#searching-inside-projects). Those results are in
+their own **Inside Projects** group, one per project. Press **Enter** to open the project, or
+**Shift+Enter** to open it and go to the matching item or region. The **Inside projects**
+checkbox in the dashboard doesn't affect quick search.
+
 ## Perforce
 
 If your team uses Perforce, turn on **Enable Perforce integration** in **Settings > Perforce**
@@ -323,6 +354,10 @@ under each root.
 
 **The list is out of date.** Click **Refresh** in the status bar. Changes on a network
 drive can take a moment to appear.
+
+**Searching for an item or region doesn't find its project.** Check that **Inside projects**
+is ticked next to the search box and that **Indexing projects** has finished. The project
+also needs to have been saved since the item or region was named.
 
 **A teammate's tags or notes don't show up.** They're saved in the `.reastart.json` file
 next to the project. Make sure that file was synced or copied along with the `.rpp`.
