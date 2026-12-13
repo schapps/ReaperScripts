@@ -25,6 +25,7 @@ return {
       bands = {0xFF5A5AFF, 0xFF9A3CFF, 0xFFE22EFF, 0x5FD96AFF, 0x35B6FFFF, 0xA45CFFFF}},
   },
   head = HEAD, eyes = {23, -9}, nose = {-11, 14, 11, 14, 4, 22, -4, 22}, mouth = 32, mouth_width = 0.8,
+  fangs = {{-9, 7, 8}, {10, 7, 8}},
   shade = {32, -32, 52, -10, 62, 10, 38, 26, 48, 6, 44, -14},
   behind = function(D, c, p, P)
     for q = -1, 1, 2 do

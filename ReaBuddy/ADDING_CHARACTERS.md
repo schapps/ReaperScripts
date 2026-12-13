@@ -21,10 +21,10 @@ All in `Lib/Characters/`.
    HEIGHT=2800 DevTools/ReaBuddy/sheet punk_fox out.png
    ```
    It shows every pose, emote and skin, plus small sizes, using the real code. Fix anything it prints as leaving the canvas with `width` and `height`.
-5. **Check the graphics over its head**: `HEIGHT=9500 DevTools/ReaBuddy/sheet expressions out.png`. They sit above `top`.
-6. **Check it working**: `HEIGHT=9500 DevTools/ReaBuddy/sheet working out.png`. Headphones shouldn't cross the eyes (`fit.cans`, `cans_y`, `cans_arch`), and paws should meet when clapping.
-7. **Check it resting**: `HEIGHT=9500 DevTools/ReaBuddy/sheet resting out.png`. The nightcap shouldn't cover an eye (`fit.cap`), and the blanket should cover the feet (`fit.blanket`).
-8. **Check it wearing things**: `HEIGHT=44000 DevTools/ReaBuddy/sheet outfits out.png`. Adjust with `fit`.
+5. **Check the graphics over its head**: `HEIGHT=13000 DevTools/ReaBuddy/sheet expressions out.png`. They sit above `top`.
+6. **Check it working**: `HEIGHT=13000 DevTools/ReaBuddy/sheet working out.png`. Headphones shouldn't cross the eyes (`fit.cans`, `cans_y`, `cans_arch`), and paws should meet when clapping.
+7. **Check it resting**: `HEIGHT=13000 DevTools/ReaBuddy/sheet resting out.png`. The nightcap shouldn't cover an eye (`fit.cap`), and the blanket should cover the feet (`fit.blanket`).
+8. **Check it wearing things**: `HEIGHT=60500 DevTools/ReaBuddy/sheet outfits out.png`. Adjust with `fit`.
 9. **Try it in REAPER**: `rt run ReaBuddy/ReaBuddy.lua`, then use the dev commands below.
 
 ### What to look for on the sheet
@@ -34,6 +34,8 @@ All in `Lib/Characters/`.
 - Magnifying glass: is it over the eye? If not, set `hands = {peer = {...}}`.
 - Startled and swung: does anything come apart or cross over, like long ears?
 - Skins: does the face still read on the darkest and lightest?
+
+The sheet can't show one thing: REAPER only smooths the edges of fills whose points run clockwise. To mirror a shape, use `D.push(); D.scale(-1, 1)` rather than negating its x values, which reverses the order.
 
 ### Keep it cheap
 
@@ -52,7 +54,7 @@ Add an entry to `Lib/Accessories.lua`; the comment at the top explains the optio
 
 1. `HEIGHT=19000 DevTools/ReaBuddy/sheet items out.png` shows every accessory by itself and on one of each style.
 2. Add it to `OUTFITS` in `DevTools/ReaBuddy/sheet.lua` and check the outfits sheet, since it has to fit everyone.
-3. For something held, `HEIGHT=7000 DevTools/ReaBuddy/sheet held out.png` shows it in action.
+3. For something held, `HEIGHT=9600 DevTools/ReaBuddy/sheet held out.png` shows it in action.
 
 Without a price it has to be earned: add it to `MILESTONES` in `Lib/Progress.lua`. `lua DevTools/ReaBuddy/test_progress.lua` checks that everything is either sold or earned.
 
@@ -66,7 +68,7 @@ Draw it in `Lib/Props.lua`, add how it's used to `ACTS` in `Lib/Motion.lua`, and
 
 ## A new expression
 
-The graphics over its head are in `Lib/Expressions.lua`: add a shape to `ICONS`, pixels for the Gearheads to `PIXELS`, how long it shows to `LENGTH`, and its id to `E.IDS`. The four finishes are automatic. Check it with `HEIGHT=9500 DevTools/ReaBuddy/sheet expressions out.png`.
+The graphics over its head are in `Lib/Expressions.lua`: add a shape to `ICONS`, pixels for the Gearheads to `PIXELS`, how long it shows to `LENGTH`, and its id to `E.IDS`. The four finishes are automatic. Check it with `HEIGHT=13000 DevTools/ReaBuddy/sheet expressions out.png`.
 
 When it shows is decided in `Lib/Brain.lua`; add the case to `DevTools/ReaBuddy/test_brain.lua`.
 

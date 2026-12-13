@@ -7,10 +7,13 @@
 --   eyes = {x, y}, mouth = y and mouth_width, from the middle of the face
 --   teeth(D, c, y)   hanging from the top lip at y
 --   cat_mouth = width, instead of a muzzle and smile
+--   beak(D, c, open, smile)   instead of a nose and mouth
+--   belly = {width, height}   a bigger light patch than usual
 --   brows = true     thick eyebrows that always show
 --   cheeks           how much stronger its blush is
 --   ears_front       ears hang in front of the head
---   dark_ears, accent_ears   ear color, for skins that don't set one
+--   dark_ears, accent_ears   ear color, for skins that don't set one; accent_feet likewise
+--   light_head       head between the fur and light colors, for skins that don't set one
 --   behind(D, c, p)  behind the head: fins, eye bumps
 --   markings(D, c)   on the head, under the face; moves with the face
 --   blaze(D, c)      like markings, but under ears that hang in front
@@ -19,7 +22,7 @@
 --   no_brows, no_shine   leave out the eyebrows or the highlight on the forehead
 --   fit, hands, width, height, ground, top, ear_hit = {x, y, width, height}
 -- Only name, skins and nose or muzzle are required. Skins need fur, and can set light,
--- inner, line, sock (paws), accent and a color per part: ears, head, body, arms, feet, tail.
+-- inner, line, sock (paws), belly, accent and a color per part: ears, head, body, arms, feet, tail.
 -- This is one drawing style. A character with a different look doesn't use this file at
 -- all: it returns its own table with the fields described in Characters.lua.
 
@@ -86,6 +89,12 @@ local function draw_face(D, species, c, p)
   local mx, my, open = fx * 1.3, 17 + fy * 1.2, p.mouth_open
   local muzzle, wide = species.muzzle, species.mouth_width
   if muzzle then D.ellipse(mx, my + open * 4, muzzle[1] - open * 1.5, muzzle[2] + open * 8, c.light) end
+  if species.beak then
+    D.push(); D.translate(mx, my - 6)
+    species.beak(D, c, open, p.smile)
+    D.pop()
+    return
+  end
   local lip = my + species.mouth
   if species.cat_mouth then
     D.cat_mouth(mx, lip, species.cat_mouth, p.smile, open > 0.06 and open or 0, EYE, 3, 0x9B3B45FF, 0xF08A90FF)
@@ -194,7 +203,7 @@ local function draw(D, species, c, p, with_shadow, attach)
   local b = p.breath
   D.blob({0, -92, 31, -82, 44, -50 - b, 45, -22, 26, -4, 0, -2, -26, -4, -45, -22, -44, -50 - b, -31, -82},
     c.body, c.line, 2.6)
-  D.ellipse(0, -38 - b * 0.6, 28 + b * 0.5, 28 + b * 0.6, c.light)
+  D.ellipse(0, -38 - b * 0.6, species.belly[1] + b * 0.5, species.belly[2] + b * 0.6, c.belly)
   draw_feet(D, species, c, p)
 
   D.push(); attach("front"); D.pop()
@@ -240,15 +249,16 @@ end
 
 local function colors(D, skin, species)
   local fur = skin.fur
+  local light = skin.light or D.mix(fur, 0xFFF3E0FF, 0.62)
   return {
     thumb = {skin.sock or skin.arms or fur, skin.line or D.mix(fur, 0x2A1420FF, 0.62), 2.6},
     fur   = fur,
     ears  = skin.ears or species.dark_ears and D.mix(fur, 0x3A2030FF, 0.3) or species.accent_ears and skin.accent or fur,
-    accent = skin.accent or fur, head = skin.head or fur, body = skin.body or fur,
-    arms  = skin.arms or fur, feet = skin.sock or skin.feet or fur, tail = skin.tail or fur,
+    accent = skin.accent or fur, head = skin.head or species.light_head and D.mix(fur, light, 0.62) or fur, body = skin.body or fur,
+    arms  = skin.arms or fur, feet = skin.sock or skin.feet or species.accent_feet and skin.accent or fur, tail = skin.tail or fur,
     sock  = skin.sock,
     dark  = D.mix(fur, 0x3A2030FF, 0.16),
-    light = skin.light or D.mix(fur, 0xFFF3E0FF, 0.62),
+    light = light, belly = skin.belly or light,
     line  = skin.line or D.mix(fur, 0x2A1420FF, 0.62),
     inner = skin.inner or D.mix(fur, 0xFFB3A7FF, 0.62),
   }
@@ -261,6 +271,7 @@ return function(species)
   species.head = species.head or HEAD
   species.eyes = species.eyes or {25, -3}
   species.mouth = species.mouth or 5
+  species.belly = species.belly or {28, 28}
   species.mouth_width = species.mouth_width or 1
   if species.muzzle == nil then species.muzzle = {24, 17} end
   local own, fit = species.hands or {}, {eyes = {species.eyes[1], 14}, cans = 62, cans_y = 50}

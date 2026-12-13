@@ -14,7 +14,7 @@ return {
     {id = "rainbow", name = "Rainbow", special = true, b = 0xF4F0FAFF, s = 0xC9BFE0FF, h = 0x5FD96AFF, ac = 0xFF5A5AFF, halo = 0xFF4FA3FF,
       bands = {0xFF5A5AFF, 0xFF9A3CFF, 0xFFE22EFF, 0x5FD96AFF, 0x35B6FFFF, 0xA45CFFFF}},
   },
-  head = HEAD, eyes = {31, -35}, eye_bump = 18.5, hands = {peer = {-41, -38, 46, -137}}, mouth = 17, mouth_width = 1.75,
+  head = HEAD, eyes = {31, -35}, eye_bump = 18.5, hands = {peer = {-41, -38, 46, -137}}, mouth = 17, mouth_width = 1.75, fangs = {{-9, 6, 8}},
   shade = {38, -26, 54, -14, 60, 6, 54, 26, 34, 38, 46, 18, 48, -4},
   behind = function(D, c, p, P)
     if not c.hat then

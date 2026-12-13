@@ -3,7 +3,10 @@
 -- around the whole figure that pulses with playback.
 -- A species supplies its name, skins, half body width, the head shape with what's behind
 -- and on it, the outfit, and optionally a tail; see PunkBear.lua. cat_mouth (its width) and
--- brows (always showing) are optional.
+-- brows (always showing) are optional, and so is beak(D, c, open, smile) instead of a mouth.
+-- fangs = {{x, width, length}, ...} are the teeth sticking out of a closed mouth, upward if the
+-- length is negative. Give each character its own; teeth(D, c, p, y) draws something else.
+-- light_face makes the eyelids light, for eyes on a light patch.
 --
 -- Everything that makes up the silhouette goes through P.shape or P.limb, because the
 -- figure is drawn twice: first only its paint outline, then ink and color. Put details
@@ -14,6 +17,7 @@ local cos, sin, pi, max, min, sqrt = math.cos, math.sin, math.pi, math.max, math
 
 local INK, PAPER, RED = 0x15111CFF, 0xFBF7ECFF, 0xFF3D5EFF
 local HEAD_Y = -134
+local FANGS = {{10, 8, 8}}
 
 local rounded = setmetatable({}, {__mode = "k"})
 local function soften(pts)
@@ -32,6 +36,16 @@ local function soften(pts)
       out[#out + 1] = u * u * ax + 2 * u * t * x1 + t * t * bx
       out[#out + 1] = u * u * ay + 2 * u * t * y1 + t * t * by
     end
+  end
+  local area, m = 0, #out
+  for i = 1, m, 2 do
+    local j = i + 2 > m and 1 or i + 2
+    area = area + out[i] * out[j + 1] - out[j] * out[i + 1]
+  end
+  if area < 0 then   -- fills are only smooth clockwise
+    local r = {}
+    for i = m - 1, 1, -2 do r[#r + 1] = out[i]; r[#r + 1] = out[i + 1] end
+    out = r
   end
   rounded[pts] = out
   return out
@@ -164,7 +178,8 @@ return function(species)
 
   local function mouth(y)
     local open, smile = p.mouth_open, p.smile
-    if species.cat_mouth then D.cat_mouth(0, y, species.cat_mouth, smile, open > 0.1 and open or 0, INK, 5, RED, 0xFF9FB0FF)
+    if species.beak then D.push(); D.translate(0, y); species.beak(D, c, open, smile); D.pop()
+    elseif species.cat_mouth then D.cat_mouth(0, y, species.cat_mouth, smile, open > 0.1 and open or 0, INK, 5, RED, 0xFF9FB0FF)
     elseif open > 0.1 then
       local rw, rh = 10 + open * 6, 5 + open * 14
       D.shape({-rw, y - 2, rw - 1, y - 3, rw + 2, y - 2 + rh, 0, y + 1 + rh, -rw + 2, y + rh}, INK, INK, 4)
@@ -178,7 +193,19 @@ return function(species)
     else
       D.curve(-16, y + 1, -2, y + 5 + smile * 8, 18, y - 5 * smile, INK, 5)
       if species.teeth then species.teeth(D, c, p, y)
-      else D.shape({6, y + 2, 14, y - 1, 12, y + 8}, PAPER, INK, 2) end
+      else
+        local function lip(x)   -- height of the smile at x
+          local t = (x + 16) / 34
+          local u = 1 - t
+          return y + u * u + 2 * u * t * (5 + smile * 8) - t * t * 5 * smile
+        end
+        for _, f in ipairs(species.fangs or FANGS) do
+          local x, half, l = f[1], f[2] / 2, f[3]
+          local x0, x1 = x - half, x + half
+          if l < 0 then x0, x1 = x1, x0 end   -- clockwise either way
+          D.shape({x0, lip(x0), x1, lip(x1), x + (x < 0 and -1.5 or 1.5), lip(x) + l}, f[4] or PAPER, INK, 2)
+        end
+      end
     end
   end
 
@@ -328,7 +355,7 @@ return function(species)
       ear = s.ear or D2.mix(s.b, 0x2A1040FF, 0.5), paw = s.paw or s.b,
       thumb = {s.paw or s.b, INK, 5},
       nose = s.nose, bands = s.bands, light = s.light or PAPER,
-      fur = s.b, face = PAPER,
+      fur = s.b, face = PAPER, lid = species.light_face and (s.light or PAPER) or nil,
       big_eye = function(D3, c3, p3) D, c, p = D3, c3, p3; D.ellipse(0, 0, 18, 18, c.b); eye(1, 1.05) end,
     }
   end

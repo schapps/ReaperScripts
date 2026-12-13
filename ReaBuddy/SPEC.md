@@ -17,7 +17,7 @@ A small animal that lives in a REAPER window, reacts to what you're doing, and c
 
 ## Buddies
 
-The bears are free from the start and the rest are bought with points (see Shop). The user picks one, names it, and chooses a skin. Switching animals keeps friendship and accessories. Built: bear, fox, rabbit, frog, beaver, shark, cat, dog. Later: pig, raccoon, owl.
+The bears are free from the start and the rest are bought with points (see Shop). The user picks one, names it, and chooses a skin. Switching animals keeps friendship and accessories. Built: bear, fox, rabbit, frog, beaver, shark, cat, dog, sea otter, red panda, penguin. Later: pig, raccoon, owl.
 
 Characters come in **families**, each with its own art style and cast:
 
@@ -216,7 +216,7 @@ The buddy joins in with what you're doing: in The Last Renamer it takes out a no
 
 ## Cast
 
-Each of the four styles (Classic, Softies, Gearheads, Punks) has the same eight animals: bear, fox, rabbit, frog, beaver, shark, cat and dog (a beagle). That's 32 characters. The cat is inspired by Toro Inoue, but must stay its own design: it has its own tail, paws, outfits and name. `ADDING_CHARACTERS.md` is the guide for adding more.
+Each of the four styles (Classic, Softies, Gearheads, Punks) has the same eleven animals: bear, fox, rabbit, frog, beaver, shark, cat, dog (a beagle), sea otter, red panda and penguin. That's 44 characters. The cat is inspired by Toro Inoue, but must stay its own design: it has its own tail, paws, outfits and name. `ADDING_CHARACTERS.md` is the guide for adding more.
 
 ## Development phases
 

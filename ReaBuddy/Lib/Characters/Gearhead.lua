@@ -4,6 +4,7 @@
 -- pops up on a spring when startled.
 -- A species supplies its name, skins, half body width, ears, chin, and optionally a panel
 -- and a back (tail or fin); see GearBear.lua. cheeks, brows and cat_mouth show on the screen.
+-- beak(D, c, open, smile) replaces the mouth, and accent_feet colors the feet.
 
 local sin, cos, pi, max, min = math.sin, math.cos, math.pi, math.max, math.min
 
@@ -117,7 +118,7 @@ return function(species)
       local drop = 11 + 13 * p.feet_drop
       D.curve(0, 0, 0, drop / 2, 0, drop, HOSE, 12)
       D.translate(0, drop)
-      D.shape(SHOE, FOOT)
+      D.shape(SHOE, species.accent_feet and c.accent or FOOT)
       D.line({-13, 3.6, 13, 3.6}, 0x00000030, 2)
       D.pop()
     end
@@ -163,7 +164,8 @@ return function(species)
       D.pop()
     end
     local mx, my, open = fx * 1.1, 13 + fy, p.mouth_open
-    if species.cat_mouth then D.cat_mouth(mx, my - 2, species.cat_mouth, p.smile, open > 0.08 and open or 0, c.glow, 3.2, species.cheeks, nil)
+    if species.beak then D.push(); D.translate(mx, my); species.beak(D, c, open, p.smile); D.pop()
+    elseif species.cat_mouth then D.cat_mouth(mx, my - 2, species.cat_mouth, p.smile, open > 0.08 and open or 0, c.glow, 3.2, species.cheeks, nil)
     elseif open > 0.08 then
       D.ellipse(mx, my + 1, 4 + open * 5, 2 + open * 5.5, c.glow)
       if open > 0.5 then D.ellipse(mx, my + 3, 4, 2.2, SCREEN) end

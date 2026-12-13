@@ -66,10 +66,10 @@ return function(dir)
   local punk = family("Punk.lua")
 
   return {
-    order = {"bear", "fox", "rabbit", "frog", "beaver", "shark", "cat", "dog",
-      "plush_bear", "plush_fox", "plush_rabbit", "plush_frog", "plush_beaver", "plush_shark", "plush_cat", "plush_dog",
-      "gear_bear", "gear_fox", "gear_rabbit", "gear_frog", "gear_beaver", "gear_shark", "gear_cat", "gear_dog",
-      "punk_bear", "punk_fox", "punk_rabbit", "punk_frog", "punk_beaver", "punk_shark", "punk_cat", "punk_dog"},   -- in the menu
+    order = {"bear", "fox", "rabbit", "frog", "beaver", "shark", "cat", "dog", "otter", "redpanda", "penguin",
+      "plush_bear", "plush_fox", "plush_rabbit", "plush_frog", "plush_beaver", "plush_shark", "plush_cat", "plush_dog", "plush_otter", "plush_redpanda", "plush_penguin",
+      "gear_bear", "gear_fox", "gear_rabbit", "gear_frog", "gear_beaver", "gear_shark", "gear_cat", "gear_dog", "gear_otter", "gear_redpanda", "gear_penguin",
+      "punk_bear", "punk_fox", "punk_rabbit", "punk_frog", "punk_beaver", "punk_shark", "punk_cat", "punk_dog", "punk_otter", "punk_redpanda", "punk_penguin"},   -- in the menu
     free = {bear = true, plush_bear = true, gear_bear = true, punk_bear = true},   -- the rest are in the shop
     price = 200,
     bear = round("Bear.lua"),
@@ -80,6 +80,9 @@ return function(dir)
     shark = round("Shark.lua"),
     cat = round("Cat.lua"),
     dog = round("Dog.lua"),
+    otter = round("Otter.lua"),
+    redpanda = round("RedPanda.lua"),
+    penguin = round("Penguin.lua"),
     plush_bear = plush("PlushBear.lua"),
     plush_fox = plush("PlushFox.lua"),
     plush_rabbit = plush("PlushRabbit.lua"),
@@ -88,6 +91,9 @@ return function(dir)
     plush_shark = plush("PlushShark.lua"),
     plush_cat = plush("PlushCat.lua"),
     plush_dog = plush("PlushDog.lua"),
+    plush_otter = plush("PlushOtter.lua"),
+    plush_redpanda = plush("PlushRedPanda.lua"),
+    plush_penguin = plush("PlushPenguin.lua"),
     gear_bear = gear("GearBear.lua"),
     gear_fox = gear("GearFox.lua"),
     gear_rabbit = gear("GearRabbit.lua"),
@@ -96,6 +102,9 @@ return function(dir)
     gear_shark = gear("GearShark.lua"),
     gear_cat = gear("GearCat.lua"),
     gear_dog = gear("GearDog.lua"),
+    gear_otter = gear("GearOtter.lua"),
+    gear_redpanda = gear("GearRedPanda.lua"),
+    gear_penguin = gear("GearPenguin.lua"),
     punk_bear = punk("PunkBear.lua"),
     punk_fox = punk("PunkFox.lua"),
     punk_rabbit = punk("PunkRabbit.lua"),
@@ -104,5 +113,8 @@ return function(dir)
     punk_shark = punk("PunkShark.lua"),
     punk_cat = punk("PunkCat.lua"),
     punk_dog = punk("PunkDog.lua"),
+    punk_otter = punk("PunkOtter.lua"),
+    punk_redpanda = punk("PunkRedPanda.lua"),
+    punk_penguin = punk("PunkPenguin.lua"),
   }
 end

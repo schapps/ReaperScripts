@@ -11,12 +11,15 @@
 --   mouth, mouth_width, teeth   a wide smile this high on the muzzle instead of the
 --                  stitched one, and what's in it
 --   cat_mouth, brows   a "w" mouth this wide, and thick eyebrows that always show
+--   beak(D, c, open, smile)   instead of a muzzle, nose and mouth
+--   light_face     the eyes are on a light patch, so the eyelids are light too
 --   ears_front     ears hang in front of the head
 --   hat_hides_ears  for a fin, which is in the middle where hats go
 --   dark_ears, pad_ears   ear color, for skins that don't set one
 --
 -- A skin is one fur color, or different ones per part: parts = {ears, head, body, arms,
 -- legs}, each a list of colors from the top (or shoulder) down. Parts left out use fur.
+-- tummy colors the tummy, if it's not light.
 --
 -- The fur is generated once, when the character loads, as bumps on each piece's outline.
 -- Arms are generated along a line and bent into place every frame, so their fur moves
@@ -361,6 +364,7 @@ return function(species)
     local open = p.mouth_open
     D.push()
     D.translate(fx * 1.25, species.muzzle[3] + fy * 1.2)
+    if species.beak then species.beak(D, c, open, p.smile); D.pop() return end
     D.push()
     D.translate(0, open * 3); D.scale(1 - open * 0.04, 1 + open * 0.2)
     draw_piece(D, muzzle, p.puff * 0.5, c.light, c.light_mark, c.light_dark)
@@ -403,8 +407,8 @@ return function(species)
     D.push()
     D.scale(1 + p.breath * 0.006, 1 + p.breath * 0.008)
     draw_piece(D, body, p.puff, c.body, c.mark, c.dark)
-    draw_piece(D, tummy, p.puff * 0.5, c.light, c.light_mark, c.light_dark)
-    for i = 0, 10 do D.line({i * 0.1, -80 + i * 6, i * 0.1 + 0.1, -76.8 + i * 6}, c.light_dark, 1.3) end   -- seam
+    draw_piece(D, tummy, p.puff * 0.5, c.tummy, c.tummy_mark, c.tummy_dark)
+    for i = 0, 10 do D.line({i * 0.1, -80 + i * 6, i * 0.1 + 0.1, -76.8 + i * 6}, c.tummy_dark, 1.3) end   -- seam
     D.pop()
 
     for side = -1, 1, 2 do draw_leg(D, c, p, side) end
@@ -482,6 +486,9 @@ return function(species)
       local h = parts.head
       if h then c.face = h[floor(#h / 2) + 1] end   -- the band the eyes are in, for eyelids
     end
+    local tummy = skin.tummy or light
+    c.tummy, c.tummy_mark, c.tummy_dark = tummy, D.mix(tummy, glow, 0.3), D.mix(tummy, shade, 0.17)
+    if species.light_face then c.face, c.socket = light, D.mix(light, shade, 0.22) end
     return c
   end
 

@@ -18,6 +18,7 @@ return {
       bands = {0xFF5A5AFF, 0xFF9A3CFF, 0xFFE22EFF, 0x5FD96AFF, 0x35B6FFFF, 0xA45CFFFF}},
   },
   head = HEAD, eyes = {22, -10}, nose = {-12, 7, 12, 7, 5, 17, -5, 17}, mouth = 28,
+  fangs = {{-7, 8, -8}},   -- an underbite
   shade = {30, -40, 44, -22, 47, 4, 40, 26, 26, 42, 36, 18, 36, -10},
   behind = function() end,
   face = function(D, c, p, P)

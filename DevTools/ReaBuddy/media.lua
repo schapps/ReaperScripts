@@ -288,9 +288,11 @@ end
 for _, family in ipairs({"Classic", "Softies", "Gearheads", "Punks"}) do
   local ids = {}
   for _, id in ipairs(Characters.order) do if Characters[id].family == family then ids[#ids + 1] = id end end
-  grid("style-" .. family:lower(), 880, 480, function()
+  grid("style-" .. family:lower(), 880, 240 * math.ceil(#ids / 4), function()
     for k, id in ipairs(ids) do
-      local x, y = 110 + (k - 1) % 4 * 220, 200 + (k - 1) // 4 * 240
+      local row = (k - 1) // 4
+      local n = math.min(4, #ids - row * 4)   -- a short last row is centered
+      local x, y = 440 + ((k - 1) % 4 - (n - 1) / 2) * 220, 200 + row * 240
       local c = Characters[id]
       still({char = id}):draw(x, y, 0.74)
       label(x, y + 30, c.name)
