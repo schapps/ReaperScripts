@@ -79,6 +79,10 @@ local CLIPS = {yawn = 3.6, hop = 0.62, startle = 0.75, twirl = 0.8, land = 0.5, 
 local CLAP_AFTER = 0.55    -- taking the headphones off comes first
 local CLAPPING = {45, 0.9}  -- springs for hands, or they couldn't keep up
 
+-- A jump scare is rare: the peak on the master has to be nearly at full scale, far over what
+-- it's been hearing lately, and not right after pressing play. Levels in dB, times in seconds.
+local STARTLE = {peak = -6, rise = 30, after = 1.5, cooldown = 90}
+
 -- Clips that can be done with something in the right paw. For the rest it's put away first.
 local KEEPS_HELD = {twirl = true, hop = true, startle = true, land = true, cheer = true, nod = true, proud = true,
   nodoff = true, disco = true, headbang = true, pirouette = true}
@@ -346,7 +350,7 @@ function M.new(character)
   self.next_blink, self.blink_t = 2, nil
   self.next_look, self.look_x, self.look_y = 3, 0, 0
   self.next_twitch, self.next_yawn = 5, 20
-  self.pet, self.sway, self.slow_db, self.quiet_t = 0, 0, -90, 0
+  self.pet, self.sway, self.slow_db, self.quiet_t, self.play_t = 0, 0, -60, 0, 0
   self.perk, self.startle_cool, self.was_dragging = 0, 0, false
   self.level = 0
   self.turn, self.turn_v = 0, 0
@@ -430,17 +434,21 @@ function M:update(dt, i)
     local db = i.db or -150
     want = clamp((db + 48) / 42, 0, 1)
     if db > -60 and db < -32 and self.quiet_t > 0.6 then self.perk = 1.6 end
-    if db > -14 and db - self.slow_db > 22 and self.startle_cool == 0 and not busy then
+    self.play_t = self.play_t + dt
+    if db > STARTLE.peak and db - self.slow_db > STARTLE.rise and self.play_t > STARTLE.after
+      and self.startle_cool == 0 and not busy then
       self:play("startle")
-      self.startle_cool = 8
+      self.startle_cool = STARTLE.cooldown
     end
     self.quiet_t = db < -60 and self.quiet_t + dt or 0
-    self.slow_db = self.slow_db + (max(db, -60) - self.slow_db) * (1 - exp(-dt * (db > self.slow_db and 3 or 1.2)))
     q.smile = max(q.smile, 0.5 + want * 0.5)
     q.ear_perk = q.ear_perk + 0.25
   else
-    self.slow_db, self.quiet_t = -60, 1
+    self.play_t, self.quiet_t = 0, 1
   end
+  -- What it's used to: catches up with loud sounds quickly, and takes a while to forget them
+  local heard = max(want > 0 and i.db or -60, -60)
+  self.slow_db = self.slow_db + (heard - self.slow_db) * (1 - exp(-dt * (heard > self.slow_db and 3 or 0.12)))
   self.level = self.level + (want - self.level) * (1 - exp(-dt * (want > self.level and 14 or 3.5)))
   local lv = self.level
   self.sway = self.sway + dt * (2.6 + lv * 2.2)

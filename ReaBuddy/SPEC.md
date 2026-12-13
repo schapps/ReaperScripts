@@ -37,7 +37,7 @@ What's built and what's still to come is under "Development phases".
 | Moment | Reaction |
 |---|---|
 | Script opens | Waves and greets you by time of day |
-| Playback | Listens and reacts to the sound: sways with the level, ears perk up at quiet details, startled hop at a sudden loud hit |
+| Playback | Listens and reacts to the sound: sways with the level, ears perk up at quiet details, startled hop at a sudden, very loud hit (peak over -6 dB, 30 dB over what it's been hearing, at most every 90 s, and not right after pressing play) |
 | Recording | Puts on headphones and sits still, with no expressions |
 | Recording stops | Claps |
 | Project saved | Small thumbs up |

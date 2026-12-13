@@ -83,7 +83,7 @@ Your buddy never speaks. It uses its body and small graphics over its head.
 
 <table>
 <tr>
-<td align="center"><img src="images/playback.gif" width="220" alt="A beagle swaying to playback"><br><b>Playback</b><br>Sways with the level, perks up at quiet details and jumps at sudden loud hits</td>
+<td align="center"><img src="images/playback.gif" width="220" alt="A beagle swaying to playback"><br><b>Playback</b><br>Sways with the level, perks up at quiet details and once in a while jumps at a sudden, very loud hit</td>
 <td align="center"><img src="images/recording.gif" width="220" alt="A punk fox putting on headphones, then clapping"><br><b>Recording</b><br>Puts on headphones and sits still, then claps when you stop</td>
 <td align="center"><img src="images/editing.gif" width="220" alt="A rabbit with rolled up sleeves and a sweat drop"><br><b>Lots of quick edits</b><br>Rolls up its sleeves and taps along with you</td>
 </tr>
