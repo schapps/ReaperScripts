@@ -6,6 +6,8 @@
 -- Window title (plain text, any case) -> what the buddy does (see Props.lua)
 local TOOLS = {
   {title = "the last renamer", activity = "notes"},
+  {title = "media explorer", activity = "search"},
+  {title = "nvk_search", activity = "search"},   -- and its variants, like "nvk_SEARCH - FX"
 }
 
 local CHECK  = 0.2   -- seconds between checks

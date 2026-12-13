@@ -94,7 +94,7 @@ Your buddy never speaks. It uses its body and small graphics over its head.
 </tr>
 <tr>
 <td align="center"><img src="images/renaming.gif" width="220" alt="A plush beaver writing on a notepad"><br><b>Renaming</b><br>Takes notes while you use <a href="../Renamer/README.md">The Last Renamer</a></td>
-<td align="center"><img src="images/searching.gif" width="220" alt="A fox looking through a magnifying glass"><br><b>Looking for a project</b><br>Gets out a magnifying glass in the <a href="../ReaStartDashboard/README.md">ReaStart Dashboard</a></td>
+<td align="center"><img src="images/searching.gif" width="220" alt="A fox looking through a magnifying glass"><br><b>Searching</b><br>Gets out a magnifying glass in the Media Explorer, nvk_SEARCH and the <a href="../ReaStartDashboard/README.md">ReaStart Dashboard</a></td>
 <td></td>
 </tr>
 </table>
@@ -310,7 +310,7 @@ In `Data/ReaBuddy/save.txt` inside your REAPER resource folder
 move your buddy to another machine, copy that folder. Your chosen character,
 outfit and settings are kept separately by REAPER, so pick those again.
 
-**It doesn't react to the Renamer or ReaStart.**
+**It doesn't react to the Renamer, Media Explorer, nvk_SEARCH or ReaStart.**
 Install js_ReaScriptAPI from ReaPack and restart REAPER.
 
 **My hat disappeared.**

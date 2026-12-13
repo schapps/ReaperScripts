@@ -206,7 +206,7 @@ Sound effects, mini-games, multiple buddies at once, seasonal items, sharing or 
 
 ## Reacting to the tool in use
 
-The buddy joins in with what you're doing: in The Last Renamer it takes out a notepad and pencil, and in ReaStart Dashboard it looks around through a magnifying glass.
+The buddy joins in with what you're doing: in The Last Renamer it takes out a notepad and pencil, and in ReaStart Dashboard, the Media Explorer and nvk_SEARCH it looks around through a magnifying glass.
 
 - **Focus, not open windows.** Many scripts stay docked all day, so only the focused window counts (`Lib/Watch.lua`). It must keep focus for 0.6 s. The buddy carries on for 4 s afterward, so hopping to the arrange view and back is calm.
 - **Short.** It writes for a few seconds, then mostly holds the pad and jots a line now and then. Nothing while recording.
