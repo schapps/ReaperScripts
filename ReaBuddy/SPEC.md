@@ -111,7 +111,7 @@ Built (`Lib/Shop.lua`, right-click > Shop and wardrobe). It's one window for buy
 | What | Price | Notes |
 |---|---|---|
 | Characters | 200 | The four bears are free, one per style plus the classic one |
-| Outfits | 30 to 150 | 59 pieces in five slots, each with its own tab: head, glasses, neck, back, held. Any character can wear any of them. Four are earned instead (see Milestones) |
+| Outfits | 30 to 150 | 67 pieces in five slots, each with its own tab: head, glasses, neck, back, held. Any character can wear any of them. Four are earned instead (see Milestones) |
 | Special skins | 150 | Midnight and Candy. One purchase unlocks it for every character |
 | Emotes | 40 to 120 | 10, of which Twirl and Wave are free |
 

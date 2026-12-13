@@ -98,6 +98,23 @@ local function fluffy(D, rx, ry)
   end
 end
 
+-- A clear cup with a domed lid, for iced drinks. pour(): draws the second color of the drink
+local function iced(D, p, drink, edge, straw, pour)
+  D.scale(1.12)
+  D.line({1, -30, 6.5, -61}, straw, 4.6)
+  D.shape({-12, -35, 12, -35, 9.5, 7, -9.5, 7}, drink)
+  pour()
+  for i, c in ipairs({{-5.5, -28, 0.3}, {5, -26, -0.25}, {-1, -17.5, 0.75}}) do   -- ice, which bobs a little
+    D.push()
+    D.translate(c[1], c[2] + p.breath * (i % 2 == 0 and 0.5 or -0.5)); D.rotate(c[3] - p.lean * 0.6)
+    box(D, -3.9, -3.9, 7.8, 7.8, 0xFFFFFF70, 0xFFFFFFC0, 1.2)
+    D.pop()
+  end
+  D.shape({-12, -35, 12, -35, 9.5, 7, -9.5, 7}, nil, edge, 1.8)
+  D.shape({-12.5, -37, -11, -43, -6.5, -47, 0, -48.5, 6.5, -47, 11, -43, 12.5, -37}, 0xFFFFFF58, 0xB4BEC6FF, 1.4)
+  D.shape({-14, -38, 14, -38, 14, -34, -14, -34}, 0xF4F8FAFF, 0x9AA0A8FF, 1.4)
+end
+
 -- How far wings are lifted: they flap in the air and breathe on the ground
 local function flapping(p) return p.y < -2 and sin(p.y * 0.35) * 0.35 or 0.04 * p.breath end
 
@@ -663,6 +680,36 @@ A.list = {
     D.ellipse(0, -31, 14, 4, 0x5A3722FF, 0x8F2F3AFF, 1.8)
     for i = -3, 3 do local h = ({3, 6, 4, 8, 5, 7, 3})[i + 4]; D.line({i * 3, -18 - h / 2, i * 3, -18 + h / 2}, 0xFFF3E4FF, 1.8) end
   end},
+  {id = "ice_cream", name = "Ice cream", slot = "hand", price = 40, icon = {0, 4}, draw = function(D, p)
+    D.rotate(0.1 - p.lean * 0.4)
+    D.shape({-12, -24, 12, -24, 0, 17}, 0xE5AC62FF, 0x9A6630FF, 1.8)
+    for _, l in ipairs({{-6, -24, 4.6, 1}, {3, -24, 7.4, -8}, {6, -24, -4.6, 1}, {-3, -24, -7.4, -8}}) do D.line(l, 0xB57A3CFF, 1.4) end
+    D.ellipse(0, -47, 11.5, 11.5, 0xFFF1D2FF, 0xC9A878FF, 1.6)
+    D.blob({-14, -27, -13, -38, 0, -43, 13, -38, 14, -27, 9, -22, 5, -25, 1, -18, -4, -24, -9, -21}, 0xF7A3B8FF, 0xC0647EFF, 1.6)
+    D.curve(-8, -32, -7, -36, -3, -38, 0xFFD3DEFF, 2.4)
+    for _, k in ipairs({{-6, -49, -3, -51, 0x6FB3E0FF}, {1, -54, 4, -53, 0xE0584FFF}, {4, -47, 6, -50, 0x7CC47AFF}, {-2, -45, 1, -46, 0xF3A03CFF}}) do
+      D.line({k[1], k[2], k[3], k[4]}, k[5], 2)
+    end
+  end},
+  {id = "pizza", name = "Pizza slice", slot = "hand", price = 40, icon = {0, 2}, draw = function(D, p)
+    D.rotate(0.14 - p.lean * 0.4)   -- held by the point, crust up
+    D.shape({-19, -42, 19, -42, 0, 13}, 0xFFD166FF, 0xB9782AFF, 1.8)
+    D.blob({-14, -38, 14, -38, 11, -30, 9, -21, 6, -27, 1, -24, -3, -15, -6, -25, -11, -29}, 0xFFE08CFF)
+    for _, c in ipairs({{-8, -33}, {8, -31}, {0, -19}}) do D.ellipse(c[1], c[2], 4.6, 4.6, 0xD2483EFF, 0x97292AFF, 1.4) end
+    for _, l in ipairs({{-2, -33, 2, -30}, {5, -21, 4, -17}}) do D.line(l, 0x5E9A48FF, 2.4) end
+    D.blob({-23, -43, -20, -50, 0, -54, 20, -50, 23, -43, 18, -39, 0, -42, -18, -39}, 0xD99A4EFF, 0x93602AFF, 1.8)
+    D.curve(-13, -48, 0, -51, 11, -48, 0xF0C07AFF, 2.4)
+  end},
+  {id = "celery", name = "Foley celery", slot = "hand", price = 40, icon = {0, 4}, draw = function(D, p)
+    D.rotate(0.12 - p.lean * 0.5)
+    for _, q in ipairs({-1, 1, 0}) do   -- stalks, the middle one in front
+      D.push(); D.translate(q * 4.5, 0); D.rotate(q * 0.16)
+      for _, l in ipairs({{-6, -45}, {6, -45}, {0, -52}}) do D.shape(petals(l[1], l[2], 8), 0x5FA844FF, 0x3B7430FF, 1.3, true) end
+      D.shape({-3.4, -42, 3.4, -42, 5, 16, -5, 16}, 0xB5DB84FF, 0x6C9C48FF, 1.5)
+      D.line({0, -39, 0, 13}, 0xDCF0B8FF, 1.8)
+      D.pop()
+    end
+  end},
   {id = "sticks", name = "Drumsticks", slot = "hand", price = 50, icon = {0, 8}, both = true, draw = function(D, p)
     local function stick(q)
       D.push()
@@ -674,6 +721,18 @@ A.list = {
     end
     D.push(); D.translate(p.hand_lx - p.hand_rx, p.hand_ly - p.hand_ry); stick(-1); D.pop()
     stick(1)
+  end},
+  {id = "iced_coffee", name = "Iced coffee", slot = "hand", price = 50, icon = {0, 11}, draw = function(D, p)
+    iced(D, p, 0x6E4022FF, 0x3F2415FF, 0x4FB0A5FF, function()   -- cream sinking in
+      D.blob({-10.4, -34, 10.4, -34, 10, -24, 7.6, -11, 5.5, -21, 2, -18, -1, -5, -4, -19, -7, -15, -10, -23}, 0xC99A6AFF)
+      D.blob({-10.4, -34, 10.4, -34, 10.2, -28, 7, -20, 3, -27, -2, -15, -6, -26, -10.2, -27}, 0xF1DDC0FF)
+    end)
+  end},
+  {id = "iced_matcha", name = "Iced matcha", slot = "hand", price = 50, icon = {0, 11}, draw = function(D, p)
+    iced(D, p, 0xFAF4E4FF, 0x5C7F3CFF, 0xD9B77AFF, function()   -- matcha floating on milk
+      D.blob({-10.4, -34, 10.4, -34, 9.8, -19, 8, -9, 4, -14, 0, -6, -4, -14, -8, -11, -9.8, -18}, 0xC5DB97FF)
+      D.blob({-10.4, -34, 10.4, -34, 10, -22, 6, -16, 2, -20, -3, -13, -7, -19, -9.9, -20}, 0x86B44EFF)
+    end)
   end},
   {id = "tea", name = "Bubble tea", slot = "hand", price = 60, icon = {0, -4}, draw = function(D, p)
     D.line({3, -30, 9, -58}, 0xF2789FFF, 5)
@@ -688,6 +747,34 @@ A.list = {
     D.shape({13, -12, 20, -14, 17, 13, 14, 13}, 0x8E1F2EFF, 0x5E1424FF, 1.6)   -- heel
     D.blob({-30, 6, -22, -3, -8, -9, 2, -12, 13, -24, 21, -30, 23, -14, 14, -5, 2, 1, -10, 9, -24, 10}, 0xD8343FFF, 0x5E1424FF, 1.8)
     D.curve(-21, 0, -12, -4, -5, -6, 0xFF9A94FF, 2.4)
+  end},
+  {id = "maracas", name = "Maracas", slot = "hand", price = 60, icon = {0, 8}, both = true, draw = function(D, p)
+    local function maraca(q, fill, edge)
+      D.push()
+      D.scale(p.held)
+      D.rotate(q * (0.3 + sin(p.roll * 2 + q) * 0.3 * p.level))
+      D.line({0, 17, 0, -22}, 0x9A6E3AFF, 6)
+      D.line({0, 16, 0, -22}, 0xE8C48AFF, 3.4)
+      D.ellipse(0, -36, 12.5, 15.5, fill, edge, 1.8)
+      D.curve(-11, -33, 0, -28, 11, -33, 0xFFF3E4FF, 2.6)
+      D.curve(-11, -39, 0, -34, 11, -39, 0xFFD95EFF, 2.6)
+      D.ellipse(-4.5, -44.5, 2.4, 3, 0xFFFFFF90)
+      D.pop()
+    end
+    D.push(); D.translate(p.hand_lx - p.hand_rx, p.hand_ly - p.hand_ry); maraca(-1, 0x3FA7A0FF, 0x226B68FF); D.pop()
+    maraca(1, 0xE0584FFF, 0x8F2F3AFF)
+  end},
+  {id = "mic", name = "Microphone", slot = "hand", price = 70, icon = {-3, 4}, draw = function(D, p)
+    D.rotate(0.2 - p.lean * 0.5)
+    D.shape({-7, -26, 7, -26, 4.4, 19, -4.4, 19}, 0x3B4149FF, 0x1F2429FF, 1.8)
+    D.line({-3, -22, -1.6, 15}, 0x7D8791FF, 2)
+    D.ellipse(0, -39, 13, 13.5, 0xC9D0D8FF, 0x59626BFF, 1.8)
+    for q = -1, 1 do   -- the grille
+      D.line({q * 6 - 5, -39 - (q == 0 and 11 or 8), q * 6 + 5, -39 + (q == 0 and 11 or 8)}, 0x8C959EFF, 1.3)
+      D.line({q * 6 + 5, -39 - (q == 0 and 11 or 8), q * 6 - 5, -39 + (q == 0 and 11 or 8)}, 0x8C959EFF, 1.3)
+    end
+    D.line({-13, -37, 13, -37}, 0x59626BFF, 4)
+    D.shape({-9, -28, 9, -28, 7.5, -22, -7.5, -22}, 0x8C959EFF, 0x59626BFF, 1.4)
   end},
   {id = "wand", name = "Magic wand", slot = "hand", price = 80, icon = {-8, 8, 0.95}, draw = function(D, p)
     D.rotate(0.35 - p.lean * 0.5)

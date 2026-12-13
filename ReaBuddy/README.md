@@ -214,7 +214,7 @@ the VU meter glasses and field recorder follow your playback.
 Your buddy puts down what it's holding when it needs its paws, for example to take
 notes or clap, and picks it up again afterward.
 
-![The Held tab of the shop, with a bear trying on the coffee mug](images/shop-held.png)
+![The Held tab of the shop, with a bear trying on the iced coffee](images/shop-held.png)
 
 #### Earned accessories
 
