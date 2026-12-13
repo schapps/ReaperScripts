@@ -203,18 +203,18 @@ right-click menu.
 
 <table>
 <tr>
-<td align="center"><img src="images/emote-twirl.gif" width="160" alt="Twirl"><br><b>Twirl</b><br>Free</td>
-<td align="center"><img src="images/emote-wave.gif" width="160" alt="Wave"><br><b>Wave</b><br>Free</td>
-<td align="center"><img src="images/emote-bow.gif" width="160" alt="Take a bow"><br><b>Take a bow</b><br>40</td>
-<td align="center"><img src="images/emote-flex.gif" width="160" alt="Flex"><br><b>Flex</b><br>60</td>
-<td align="center"><img src="images/emote-dab.gif" width="160" alt="Dab"><br><b>Dab</b><br>60</td>
+<td align="center"><img src="images/emote-twirl.gif" width="130" alt="Twirl"><br><b>Twirl</b><br>Free</td>
+<td align="center"><img src="images/emote-wave.gif" width="130" alt="Wave"><br><b>Wave</b><br>Free</td>
+<td align="center"><img src="images/emote-bow.gif" width="130" alt="Take a bow"><br><b>Take a bow</b><br>40</td>
+<td align="center"><img src="images/emote-flex.gif" width="130" alt="Flex"><br><b>Flex</b><br>60</td>
+<td align="center"><img src="images/emote-dab.gif" width="130" alt="Dab"><br><b>Dab</b><br>60</td>
 </tr>
 <tr>
-<td align="center"><img src="images/emote-disco.gif" width="160" alt="Disco"><br><b>Disco</b><br>80</td>
-<td align="center"><img src="images/emote-floss.gif" width="160" alt="Floss"><br><b>Floss</b><br>80</td>
-<td align="center"><img src="images/emote-headbang.gif" width="160" alt="Headbang"><br><b>Headbang</b><br>80</td>
-<td align="center"><img src="images/emote-robot.gif" width="160" alt="The robot"><br><b>The robot</b><br>80</td>
-<td align="center"><img src="images/emote-pirouette.gif" width="160" alt="Triple spin"><br><b>Triple spin</b><br>120</td>
+<td align="center"><img src="images/emote-disco.gif" width="130" alt="Disco"><br><b>Disco</b><br>80</td>
+<td align="center"><img src="images/emote-floss.gif" width="130" alt="Floss"><br><b>Floss</b><br>80</td>
+<td align="center"><img src="images/emote-headbang.gif" width="130" alt="Headbang"><br><b>Headbang</b><br>80</td>
+<td align="center"><img src="images/emote-robot.gif" width="130" alt="The robot"><br><b>The robot</b><br>80</td>
+<td align="center"><img src="images/emote-pirouette.gif" width="130" alt="Triple spin"><br><b>Triple spin</b><br>120</td>
 </tr>
 </table>
 
