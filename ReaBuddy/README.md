@@ -1,0 +1,269 @@
+# ReaBuddy
+
+A small animal that lives in a REAPER window, reacts to what you're doing and
+cheers you on. It sways along with playback, puts on headphones while you record,
+throws confetti when a render finishes, and falls asleep when you wander off.
+
+![Four buddies dancing: a bear in a scarf, a plush fox in star sunglasses, a robot cat with devil horns and wings, and a punk bear](images/hero.gif)
+
+Time spent working together earns points for new characters, outfits, skins and
+dances. There's nothing to feed and nothing to lose: come back after a month and
+it's just happy to see you.
+
+> **Still in development.** ReaBuddy isn't in ReaPack yet. See
+> [Installation](#installation) to try it early.
+
+**Contents:** [Features](#features) · [Installation](#installation) ·
+[Getting started](#getting-started) · [What it reacts to](#what-it-reacts-to) ·
+[Characters](#characters) · [Friendship and points](#friendship-and-points) ·
+[The shop](#the-shop) · [Settings](#settings) · [FAQ](#faq) · [For developers](#for-developers)
+
+## Features
+
+- **32 characters:** eight animals, each in four art styles
+- **Reacts to your session:** playback, recording, saving, rendering, fast editing and more
+- **22 accessories** that fit every character, plus special skins and 10 emotes
+- **Looks out for you:** break reminders, and a buddy that gets sleepy when it's late
+- **Stays out of the way:** no sound, no popups, no stealing focus, and no expressions while you record
+- **Never touches your project:** it only reads what's going on, so there are no undo points and nothing is saved in your RPP
+- Floats with a transparent background, or docks
+
+## Installation
+
+ReaBuddy is tested on REAPER 7, and uses these packages from [ReaPack](https://reapack.com):
+
+| Package | Needed for |
+| --- | --- |
+| **ReaImGui** 0.10 or newer | Everything |
+| **js_ReaScriptAPI** (optional) | Reacting to other script windows, and Cmd+click or Ctrl+click for emotes |
+
+Until it's released on ReaPack:
+
+1. [Download this repository](https://github.com/schapps/ReaperScripts/archive/refs/heads/master.zip) and unzip it somewhere permanent.
+   ReaBuddy uses files from the `Common` folder, so keep the two folders side by side.
+2. In REAPER, open the Action List and choose **New action > Load ReaScript...**
+3. Pick `ReaBuddy/ReaBuddy.lua`.
+
+## Getting started
+
+Run **ReaBuddy** from the Action List. Run it again to close it. You can put it on
+a toolbar, and the button lights up while your buddy is out.
+
+| | | |
+| :---: | :---: | :---: |
+| ![A shark being petted, with hearts](images/petting.gif) | ![A frog being picked up and swung around](images/dragging.gif) | ![A rabbit doing a triple spin](images/emote-pirouette.gif) |
+| **Click** to pet it | **Drag** to pick it up and move it | **Double-click** for its emote |
+
+**Right-click** your buddy for the menu:
+
+| Item | What it does |
+| --- | --- |
+| **Shop and wardrobe...** | Spend points and change outfits. See [The shop](#the-shop) |
+| **Buddy** | Switch between the characters you have |
+| **Skin** | Change its colors |
+| **Emote** | Pick what a double-click does |
+| **Dock** | Dock it, or float it again |
+| **Settings...** | See [Settings](#settings) |
+| **Say goodnight** | Tucks it in, then closes the window |
+| **Close** | Closes the window |
+
+When it's floating, only the buddy itself catches the mouse. Clicks on the empty
+space around it go through to REAPER.
+
+## What it reacts to
+
+Your buddy never speaks. It uses its body and small graphics over its head.
+
+### While you work
+
+<table>
+<tr>
+<td align="center"><img src="images/playback.gif" width="220" alt="A beagle swaying to playback"><br><b>Playback</b><br>Sways with the level, perks up at quiet details and jumps at sudden loud hits</td>
+<td align="center"><img src="images/recording.gif" width="220" alt="A punk fox putting on headphones, then clapping"><br><b>Recording</b><br>Puts on headphones and sits still, then claps when you stop</td>
+<td align="center"><img src="images/editing.gif" width="220" alt="A rabbit with rolled up sleeves and a sweat drop"><br><b>Lots of quick edits</b><br>Rolls up its sleeves and taps along with you</td>
+</tr>
+<tr>
+<td align="center"><img src="images/saving.gif" width="220" alt="A cat giving a thumbs up with a star"><br><b>Saving</b><br>A thumbs up and a star, or a small nod if you save often</td>
+<td align="center"><img src="images/render.gif" width="220" alt="A robot frog waiting for a render, then dancing in confetti"><br><b>Rendering</b><br>Waits with you, then celebrates when it's done</td>
+<td align="center"><img src="images/greeting.gif" width="220" alt="A bear waving with sparkles"><br><b>Opening ReaBuddy</b><br>Waves hello</td>
+</tr>
+<tr>
+<td align="center"><img src="images/renaming.gif" width="220" alt="A plush beaver writing on a notepad"><br><b>Renaming</b><br>Takes notes while you use <a href="../Renamer/README.md">The Last Renamer</a></td>
+<td align="center"><img src="images/searching.gif" width="220" alt="A fox looking through a magnifying glass"><br><b>Looking for a project</b><br>Gets out a magnifying glass in the <a href="../ReaStartDashboard/README.md">ReaStart Dashboard</a></td>
+<td></td>
+</tr>
+</table>
+
+The last two need js_ReaScriptAPI, and only happen while that window has focus.
+
+### Rest and late nights
+
+<table>
+<tr>
+<td align="center"><img src="images/dozing.gif" width="220" alt="A plush cat asleep, then waking with a stretch"><br><b>Dozing off</b><br>Falls asleep after 5 minutes without activity, and wakes up when you're back</td>
+<td align="center"><img src="images/break.gif" width="220" alt="A robot bear stretching with a teacup over its head"><br><b>Break reminder</b><br>Stretches and suggests tea after 90 minutes of nonstop work</td>
+</tr>
+<tr>
+<td align="center"><img src="images/late.gif" width="220" alt="A plush rabbit in a nightcap nodding off and catching itself"><br><b>Late nights</b><br>Yawns after bedtime, then puts on a nightcap, then pretends it wasn't asleep</td>
+<td align="center"><img src="images/goodnight.gif" width="220" alt="A plush bear asleep under a blanket"><br><b>Say goodnight</b><br>Pulls up a blanket and closes after 5 seconds. Click it to stay up</td>
+</tr>
+</table>
+
+- Stepping away from REAPER for five minutes counts as a break and restarts the 90 minutes.
+- Bedtime is 11 pm unless you change it. Late nights end at 5 am.
+- Listening to a long playback, recording or rendering never puts it to sleep.
+
+## Characters
+
+Every animal comes in four styles. The four bears are free, and the others cost
+200 points each.
+
+### Classic
+
+Round and soft, with big eyes.
+
+![Classic bear, fox, rabbit, frog, beaver, shark, cat and beagle](images/style-classic.png)
+
+### Softies
+
+Plush toys with stitched seams and fabric paws.
+
+![Plush bear, fox, rabbit, frog, beaver, shark, cat and beagle](images/style-softies.png)
+
+### Gearheads
+
+Robots built from studio gear, with a screen for a face. Look for the knobs,
+faders, meters and reels.
+
+![Robot bear, fox, rabbit, frog, beaver, shark, cat and beagle](images/style-gearheads.png)
+
+### Punks
+
+Street art with thick ink, loud outfits and a neon outline that pulses with playback.
+
+![Punk bear, fox, rabbit, frog, beaver, shark, cat and beagle](images/style-punks.png)
+
+## Friendship and points
+
+Working in REAPER earns friendship and points at the same rate. **Friendship**
+sets your level and never goes down. **Points** are for spending, and spending
+them doesn't lower your level.
+
+| What you do | Points | Most per day |
+| --- | --- | --- |
+| Each active minute in REAPER | 1 | No limit |
+| Finish a render | 5 | 15 |
+| Finish a recording longer than 5 seconds | 2 | 10 |
+| Pet your buddy | 2 | 10 |
+
+A minute is active if you've edited, recorded, played something or moved the edit
+cursor in the last two minutes. Playback left running by itself stops counting
+after 15 minutes. Days off cost nothing, and there are no streaks.
+
+Level 2 takes 60 points, about an hour of work, and each level after that takes
+30 more than the one before. **Level 3** comes with a present. Click your buddy to
+open it:
+
+![A plush beagle holding a present, which opens to turn it rainbow colored](images/present.gif)
+
+## The shop
+
+Right-click your buddy and choose **Shop and wardrobe...** Click anything to try it
+on in the preview, whether or not you've bought it. This is also where you change
+outfits. Everything is bought with points, never money.
+
+![The shop, with a plush fox trying on butterfly wings](images/shop.png)
+
+### Outfits
+
+Any character can wear any accessory. There are four slots, so you can combine
+something for the head, the eyes, the neck and the back.
+
+![Eight characters wearing different combinations of accessories](images/outfits.png)
+
+All 22, with their prices in points:
+
+![Every accessory with its name and price](images/accessories.png)
+
+### Skins
+
+Each character has two or three natural colors for free, and three special skins:
+
+- **Rainbow** is the level 3 present.
+- **Midnight** and **Candy** cost 150 points each.
+
+A special skin unlocks for all 32 characters at once.
+
+![A rabbit, a plush cat, a robot fox and a punk bear in all of their skins](images/skins.png)
+
+### Emotes
+
+Double-click your buddy to play its emote. Choose which one in the shop or the
+right-click menu.
+
+<table>
+<tr>
+<td align="center"><img src="images/emote-twirl.gif" width="160" alt="Twirl"><br><b>Twirl</b><br>Free</td>
+<td align="center"><img src="images/emote-wave.gif" width="160" alt="Wave"><br><b>Wave</b><br>Free</td>
+<td align="center"><img src="images/emote-bow.gif" width="160" alt="Take a bow"><br><b>Take a bow</b><br>40</td>
+<td align="center"><img src="images/emote-flex.gif" width="160" alt="Flex"><br><b>Flex</b><br>60</td>
+<td align="center"><img src="images/emote-dab.gif" width="160" alt="Dab"><br><b>Dab</b><br>60</td>
+</tr>
+<tr>
+<td align="center"><img src="images/emote-disco.gif" width="160" alt="Disco"><br><b>Disco</b><br>80</td>
+<td align="center"><img src="images/emote-floss.gif" width="160" alt="Floss"><br><b>Floss</b><br>80</td>
+<td align="center"><img src="images/emote-headbang.gif" width="160" alt="Headbang"><br><b>Headbang</b><br>80</td>
+<td align="center"><img src="images/emote-robot.gif" width="160" alt="The robot"><br><b>The robot</b><br>80</td>
+<td align="center"><img src="images/emote-pirouette.gif" width="160" alt="Triple spin"><br><b>Triple spin</b><br>120</td>
+</tr>
+</table>
+
+## Settings
+
+Right-click your buddy and choose **Settings...** Changes apply right away.
+
+<img src="images/settings.png" width="352" alt="The settings window">
+
+| Setting | What it does |
+| --- | --- |
+| **Size** | From half size to 2.5x when floating. When docked, your buddy fills the docker |
+| **Docked** | Docks it, or floats it again |
+| **Docked background** | The color behind your buddy when docked. Type a hex value or click the swatch. **Reset** goes back to `#282828` |
+| **Remind me to take breaks** | Turns the break reminder on or off |
+| **Gets sleepy late at night** | Turns late nights on or off |
+| **Bedtime** | When late nights start, from 9 pm to 2 am |
+
+Docked at the bottom of REAPER:
+
+![ReaBuddy docked below the arrange view](images/docked.png)
+
+## FAQ
+
+**Does it change my project?**
+No. It only reads things like the transport state and whether the project changed.
+
+**Will it distract me while recording?**
+No. It sits still with its headphones on until you stop. Reminders and level ups
+wait until you're done.
+
+**Where is my progress saved?**
+In `Data/ReaBuddy/save.txt` inside your REAPER resource folder
+(**Options > Show REAPER resource path in explorer/finder...**). Everything stays on your computer. To
+move your buddy to another machine, copy that folder. Your chosen character,
+outfit and settings are kept separately by REAPER, so pick those again.
+
+**It doesn't react to the Renamer or ReaStart.**
+Install js_ReaScriptAPI from ReaPack and restart REAPER.
+
+**My hat disappeared.**
+Hats come off for the recording headphones and for the late-night nightcap, and
+go back on afterward.
+
+## For developers
+
+Characters are drawn in code, with no image files, so they stay sharp at any size.
+
+- [ADDING_CHARACTERS.md](ADDING_CHARACTERS.md): how to add characters, skins, accessories, emotes and expressions
+- [SPEC.md](SPEC.md): the design, and what's planned next
+- `DevTools/ReaBuddy/sheet`: draws check sheets without opening REAPER
+- `DevTools/ReaBuddy/media`: remakes the pictures and GIFs on this page

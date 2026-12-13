@@ -279,6 +279,6 @@ Timing is in `Lib/Rest.lua`, tested with a fake clock by `DevTools/ReaBuddy/test
 
 1. A stats window, the rest of the settings, and a name for the buddy.
 2. More props for tools (see the ideas above) and more animals: pig, raccoon, owl.
-3. Release: README, screenshots, GIF, ReaPack package.
+3. Release: ReaPack package. The README and its pictures are done; when releasing, update its Installation section.
 
 Alongside all of this: tune prices and friendship, and pick out characters that need another pass.

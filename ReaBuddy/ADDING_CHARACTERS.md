@@ -64,6 +64,10 @@ The graphics over its head are in `Lib/Expressions.lua`: add a shape to `ICONS`,
 
 When it shows is decided in `Lib/Brain.lua`; add the case to `DevTools/ReaBuddy/test_brain.lua`.
 
+## The README's pictures
+
+After changing how something looks, run `DevTools/ReaBuddy/media` to remake them all, or `DevTools/ReaBuddy/media ReaBuddy/images hero skins` for some. New moments and accessories go in `DevTools/ReaBuddy/media.lua`. It runs the real code, so the GIFs match what REAPER shows. The shop, settings and docked pictures are screenshots.
+
 ## Dev commands
 
 ```

@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Makes the pictures and GIFs for ReaBuddy/README.md. Needs lua, Chrome, ffmpeg and Pillow.
+
+  DevTools/ReaBuddy/media [out folder] [name...]     default: everything, into ReaBuddy/images
+
+The window screenshots (shop.png, settings.png...) are taken in REAPER instead."""
+import os, subprocess, sys, tempfile
+from PIL import Image
+
+here = os.path.dirname(os.path.abspath(__file__))
+root = os.path.join(here, "..", "..", "ReaBuddy")
+out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, "images")
+only = sys.argv[2:]
+chrome = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+os.makedirs(out, exist_ok=True)
+
+with tempfile.TemporaryDirectory() as tmp:
+    subprocess.run(["lua", os.path.join(here, "media.lua"), os.path.join(root, "Lib", ""), tmp], check=True)
+    for line in open(os.path.join(tmp, "manifest.txt")):
+        name, *rest = line.split()
+        w, h, cols, rows, pages, count, fps = map(int, rest)
+        if only and name not in only:
+            continue
+        sharp = 1 if fps else 2   # stills are drawn at twice the size
+        frames = []
+        for n in range(1, pages + 1):
+            png = os.path.join(tmp, "page.png")
+            tall = min(rows, -(-(count - (n - 1) * cols * rows) // cols)) * h
+            subprocess.run([chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--user-data-dir={tmp}/chrome",
+                            f"--force-device-scale-factor={sharp}", f"--window-size={max(w * cols, 500)},{tall}",
+                            f"--screenshot={png}", f"file://{tmp}/{name}.{n}.html"], check=True, capture_output=True)
+            sheet = Image.open(png).convert("RGB")
+            for k in range(min(cols * rows, count - len(frames))):
+                x, y = k % cols * w * sharp, k // cols * h * sharp
+                frames.append(sheet.crop((x, y, x + w * sharp, y + h * sharp)))
+        if not fps:
+            path = os.path.join(out, name + ".png")
+            frames[0].save(path, optimize=True)
+        else:
+            path = os.path.join(out, name + ".gif")
+            for k, f in enumerate(frames):
+                f.save(os.path.join(tmp, f"f{k:04}.png"))
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-framerate", str(fps), "-i", f"{tmp}/f%04d.png",
+                            "-frames:v", str(count), "-vf",
+                            "split[a][b];[a]palettegen=max_colors=96:stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle",
+                            path], check=True)
+            for k in range(len(frames)):
+                os.remove(os.path.join(tmp, f"f{k:04}.png"))
+        print(f"{os.path.getsize(path) // 1024:5} KB  {path}")
