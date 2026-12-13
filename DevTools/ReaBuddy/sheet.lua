@@ -47,9 +47,10 @@ local D = dofile(lib .. "Draw.lua")(ImGui)
 local Characters = dofile(lib .. "Characters.lua")(lib)
 local Motion = dofile(lib .. "Motion.lua")
 local Props = dofile(lib .. "Props.lua")
+Motion.EASEL, Motion.ITEM = Props.EASEL, Props.ITEM   -- for the paws to line up with
 local Accessories = dofile(lib .. "Accessories.lua")
 local Expressions = dofile(lib .. "Expressions.lua")
-local lineup = id == "lineup" or id == "outfits" or id == "held" or id == "items" or id == "expressions" or id == "working" or id == "resting"
+local lineup = id == "props" or id == "lineup" or id == "outfits" or id == "held" or id == "items" or id == "expressions" or id == "working" or id == "resting"
 local char = assert(Characters[lineup and Characters.order[1] or id], "no character called " .. id)
 
 -- Poses ----------------------------------------------------------------------
@@ -73,6 +74,7 @@ local POSES = {
   {"Nods off", clip = "nodoff", hold = 0.62, i = {sleepy = 0.85, cap = true}}, {"Catches itself", clip = "nodoff", hold = 0.72, i = {sleepy = 0.85, cap = true}}, {"Wide awake, honest", clip = "nodoff", hold = 0.82, i = {sleepy = 0.85, cap = true}},
   {"Sleepy dance", clip = "proud", hold = 0.12, i = {sleepy = 0.85, cap = true}}, {"Tucked in", secs = 3, i = {tuck = true}},
   {"Glass lowered", secs = 11, i = {activity = "search"}}, {"Present", secs = 2, i = {activity = "gift"}},
+  {"Box", secs = 2, i = {activity = "box"}}, {"Painting", secs = 4.4, i = {activity = "paint"}}, {"Snipping", secs = 2.2, i = {activity = "split"}},
 }
 for _, e in ipairs(Motion.EMOTES or {}) do
   for _, h in ipairs(e.check or {0.3, 0.6}) do POSES[#POSES + 1] = {e.name .. (" %d%%"):format(h * 100), clip = e.id, hold = h} end
@@ -194,6 +196,17 @@ if id == "expressions" then   -- everyone, with every graphic over their head
     char = Characters[cid]
     for k, e in ipairs(Expressions.IDS) do put(k == 1 and char.name or e, (draw(POSES[1], char.skins[1], nil, e, e == "sparkles" and 0.9 or nil)), 0.6) end
     put("with a hat", (draw(POSES[1], char.skins[1], HAT, "star")), 0.6)
+  end
+  local f = assert(io.open(out_path, "w")); f:write(table.concat(html)); f:close()
+  for _, p in ipairs(problems) do print("  ! " .. p) end
+  return
+end
+if id == "props" then   -- everyone, with the props that go with a tool
+  for _, cid in ipairs(Characters.order) do
+    char = Characters[cid]
+    for k, o in ipairs({{"box", 1.9}, {"box", 1.1}, {"box", 3}, {"paint", 2.4}, {"paint", 4.4}, {"paint", 7}, {"split", 1.1}, {"split", 2.2}, {"split", 3.3}, {"split", 6}}) do
+      put(k == 1 and char.name or o[1], (draw({o[1], secs = o[2], i = {activity = o[1]}}, char.skins[1])), 0.6)
+    end
   end
   local f = assert(io.open(out_path, "w")); f:write(table.concat(html)); f:close()
   for _, p in ipairs(problems) do print("  ! " .. p) end

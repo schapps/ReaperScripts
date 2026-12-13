@@ -8,6 +8,10 @@ local TOOLS = {
   {title = "the last renamer", activity = "notes"},
   {title = "media explorer", activity = "search"},
   {title = "nvk_search", activity = "search"},   -- and its variants, like "nvk_SEARCH - FX"
+  {title = "create subproject", activity = "box"},
+  {title = "subproject manager", activity = "box"},
+  {title = "color palette", activity = "paint"},   -- rodilab_Color palette
+  {title = "dynamic split items", activity = "split"},
 }
 
 local CHECK  = 0.2   -- seconds between checks

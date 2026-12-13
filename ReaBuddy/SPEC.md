@@ -206,7 +206,7 @@ Sound effects, mini-games, multiple buddies at once, seasonal items, sharing or 
 
 ## Reacting to the tool in use
 
-The buddy joins in with what you're doing: in The Last Renamer it takes out a notepad and pencil, and in ReaStart Dashboard, the Media Explorer and nvk_SEARCH it looks around through a magnifying glass.
+The buddy joins in with what you're doing: in The Last Renamer it takes out a notepad and pencil, and in ReaStart Dashboard, the Media Explorer and nvk_SEARCH it looks around through a magnifying glass. In Create Subproject and Subproject Manager it carries a cardboard box labeled SUBPROJ, in rodilab's Color palette it paints a rainbow on an easel, and in Dynamic split items it cuts up an item with scissors.
 
 - **Focus, not open windows.** Many scripts stay docked all day, so only the focused window counts (`Lib/Watch.lua`). It must keep focus for 0.6 s. The buddy carries on for 4 s afterward, so hopping to the arrange view and back is calm.
 - **Short.** It writes for a few seconds, then mostly holds the pad and jots a line now and then. Nothing while recording.
@@ -222,7 +222,7 @@ Each of the four styles (Classic, Softies, Gearheads, Punks) has the same eleven
 
 The moments still to build, in three phases. Each one is usable on its own.
 
-**Already built:** reacting to playback, yawning and drooping late at night, presents and confetti when one is opened, the notepad and magnifying glass, and all three phases below.
+**Already built:** reacting to playback, yawning and drooping late at night, presents and confetti when one is opened, the notepad, magnifying glass, box, easel and scissors, and all three phases below.
 
 ### Phase 1: Expressions and everyday moments (built)
 

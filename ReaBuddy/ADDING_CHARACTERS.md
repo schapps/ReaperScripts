@@ -32,6 +32,7 @@ All in `Lib/Characters/`.
 - Rest, small size: can you tell what animal it is?
 - Petted, yawn, cheer: are the paws where they should be, and is the face still visible?
 - Magnifying glass: is it over the eye? If not, set `hands = {peer = {...}}`.
+- Box, easel and scissors (`sheet props`): do the paws line up, and does the easel stay inside the canvas?
 - Startled and swung: does anything come apart or cross over, like long ears?
 - Skins: does the face still read on the darkest and lightest?
 

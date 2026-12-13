@@ -181,6 +181,9 @@ for _, e in ipairs(M.EMOTES) do
   CLIPS[e.id] = e.length
 end
 
+-- Where things are in Props.lua, for the paws to line up with. Set by whoever loads both.
+M.EASEL, M.ITEM = nil, nil
+
 -- What it does along with you. n: seconds since it started. Each is lively for a few
 -- seconds and then mostly just holds its prop, so it's a joke and not a distraction.
 local ACTS = {}
@@ -274,6 +277,65 @@ function ACTS.gift(self, q, n, dt)
   q.smile, q.ear_perk, q.brow = 1, 0.6, 0.5
   q.eye_open = max(q.eye_open, 1.05)
   q.squash = q.squash + 0.02 * sin(self.t * 5)
+end
+
+-- Hugs a big box: gives it a shake, peeks in, then holds on to it
+function ACTS.box(self, q, n, dt)
+  local shaking = n > 0.5 and n < 1.7 or encore(self, n, dt, 1)
+  local jolt = shaking and sin(self.t * 24) * 3 or 0
+  hands(q, {-47, -38 + jolt, 47, -38 - jolt})
+  q.smile, q.ear_perk = 0.75, 0.3
+  q.lean = q.lean + jolt * 0.006
+  if shaking then q.brow, q.face_y, q.head_tilt = 0.7, 0.5, 0.1
+  elseif n > 2.1 and n < 4.4 then   -- what's in there?
+    local look = sin((n - 2.1) * 2.7)
+    q.face_x, q.face_y, q.brow = look * 0.5, 1, 0.8
+    q.head_y, q.head_tilt = q.head_y + 3, look * 0.07
+    q.eye_open = max(q.eye_open, 1.04)
+  end
+end
+
+-- Paints a rainbow on an easel, then leans back to admire it
+function ACTS.paint(self, q, n, dt)
+  local w = self.spots.write
+  q.smile = 0.6
+  if encore(self, n, dt, 6.4) and self.ink >= 4 and self.jot > 6 then self.ink = 0 end   -- fresh canvas
+  if n > 0.6 and self.ink < 4 then
+    self.ink, self.done_t = min(4, self.ink + dt * 0.8), self.t
+    local e, band = M.EASEL, min(3, floor(self.ink))
+    local a, r = pi * (1 + min(1, self.ink - band)), e.r - band * e.band
+    hands(q, {w[1], w[2] - 8, e.x + cos(a) * r - e.reach_x, e.y + sin(a) * r * 1.5 - e.reach_y})
+    q.face_x, q.face_y = 0.75 + cos(a) * 0.15, 0.2
+    q.head_tilt, q.brow = 0.06, 0.2
+    q.lean = q.lean + 0.02
+  else
+    hands(q, {w[1], w[2] - 8, M.EASEL.x - 34, w[2]})
+    if self.ink >= 4 and self.t - (self.done_t or -1e9) < 2.6 then   -- not bad!
+      q.face_x, q.face_y, q.head_tilt = 0.7, 0, -0.13
+      q.eye_happy, q.smile, q.ear_perk = 1, 1, 0.5
+    end
+  end
+end
+
+-- Snips an item into pieces, and starts on a new one now and then
+function ACTS.split(self, q, n, dt)
+  local w, I = self.spots.write, M.ITEM
+  local x, y = w[1] - 2, w[2] - 12
+  if encore(self, n, dt, 4) and self.ink >= 4 and self.jot > 3.6 then self.ink = 0 end
+  if n > 0.7 and self.ink < 4 then
+    self.ink = min(4, self.ink + dt * 1.15)
+    local cut = min(3, floor(self.ink))
+    local f = self.ink - cut
+    local along = cut + (self.ink < 4 and smooth((f - 0.6) / 0.4) or 0)   -- on to the next cut
+    hands(q, {x, y, x + I.x + I.length - min(3, along) * I.piece - I.piece, y + I.y + 32})
+    q.face_x, q.face_y = 0.2 - cut * 0.12, 0.85
+    q.focus, q.smile = 1, 0.5
+    q.eye_open = min(q.eye_open, 0.98)
+    if f > 0.4 and f < 0.6 then q.head_y = q.head_y + 2 end
+  else
+    hands(q, {x, y, self.spots.lowered[3], self.spots.lowered[4] + 8})
+    q.smile = 0.7
+  end
 end
 
 function M.new(character)

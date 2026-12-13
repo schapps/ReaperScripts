@@ -20,6 +20,7 @@ local D       = dofile(script_dir .. "Lib/Draw.lua")(ImGui)
 local Characters = dofile(script_dir .. "Lib/Characters.lua")(script_dir .. "Lib/")
 local Motion  = dofile(script_dir .. "Lib/Motion.lua")
 local Props   = dofile(script_dir .. "Lib/Props.lua")
+Motion.EASEL, Motion.ITEM = Props.EASEL, Props.ITEM   -- for the paws to line up with
 local Accessories = dofile(script_dir .. "Lib/Accessories.lua")
 local Progress = dofile(script_dir .. "Lib/Progress.lua")
 local X       = dofile(script_dir .. "Lib/Draw.lua")(ImGui)   -- a layer of its own for effects, so they don't redraw the buddy

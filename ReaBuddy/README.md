@@ -36,7 +36,7 @@ ReaBuddy is tested on REAPER 7, and uses these packages from [ReaPack](https://r
 | Package | Needed for |
 | --- | --- |
 | **ReaImGui** 0.10 or newer | Everything |
-| **js_ReaScriptAPI** (optional) | Reacting to other script windows, and Cmd+click or Ctrl+click for emotes |
+| **js_ReaScriptAPI** (optional) | Reacting to other windows, and Cmd+click or Ctrl+click for emotes |
 
 Until it's released on ReaPack:
 
@@ -95,11 +95,16 @@ Your buddy never speaks. It uses its body and small graphics over its head.
 <tr>
 <td align="center"><img src="images/renaming.gif" width="220" alt="A plush beaver writing on a notepad"><br><b>Renaming</b><br>Takes notes while you use <a href="../Renamer/README.md">The Last Renamer</a></td>
 <td align="center"><img src="images/searching.gif" width="220" alt="A fox looking through a magnifying glass"><br><b>Searching</b><br>Gets out a magnifying glass in the Media Explorer, nvk_SEARCH and the <a href="../ReaStartDashboard/README.md">ReaStart Dashboard</a></td>
+<td align="center"><img src="images/boxing.gif" width="220" alt="A plush red panda holding a cardboard box labeled SUBPROJ"><br><b>Subprojects</b><br>Carries a big box in <a href="../Subprojects/README.md">Create Subproject and Subproject Manager</a></td>
+</tr>
+<tr>
+<td align="center"><img src="images/painting.gif" width="220" alt="A penguin painting a rainbow on an easel"><br><b>Coloring</b><br>Paints a rainbow in rodilab's Color palette</td>
+<td align="center"><img src="images/splitting.gif" width="220" alt="An otter cutting an item up with scissors"><br><b>Splitting</b><br>Snips up an item in REAPER's Dynamic split items window</td>
 <td></td>
 </tr>
 </table>
 
-The last two need js_ReaScriptAPI, and only happen while that window has focus.
+The last five need js_ReaScriptAPI, and only happen while that window has focus.
 
 ### Rest and late nights
 
@@ -310,7 +315,7 @@ In `Data/ReaBuddy/save.txt` inside your REAPER resource folder
 move your buddy to another machine, copy that folder. Your chosen character,
 outfit and settings are kept separately by REAPER, so pick those again.
 
-**It doesn't react to the Renamer, Media Explorer, nvk_SEARCH or ReaStart.**
+**It doesn't react to other windows, like the Renamer or Media Explorer.**
 Install js_ReaScriptAPI from ReaPack and restart REAPER.
 
 **My hat disappeared.**
