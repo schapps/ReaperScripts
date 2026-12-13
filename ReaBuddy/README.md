@@ -184,7 +184,8 @@ also where you change outfits. Everything is bought with points, never money.
 
 Any character can wear any accessory. There are five slots, so you can combine
 something for the head, the eyes, the neck and the back, plus something to hold.
-Each slot has its own tab in the shop.
+Each slot has its own tab in the shop. To take something off, pick **Nothing** at the
+start of its tab.
 
 ![Twelve characters wearing different combinations of accessories](images/outfits.png)
 

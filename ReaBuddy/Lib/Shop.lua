@@ -14,7 +14,8 @@ local PREVIEW_W = 250
 -- host: {
 --   characters, accessories, motion, progress, newdraw (a fresh Draw layer)
 --   now()       {char = id, skin = id, worn = {slot = id}, emote = id}: what's in use
---   use(item)   puts it on, or takes it off if it's an outfit piece already worn
+--   use(item)   puts it on, or takes it off if it's an outfit piece already worn. One without an
+--               id empties its slot
 --   typing(on)  lets the keyboard through, which is off otherwise
 --   bought(item)
 -- }
@@ -34,12 +35,15 @@ return function(ctx, ImGui, theme, host)
       price = Characters.free[id] and 0 or Characters.price, group = Characters[id].family})
   end
   local SLOT_NAME = {head = "Head", eyes = "Glasses", neck = "Neck", back = "Back", hand = "Held"}
-  local by_slot = {}   -- one tab each
+  local by_slot = {}   -- one tab each, starting with a card for wearing nothing, which has no id
+  for _, slot in ipairs(Accessories.SLOTS) do
+    local none = {key = "none:" .. slot, kind = "wear", name = "Nothing", price = 0, slot = slot}
+    by_key[none.key], by_slot[slot] = none, {none}
+  end
   for _, a in ipairs(Accessories.list) do
     add("Outfits", {key = "wear:" .. a.id, kind = "wear", id = a.id, name = a.name, price = a.price or 0,
       goal = progress.milestone("wear:" .. a.id), slot = a.slot})
-    local list = by_slot[a.slot] or {}
-    by_slot[a.slot] = list
+    local list = by_slot[a.slot]
     list[#list + 1] = by_key["wear:" .. a.id]
   end
   for _, e in ipairs(Motion.EMOTES) do
@@ -118,7 +122,11 @@ return function(ctx, ImGui, theme, host)
     if item.kind == "wear" then
       D.translate(x + w / 2, y + h / 2)
       D.scale(h / 92)
-      Accessories.icon(D, Accessories.by_id[item.id], Motion.REST)
+      if item.id then Accessories.icon(D, Accessories.by_id[item.id], Motion.REST)
+      else
+        D.ellipse(0, 0, 22, 22, nil, 0x8A9098FF, 4)
+        D.line({-15.5, 15.5, 15.5, -15.5}, 0x8A9098FF, 4)
+      end
     elseif item.kind == "loadout" then
       local l = item.look
       local char = Characters[l.char]
@@ -306,10 +314,12 @@ return function(ctx, ImGui, theme, host)
       end
     else
       local used = in_use(item, now)
+      local nothing = item.kind == "wear" and not item.id
       if item.kind == "emote" then centered("Double-click your buddy to see it", w, 0xA0A0A0FF)
+      elseif nothing and not used then centered("Instead of: " .. Accessories.by_id[now.worn[item.slot]].name, w, 0xA0A0A0FF)
       else centered(used and "In use" or "Yours", w, 0xA0A0A0FF) end
-      if item.kind == "wear" or not used then
-        local label = used and "Take off" or item.kind == "char" and "Choose" or item.kind == "emote" and "Use this one" or "Wear"
+      if item.kind == "wear" and not nothing or not used then
+        local label = (used or nothing) and "Take off" or item.kind == "char" and "Choose" or item.kind == "emote" and "Use this one" or "Wear"
         if used then
           if ImGui.Button(ctx, label, w, button_h) then host.use(item); selected = nil end
         elseif theme.PrimaryButton(ctx, label, w, button_h) then host.use(item) end
@@ -341,6 +351,7 @@ return function(ctx, ImGui, theme, host)
     text(fit(item.name or item.look.name, CARD_W - 12), ty, 0xE6E6E6FF)
     if item.kind == "loadout" and not used then text(Characters[item.look.char].name, ty + line + 2, 0xA0A0A0FF)
     elseif used then text("In use", ty + line + 2, theme.GetAccentColor())
+    elseif item.kind == "wear" and not item.id then   -- nothing to own
     elseif mine then text("Yours", ty + line + 2, 0xA0A0A0FF)
     elseif item.goal then text(("%d of %d %s"):format(min(item.goal.goal, progress:progress(item.goal)), item.goal.goal, item.goal.unit), ty + line + 2, 0xA0A0A0FF)
     elseif item.level then text(("Level %d present"):format(item.level), ty + line + 2, 0xA0A0A0FF)
