@@ -1,0 +1,286 @@
+# ReaBuddy: spec
+
+Status: draft 2, 2026-12-12. Items marked **SPIKE** still need a quick test in REAPER; **TESTED** ones were confirmed by the feel test (REAPER 7.82, macOS).
+
+## What it is
+
+A small animal that lives in a REAPER window, reacts to what you're doing, and cheers you on. Time spent working together builds friendship, and friendship unlocks accessories and special skins to dress it up with.
+
+## Principles
+
+1. **It looks after you.** No hunger, sickness, death or sadness. Come back after a month and it's delighted to see you.
+2. **It never interrupts.** No popups, no focus stealing, no sound by default. It reacts in its own window only.
+3. **It goes quiet when it matters.** No expressions or tricks while recording.
+4. **It rewards showing up, not grinding.** Points come mostly from normal work. Nothing is lost by taking a day off, so there are no streaks.
+5. **It stays out of the project.** It only reads project state: no undo points, no dirty flag, nothing saved in the RPP.
+6. **It's for everyone who uses REAPER.** Sound designers, editors, podcasters and musicians. Any wording says "session" or "sound", not "song" or "track of the year", and nothing depends on a project having a meaningful tempo.
+
+## Buddies
+
+The bears are free from the start and the rest are bought with points (see Shop). The user picks one, names it, and chooses a skin. Switching animals keeps friendship and accessories. Built: bear, fox, rabbit, frog, beaver, shark, cat, dog. Later: pig, raccoon, owl.
+
+Characters come in **families**, each with its own art style and cast:
+
+- **Softies**: plush toys (proposed look, replacing the feel-test bear's outlined style). No outlines; the edge is short, soft fur, with only a few fur marks inside so the shapes stay clean. Each animal gets its own fabric: curly for the bear, brushed for the fox, long and fluffy for the rabbit. Small bead eyes set low and wide, a stitched nose and mouth, suede paw pads, visible seams, floppy limbs and a weighted bottom. The face stays tiny, so emotion also comes from the body: ears droop, fur puffs up when startled. Inspired by plush toys in general; don't copy any brand's actual characters.
+  - TESTED: the plush bear is built (`Lib/Characters/Plush.lua`, `PlushBear.lua`) and can be picked in the right-click menu under Buddy. It adds about 6-8% of one CPU core in REAPER, against 4-5% for the original bear, which was over the 5% target. Since then the last drawing is reused until something moves by about half a pixel: about 0.95 ms a frame on average instead of 1.45, or roughly 3% of a core. Compare ms per frame, not CPU %, which shifts with the Mac's clock speed. A ReaImGui context that skips a frame is deleted, so frames can't simply be skipped.
+- **Gearheads**: animals built like studio gear. Knobs, faders and fins for ears, and a screen for a face that can show expressions, meters or symbols.
+- **Punks**: street art. Fat marker lines, spray paint, drips, studs, patches and attitude.
+
+Concept art: https://claude.ai/artifact/8dzq3DuTaacA9ndhYoa3C3 (Families page, private).
+
+Each animal has the same abilities and one signature idle move: the pig wiggles its snout, the rabbit flops an ear, the bear scratches its back, the fox curls up in its tail.
+
+## What it does
+
+What's built and what's still to come is under "Development phases".
+
+| Moment | Reaction |
+|---|---|
+| Script opens | Waves and greets you by time of day |
+| Playback | Listens and reacts to the sound: sways with the level, ears perk up at quiet details, startled hop at a sudden loud hit |
+| Recording | Puts on headphones and sits still, with no expressions |
+| Recording stops | Claps |
+| Project saved | Small thumbs up |
+| Render running | Watches with anticipation |
+| Render ends | Confetti and a proud dance |
+| Lots of edits in a short time | Focused face, sleeves rolled up |
+| About 90 minutes of continuous work | Stretches and suggests a break, once |
+| No activity for 5 minutes | Dozes off, then wakes happily when you return |
+| Late at night | Gets sleepier as the night goes on (see below) |
+| Level up | Presents the new accessory or skin as a gift to open |
+
+**Late nights** play out in stages, starting from a bedtime the user can set (default 11 pm) and ending at 5 am:
+
+1. **Bedtime**: the occasional yawn and slow blinks.
+2. **An hour later**: changes into pajamas, rubs its eyes, yawns more often.
+3. **Two and a half hours later**: nods off, catches itself and pretends it was awake the whole time.
+
+It's company, never a telling-off. A render finishing still gets confetti, just a very sleepy dance. Right-click > **Say goodnight** tucks it in and closes the window. Late nights can be turned off in Settings.
+
+**Expressions, not speech.** The buddy is silent. It shows feelings with its body and with small graphics above its head, like anime characters do (see Phase 1). Spoken lines are deferred and may never be added. The short labels for a level up, a present or a new item stay, since they carry information.
+
+## Interacting
+
+- **Click**: pet it. **Double-click**: it does a trick.
+- **Drag**: pick it up; it dangles, then lands.
+- **Right-click**: menu for Wardrobe, Stats, Settings, Say goodnight, Close.
+- **Treat**: one per day, from the menu. Purely a bonus; skipping it has no effect.
+
+Any modifier-click gets a tooltip.
+
+## Friendship and unlocks
+
+Two numbers grow together, at the same rate:
+
+- **Friendship** never goes down. It sets the level, and some levels come with a present to open.
+- **Points** are for spending in the shop. Buying something never lowers the level.
+
+Nothing is random and nothing costs real money. Built: earning, levels, presents and the save file (`Lib/Progress.lua`). Rainbow fur is the level 3 present, reachable after about 2 to 2.5 active hours.
+
+| Source | Points | Daily cap |
+|---|---|---|
+| Active minute in REAPER | 1 | none |
+| Render finished | 5 | 15 |
+| Recording finished | 2 | 10 |
+| Petting | 2 | 10 |
+
+A minute is active if the project changed, the transport ran, or the edit cursor moved in the last 2 minutes. Looped playback with no other activity stops counting after 15 minutes.
+
+Going from level *n* to *n+1* costs `60 + 30 × (n − 1)` points. Level 2 takes about an hour. At five active hours a day, level 20 takes just under four working weeks. These numbers live in one table so they're easy to tune.
+
+**Skins** change a character's colors, separately from what it wears, so any accessory goes with any skin. Each character has its own list and remembers which one is on.
+
+- **Natural colors are free** from the start: brown and grey (both built for the plush bear), dark brown, cream, panda.
+- **Special skins are earned** through friendship: rainbow and other playful ones. The wardrobe shows them as silhouettes until then, like accessories.
+
+A skin is one fur color, or a list of colors for each body part (ears, head, body, arms, legs). Built: rainbow, marked `special`; it can be picked freely until friendship exists. Panda can use the same setup, plus eye patches. Earning a special skin unlocks it for every character that has it.
+
+**Accessories** are built in four slots (see Shop). Ideas not built yet, including held items and backgrounds:
+
+- Head: beanie, party hat, fluffy mic windscreen, crown, flower
+- Face: round glasses, sunglasses, mustache
+- Neck: scarf, bow tie, bandana, cape
+- Held: coffee mug, boom mic, field recorder, foley shoe
+- Background: studio, campsite, forest field recording, night sky
+
+**Milestones** unlock a few extras, with hints shown in the wardrobe: 100 renders (golden headphones), saying goodnight for the first time (nightcap), first anniversary (cake).
+
+## Shop and emotes
+
+Built (`Lib/Shop.lua`, right-click > Shop and wardrobe). It's one window for buying and for dressing up, so it replaces the separate wardrobe. Clicking anything tries it on in a live preview, bought or not. There are no timers or limited offers.
+
+| What | Price | Notes |
+|---|---|---|
+| Characters | 200 | The four bears are free, one per style plus the classic one |
+| Outfits | 40 to 150 | 14 pieces in four slots: head, glasses, neck, back. Any character can wear any of them |
+| Special skins | 150 | Midnight and Candy. One purchase unlocks it for every character |
+| Emotes | 40 to 120 | 10, of which Twirl and Wave are free |
+
+- Rainbow stays a level present and is never sold.
+- One emote is equipped at a time. Double-click does it, and so does Ctrl+click (Cmd on a Mac) when js_ReaScriptAPI is installed. A tooltip lists what clicks do.
+- A hat replaces a character's own hair or headwear.
+- A day with five active hours earns roughly 300 points. These prices and the four free bears are agreed for now (2026-12-12), to adjust after using it for a while.
+
+## Windows
+
+1. **Buddy**: the main window. Floats with no title bar and a transparent background by default, and can be docked. Scales with its size.
+2. **Wardrobe**: buddy preview on the left, slots and items on the right. Locked items appear as silhouettes with the level that unlocks them.
+3. **Stats**: friendship, time together, renders, recordings, days worked together. Framed as memories, not productivity scores.
+4. **Settings**: animal, name, color, break reminders, late nights and bedtime, reduced motion, start with REAPER, reset.
+
+Wardrobe, Stats and Settings use the shared `Common/ReaImGuiTheme.lua`.
+
+## Art
+
+**Vector art drawn in code** with ReaImGui draw lists, as a simple puppet.
+
+- A character owns its whole look: drawing, size, petting area, and named hand positions ("cheeks", "up", "yawn"). Movement only sends it pose numbers, so a completely different art style can be added later without touching the rest.
+- The first four animals share one round body; each supplies only its ears, snout, tail and markings.
+- Every character marks the same accessory spots (back, neck, eyes, head, hand), so one accessory fits all of them. A very different style may need its own versions.
+- Poses are sets of numbers that blend smoothly. Fur color is a setting, and it stays sharp at any size.
+
+## Technical design
+
+Lua and ReaImGui 0.10, packaged through ReaPack like Rolling Recorder.
+
+```
+ReaBuddy/
+  ReaBuddy.lua              main action, windows, loop
+  Lib/Session.lua           watches REAPER for saves, edits, recordings and renders
+  Lib/Rest.lua              idle time, breaks and bedtime
+  Lib/Watch.lua             which tool has focus
+  Lib/Brain.lua             events -> mood, animation, expressions, with cooldowns
+  Lib/Progress.lua          points, levels, unlocks, save file
+  Lib/Motion.lua            poses, clips and blending; knows nothing about looks
+  Lib/Draw.lua              vector shapes on a ReaImGui draw list
+  Lib/Characters.lua        list of characters, and what each one must provide
+  Lib/Characters/*.lua      one file per character, plus RoundBody.lua, the shared round body
+  Lib/Accessories.lua       accessory drawing and unlock levels
+  Lib/Expressions.lua       graphics above the head
+```
+
+Brain and Progress make no REAPER calls, so they can be tested with fake events and a fake clock.
+
+**Detecting events** (polled about 4 times a second, separate from drawing):
+
+- Edits: `GetProjectStateChangeCount`
+- Play and record: `GetPlayState`
+- Sound level: `Track_GetPeakInfo` on the master track, read every frame during playback and smoothed
+- Render: `EnumProjects(0x40000000)` returns the project being rendered. **TESTED**: the script keeps running during a normal render. A render started from inside another script freezes all scripts until it's done, so the buddy misses it. `GetPlayState` says "playing" during a render, so check for rendering first.
+- Finished or cancelled: **TESTED**. `RENDER_STATS` is filled in *while* rendering, so it can't be read the moment a render ends. A finished render stops "playing" right away and keeps its stats, even if its window stays open. A cancelled one keeps "playing" until its window closes, and only then are the stats cleared. So wait for the play state to stop, then look at the stats (`Lib/Session.lua`).
+- Save: `IsProjectDirty` goes from dirty to clean while `GetProjectStateChangeCount` stays the same. **TESTED**: undoing back to the saved state leaves the project dirty, so it isn't mistaken for a save.
+- Recording: **TESTED**. `GetPlayState` only knows about the tab in front, so use `GetPlayStateEx` on the project that started recording.
+- Edits: **TESTED**. `GetProjectStateChangeCount` also goes up for selections, sometimes without an undo point. It doesn't for moving the cursor, zooming or playback.
+- Switching project tabs resets the baselines, so a switch is never mistaken for an edit or a save.
+
+**Saving progress**: one file in the REAPER resource folder under `Data/ReaBuddy/`, with a version number. Written every few minutes, on level up and on exit, to a temp file first and then renamed. The previous copy is kept as a backup. Everything stays on the user's machine.
+
+**Single instance**: running the action again toggles the buddy off, so two copies never write the same save file.
+
+**Start with REAPER**: opt-in. It adds a clearly marked block to `__startup.lua`, and turning it off removes only that block.
+
+**Window behavior**: no collapse button, since collapsing a ReaImGui window can corrupt its state until REAPER restarts. After petting the buddy, the spacebar must still control REAPER's transport: the ImGui context uses `ConfigFlags_NoKeyboard` for this. **TESTED** with real clicks.
+
+**Performance**: target under 5% of one core, all day. **TESTED**: an empty ReaImGui window already costs about 1%, and the feel-test bear added roughly 1-6% in noisy measurements, at about 1 ms per frame. ReaImGui closes a window that skips frames, so we can't save CPU by drawing less often; keep each frame cheap instead.
+
+## Build order
+
+1. **Feel test**: one bear in a floating and docked window, with idle, blink, petting, a yawn and reacting to playback. Resolve every SPIKE here. Continue only if it's charming.
+2. **Reactions**: the watcher and all moments in the table, split into the three development phases below.
+3. **Friendship**: points, save file, level-up gift, wardrobe with 6 accessories.
+4. **Content**: all four animals, the full accessory set, stats, settings.
+5. **Release**: README with screenshots and a GIF, ReaPack package.
+
+## Not in the first release
+
+Sound effects, mini-games, multiple buddies at once, seasonal items, sharing or leaderboards, user-made accessories, AI chat.
+
+## Decisions
+
+- **Name**: ReaBuddy. Roadie was dropped because it leans toward music.
+- **Art**: vector, drawn in code, in three families: Softies, Gearheads and Punks.
+- **Home**: floating with a transparent background by default.
+- **Break reminders**: on by default, once per 90 minutes.
+- **Speech**: deferred (2026-12-12). Silent, with graphics above the head instead.
+
+## Reacting to the tool in use
+
+The buddy joins in with what you're doing: in The Last Renamer it takes out a notepad and pencil, and in ReaStart Dashboard it looks around through a magnifying glass.
+
+- **Focus, not open windows.** Many scripts stay docked all day, so only the focused window counts (`Lib/Watch.lua`). It must keep focus for 0.6 s. The buddy carries on for 4 s afterward, so hopping to the arrange view and back is calm.
+- **Short.** It writes for a few seconds, then mostly holds the pad and jots a line now and then. Nothing while recording.
+- Props live in `Lib/Props.lua`; tools are a list of window titles in `Watch.lua`. ReaStart's windows have no titles, so it's recognized by its toggle action and, when docked, its docker. Giving those windows titles in the extension would be simpler and sturdier.
+- Needs js_ReaScriptAPI. Without it there are no reactions and no errors.
+- Ideas: broom (Project Cleanup), stethoscope (Project Health Monitor), boom mic (Rolling Recorder), tea during long renders. Props could be earned by using the tool for the first time.
+
+## Cast
+
+Each of the four styles (Classic, Softies, Gearheads, Punks) has the same eight animals: bear, fox, rabbit, frog, beaver, shark, cat and dog (a beagle). That's 32 characters. The cat is inspired by Toro Inoue, but must stay its own design: it has its own tail, paws, outfits and name. `ADDING_CHARACTERS.md` is the guide for adding more.
+
+## Development phases
+
+The moments still to build, in three phases. Each one is usable on its own.
+
+**Already built:** reacting to playback, yawning and drooping late at night, presents and confetti when one is opened, the notepad and magnifying glass, and all three phases below.
+
+### Phase 1: Expressions and everyday moments (built)
+
+**Expressions** (`Lib/Expressions.lua`): small graphics that pop up above or beside the head, hold for a moment, then fade.
+
+| Graphic | Meaning | Used for |
+|---|---|---|
+| Sparkles | Delighted | Greeting, finished render |
+| Hearts | Loved | Petting |
+| ! | Surprised | Sudden loud sound, waking up |
+| ? | Curious | Now and then while searching with the magnifying glass |
+| Star | Well done | Saving, finished recording |
+| Sweat drop | Working hard | Lots of quick edits |
+| Three dots | Waiting | Long render |
+| Zzz | Asleep | Dozing, nodding off late at night |
+| Teacup | Time for a break | Break reminder |
+
+- Vector shapes drawn in code, one at a time, readable at the smallest size. They go above hats and ears (`char.top`).
+- One set of shapes in three finishes: stitched felt for Softies, glowing pixels for Gearheads, spray paint for Punks.
+- Nothing that reads as anger, sadness or blame, like anger marks or tears.
+
+**Deciding what to show** (`Lib/Brain.lua`): takes events and picks one reaction. No REAPER calls, so it can be tested with a fake clock.
+
+- When moments overlap, the first in this list wins: recording, being picked up or petted, presents and level ups, render, greeting, saving, tool props, quick edits, break reminder, dozing.
+- A missed reaction is dropped, not saved for later. Level ups, presents and break reminders wait for a quiet moment.
+
+**Moments**
+
+- **Greeting**: waves with sparkles when the script opens; sleepier late at night. At most once an hour, so restarting the script doesn't repeat it.
+- **Saving**: thumbs up with a star. At most once every 10 minutes; other saves get a small nod.
+- **Rendering**: watches with anticipation, with three dots if it takes over 20 seconds.
+- **Render finished**: confetti, sparkles and a proud dance. Nothing if it was cancelled. Renders under 5 seconds get a short cheer, so batches of small files don't set off constant confetti.
+
+Also built: one confetti party a minute at most, so a render queue gets short cheers after the first. Reactions never interrupt an emote you asked for. `DevTools/ReaBuddy/test_brain.lua` tests the choices, and `DevTools/ReaBuddy/sheet expressions` draws every graphic on everyone.
+
+### Phase 2: Working along with you (built)
+
+- **Recording**: puts on studio headphones and sits still, with no expressions. Shop hats come off until recording ends; the flower stays. If it's already wearing the shop headphones, it keeps them.
+- **Recording finished**: takes them off and claps, with a star. Only after recordings over 5 seconds, the same rule as for points. After shorter ones it just takes the headphones off.
+- **Quick edits**: focused face, sleeves rolled up, and a sweat drop now and then. Its paws tap along with every edit. Starts at 20 edits in a minute and ends after 20 seconds without one. Tool props take priority.
+
+A recording keeps going in its own tab, so the headphones stay on while looking at another one. Clicking around to select things isn't an edit, and a long fader move or written automation is one edit. The numbers are at the top of `Lib/Brain.lua`. `DevTools/ReaBuddy/sheet working` draws all of it on everyone.
+
+Still open: whether 20 edits a minute feels right in normal use.
+
+### Phase 3: Rest and time (built)
+
+- **Dozing off**: falls asleep with Zzz after 5 minutes idle, then wakes with "!" and a happy stretch. Idle means no mouse movement, edits, cursor moves, playback, recording or rendering, so a long listen never puts it to sleep.
+- **Break reminder**: stretches and shows a teacup after 90 minutes of continuous work. Five minutes away from REAPER count as a break and restart the clock, even if the mouse is busy in another program. If you keep working, it shows again 90 minutes later. It waits for recording, playback, renders, bursts of edits and tools to end.
+- **Late nights**: an hour after bedtime it puts on a nightcap, which replaces shop headwear, and rubs its eyes every few minutes. An hour and a half after that it also nods off, catches itself with "!" and looks around innocently. Dances are very sleepy.
+- **Say goodnight**: in the menu at any hour. It pulls up a blanket, falls asleep, and the window closes after 5 seconds. A click keeps it up.
+- **Options**: break reminders, late nights and bedtime (9 pm to 2 am) are in the right-click menu until the settings window exists.
+
+Timing is in `Lib/Rest.lua`, tested with a fake clock by `DevTools/ReaBuddy/test_rest.lua`. `DevTools/ReaBuddy/sheet resting` draws all of it on everyone. Asleep it redraws about a third as often as awake, and costs about the same with the Zzz.
+
+## Next, in order
+
+1. Stats and settings windows, and a name for the buddy.
+2. More props for tools (see the ideas above) and more animals: pig, raccoon, owl.
+3. Release: README, screenshots, GIF, ReaPack package.
+
+Alongside all of this: tune prices and friendship, and pick out characters that need another pass.

@@ -1,0 +1,240 @@
+-- @noindex
+-- Small vector drawing layer over a ReaImGui draw list: a 2D transform stack plus
+-- filled/outlined shapes. Everything is turned into transformed points, so shapes can
+-- be squashed, rotated and mirrored freely.
+
+local cos, sin, pi, sqrt, abs = math.cos, math.sin, math.pi, math.sqrt, math.abs
+
+return function(ImGui)
+  local D = {}
+  local dl
+  local m = {1, 0, 0, 1, 0, 0}  -- x' = a*x + c*y + e, y' = b*x + d*y + f
+  local stack = {}
+
+  -- Every ImGui call is remembered, so a frame where nothing moved can be drawn again
+  -- without working it all out: see D.replay. Each call keeps its own reaper.array, reused
+  -- by length the next time around.
+  local ops, count = {}, 0
+  local arrays, used = {}, {}
+  local function put(f, ...)
+    count = count + 1
+    local op = ops[count]
+    if not op then op = {}; ops[count] = op end
+    op.f, op.n = f, select("#", ...)
+    op[1], op[2], op[3], op[4], op[5], op[6], op[7], op[8], op[9], op[10], op[11] = ...
+    f(dl, ...)
+  end
+
+  function D.begin(draw_list)
+    dl, m, stack, count = draw_list, {1, 0, 0, 1, 0, 0}, {}, 0
+    for n in pairs(used) do used[n] = 0 end
+  end
+
+  -- Repeats everything drawn since D.begin, at the same place on screen.
+  function D.replay(draw_list)
+    for i = 1, count do
+      local op = ops[i]
+      op.f(draw_list, table.unpack(op, 1, op.n))
+    end
+  end
+
+  function D.push() stack[#stack + 1] = {table.unpack(m)} end
+  function D.pop() m = table.remove(stack) end
+
+  function D.translate(x, y)
+    m[5], m[6] = m[1] * x + m[3] * y + m[5], m[2] * x + m[4] * y + m[6]
+  end
+  function D.scale(x, y)
+    y = y or x
+    m[1], m[2], m[3], m[4] = m[1] * x, m[2] * x, m[3] * y, m[4] * y
+  end
+  function D.rotate(r)
+    local c, s = cos(r), sin(r)
+    local a, b, c2, d = m[1], m[2], m[3], m[4]
+    m[1], m[2], m[3], m[4] = a * c + c2 * s, b * c + d * s, c2 * c - a * s, d * c - b * s
+  end
+
+  local function det() return m[1] * m[4] - m[2] * m[3] end
+  local function width(w) return w * sqrt(abs(det())) end
+
+  -- Flat {x1, y1, x2, y2...} in local units -> reaper.array in screen pixels.
+  -- Fills need clockwise points to be antialiased, so mirrored shapes are reversed.
+  local buf = {}
+  local function emit(pts, n)
+    n = n or #pts
+    local pool = arrays[n]
+    if not pool then pool = {}; arrays[n] = pool; buf[n] = {} end
+    local k = (used[n] or 0) + 1
+    used[n] = k
+    local arr = pool[k]
+    if not arr then arr = reaper.new_array(n); pool[k] = arr end
+    local out = buf[n]
+    local a, b, c, d, e, f = m[1], m[2], m[3], m[4], m[5], m[6]
+    local flip = a * d - b * c < 0
+    for i = 1, n, 2 do
+      local x, y = pts[i], pts[i + 1]
+      local o = flip and n - i or i
+      out[o], out[o + 1] = a * x + c * y + e, b * x + d * y + f
+    end
+    arr.copy(out)  -- one call instead of one per number
+    return arr
+  end
+
+  -- Closed shape. fill/stroke may be nil.
+  function D.shape(pts, fill, stroke, w, concave)
+    local arr = emit(pts)
+    if fill then
+      if concave then put(ImGui.DrawList_AddConcavePolyFilled, arr, fill)
+      else put(ImGui.DrawList_AddConvexPolyFilled, arr, fill) end
+    end
+    if stroke then
+      put(ImGui.DrawList_AddPolyline, arr, stroke, ImGui.DrawFlags_Closed, width(w or 2))
+    end
+  end
+
+  local circles = {}  -- unit circles by point count
+  local function circle(n)
+    local c = circles[n]
+    if not c then
+      c = {}
+      for i = 0, n - 1 do
+        c[#c + 1], c[#c + 2] = cos(i / n * 2 * pi), sin(i / n * 2 * pi)
+      end
+      circles[n] = c
+    end
+    return c
+  end
+
+  function D.ellipse(x, y, rx, ry, fill, stroke, w)
+    if rx <= 0.05 or ry <= 0.05 then return end
+    -- Just enough points to look round at this size, in steps of 4 so arrays get reused
+    local n = 4 * math.max(2, math.min(12, math.ceil(sqrt(width(math.max(rx, ry))) * 1.1)))
+    local unit, pts = circle(n), {}
+    for i = 1, n * 2, 2 do
+      pts[i], pts[i + 1] = x + unit[i] * rx, y + unit[i + 1] * ry
+    end
+    D.shape(pts, fill, stroke, w)
+  end
+
+  -- Ellipse with everything above y = top cut off flat (a drooping eyelid).
+  function D.ellipse_cut(x, y, rx, ry, top, fill)
+    local k = math.max(-1, math.min(0.98, (top - y) / ry))
+    local a0 = math.asin(k)
+    local pts = {}
+    for i = 0, 24 do
+      local a = a0 + (pi - 2 * a0) * i / 24
+      pts[#pts + 1] = x + cos(a) * rx
+      pts[#pts + 1] = y + sin(a) * ry
+    end
+    D.shape(pts, fill)
+  end
+
+  -- Closed smooth curve through control points given clockwise {x1, y1, x2, y2...}.
+  function D.blob(c, fill, stroke, w)
+    local n, pts = #c // 2, {}
+    local function p(i) i = (i % n) * 2; return c[i + 1], c[i + 2] end
+    for i = 0, n - 1 do
+      local x0, y0 = p(i - 1); local x1, y1 = p(i)
+      local x2, y2 = p(i + 1); local x3, y3 = p(i + 2)
+      for s = 0, 4 do
+        local t = s / 5
+        local t2, t3 = t * t, t * t * t
+        pts[#pts + 1] = 0.5 * (2 * x1 + (x2 - x0) * t + (2 * x0 - 5 * x1 + 4 * x2 - x3) * t2 + (3 * x1 - x0 - 3 * x2 + x3) * t3)
+        pts[#pts + 1] = 0.5 * (2 * y1 + (y2 - y0) * t + (2 * y0 - 5 * y1 + 4 * y2 - y3) * t2 + (3 * y1 - y0 - 3 * y2 + y3) * t3)
+      end
+    end
+    D.shape(pts, fill, stroke, w, true)
+  end
+
+  -- Open line through points, with flat ends. The cheapest stroke, for small marks.
+  function D.line(pts, col, w)
+    put(ImGui.DrawList_AddPolyline, emit(pts), col, 0, width(w))
+  end
+
+  -- Cubic curve in a single ImGui call: much cheaper than the rest, for repeated small marks.
+  function D.bezier(x0, y0, x1, y1, x2, y2, x3, y3, col, w)
+    local a, b, c, d, e, f = m[1], m[2], m[3], m[4], m[5], m[6]
+    put(ImGui.DrawList_AddBezierCubic, a * x0 + c * y0 + e, b * x0 + d * y0 + f,
+      a * x1 + c * y1 + e, b * x1 + d * y1 + f, a * x2 + c * y2 + e, b * x2 + d * y2 + f,
+      a * x3 + c * y3 + e, b * x3 + d * y3 + f, col, width(w), 8)
+  end
+
+  -- Open quadratic curve with round ends.
+  function D.curve(x0, y0, cx, cy, x1, y1, col, w)
+    local pts = {}
+    for i = 0, 14 do
+      local t = i / 14
+      local u = 1 - t
+      pts[#pts + 1] = u * u * x0 + 2 * u * t * cx + t * t * x1
+      pts[#pts + 1] = u * u * y0 + 2 * u * t * cy + t * t * y1
+    end
+    put(ImGui.DrawList_AddPolyline, emit(pts), col, 0, width(w))
+    D.ellipse(x0, y0, w / 2, w / 2, col)
+    D.ellipse(x1, y1, w / 2, w / 2, col)
+  end
+
+  -- A cat's "w" mouth, w wide to each side. It opens into a grin when smiling a lot (smile
+  -- over about 0.6) or when open > 0.
+  function D.cat_mouth(x, y, w, smile, open, ink, lw, fill, tongue)
+    local depth = math.max((smile - 0.6) * w * 1.5, open * w * 1.7)
+    if depth > 1.5 then
+      local b = y + w * 0.3
+      D.blob({x - w * 0.6, b, x, y + w * 0.1, x + w * 0.6, b, x + w * 0.5, b + depth * 0.65, x, b + depth, x - w * 0.5, b + depth * 0.65}, fill, ink, lw * 0.8)
+      if depth > 4 and tongue then D.ellipse(x, b + depth * 0.72, w * 0.3, depth * 0.2, tongue) end
+    end
+    local dip = w * (0.45 + smile * 0.35)
+    for q = -1, 1, 2 do D.curve(x, y, x + q * w * 0.45, y + dip, x + q * w, y - w * 0.12 * smile, ink, lw) end
+  end
+
+  -- A soft round limb along a quadratic curve, radius r. The start has no outline, so it
+  -- blends into the body.
+  function D.limb(x0, y0, cx, cy, x1, y1, r, fill, stroke, w)
+    local half = (w or 2) / 2
+    for pass = 1, 2 do
+      local t0 = pass == 1 and 0.2 or 0
+      local pts = {}
+      for i = 0, 14 do
+        local t = t0 + (1 - t0) * i / 14
+        local u = 1 - t
+        pts[#pts + 1] = u * u * x0 + 2 * u * t * cx + t * t * x1
+        pts[#pts + 1] = u * u * y0 + 2 * u * t * cy + t * t * y1
+      end
+      local rr, col = r + (pass == 1 and half or -half), pass == 1 and stroke or fill
+      put(ImGui.DrawList_AddPolyline, emit(pts), col, 0, width(rr * 2))
+      D.ellipse(x1, y1, rr, rr, col)
+      if pass == 2 then D.ellipse(x0, y0, rr, rr, col) end
+    end
+  end
+
+  -- A rolled-up shirt sleeve over the top of a limb on the same curve, with a thick cuff.
+  -- amount: 0 none .. 1 rolled up
+  local SHIRT, CUFF, SEAM = 0x6E93B8FF, 0xE3ECF4FF, 0x33496AFF
+  function D.sleeve(x0, y0, cx, cy, x1, y1, r, amount, ink, w)
+    if amount < 0.05 then return end
+    ink, w = ink or SEAM, w or 2
+    local t = 0.5 * math.min(1.1, amount)
+    local ax, ay = x0 + (cx - x0) * t, y0 + (cy - y0) * t
+    local bx, by = cx + (x1 - cx) * t, cy + (y1 - cy) * t
+    local x, y = ax + (bx - ax) * t, ay + (by - ay) * t
+    local l = math.max(0.01, math.sqrt((bx - ax) ^ 2 + (by - ay) ^ 2))
+    local nx, ny = -(by - ay) / l * (r + 0.6), (bx - ax) / l * (r + 0.6)
+    D.limb(x0, y0, ax, ay, x, y, r, SHIRT, ink, w)
+    local k = 1 + w * 0.5 / r
+    D.line({x - nx * k, y - ny * k, x + nx * k, y + ny * k}, ink, 7.5 + w)
+    D.line({x - nx, y - ny, x + nx, y + ny}, CUFF, 7.5)
+  end
+
+  -- 0xRRGGBBAA helpers.
+  function D.mix(a, b, t)
+    local function ch(s)
+      local x, y = (a >> s) & 0xFF, (b >> s) & 0xFF
+      return math.floor(x + (y - x) * t + 0.5) << s
+    end
+    return ch(24) | ch(16) | ch(8) | ch(0)
+  end
+  function D.alpha(col, a)
+    return (col & 0xFFFFFF00) | math.floor(math.max(0, math.min(1, a)) * 255 + 0.5)
+  end
+
+  return D
+end

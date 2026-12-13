@@ -1,0 +1,108 @@
+-- @noindex
+-- Every character the user can pick, by id. Ids go in the save file, so never rename one.
+--
+-- A character owns everything about how it looks. Motion.lua only decides a pose (see
+-- Motion.REST for what the numbers mean) and the character interprets it however suits its
+-- style. To add one, return a table with:
+--
+--   name             display name
+--   skins            color palettes to pick from, the default first. Each has an id (goes in
+--                    the save file, so never rename one), a name, and whatever colors the
+--                    character's style needs (0xRRGGBBAA). special = true marks an earned one
+--   width, height    canvas size in units, with headroom for hops and stretched arms
+--   ground           height of the ground line above the bottom of the canvas
+--   face = {x, y}    middle of the face, for looking at the cursor
+--   hearts           {spread, y}: where petting hearts start
+--   top              highest point at rest, for expressions and labels
+--   family           name of the style, for grouping
+--   fit              how accessories sit on it (see Accessories.lua); optional
+--   hands            named hand positions, each {left x, left y, right x, right y}:
+--                    rest, cheeks, up, wide, dangle, yawn, write, think, peer, lowered, gift,
+--                    cans, rub
+--   colors(D, skin)  every color worked out from a skin, handed back to draw as c. Includes
+--                    thumb = {color, ink, ink width} for Props.thumb
+--   draw(D, c, pose, with_shadow, attach)
+--   hit(pose, x, y)  "head", "body", or nil when the point misses
+--
+-- Units: the ground between the feet is 0,0 and y gets more negative going up. Aim for
+-- about 190 units tall sitting, so hops and sways look right.
+--
+-- draw must call attach(spot) at each of these spots, with the transform moved there, so
+-- accessories land in the right place and layer: back, neck, eyes, head (the top), hand.
+-- Also "front" without moving: after the body and legs, before the lowered arms, for things
+-- it holds in front of itself.
+
+-- Skins sold in the shop, for every character. Buying one unlocks it for all of them, so
+-- each family needs the same ids.
+local SHOP_SKINS = {
+  ["RoundBody.lua"] = {
+    {id = "midnight", name = "Midnight", special = true, price = 150, fur = 0x5A63A0FF, accent = 0xE8C66AFF},
+    {id = "candy", name = "Candy", special = true, price = 150, fur = 0xF2A7C3FF, light = 0xFFF0F0FF, inner = 0xFFD9E2FF, accent = 0x9ED6D2FF},
+  },
+  ["Plush.lua"] = {
+    {id = "midnight", name = "Midnight", special = true, price = 150, fur = 0x545C94FF, light = 0xB9BEE6FF, pad = 0xE8C66AFF},
+    {id = "candy", name = "Candy", special = true, price = 150, fur = 0xF2AFC8FF, light = 0xFFF0F4FF, pad = 0x9ED6D2FF},
+  },
+  ["Gearhead.lua"] = {
+    {id = "midnight", name = "Midnight", special = true, price = 150, case = 0x3B4372FF, shade = 0x2A3056FF, accent = 0xF3C14BFF, glow = 0xFFE9A8FF},
+    {id = "candy", name = "Candy", special = true, price = 150, case = 0xF4B3CBFF, shade = 0xD68BA8FF, accent = 0x8AD4CEFF, glow = 0xFFD9E8FF},
+  },
+  ["Punk.lua"] = {
+    {id = "midnight", name = "Midnight", special = true, price = 150, b = 0x3A4390FF, h = 0xFFD23EFF, ac = 0xFFD23EFF, halo = 0xF6F1FFFF, tee = 0x8A7BE8FF},
+    {id = "candy", name = "Candy", special = true, price = 150, b = 0xFF9CC8FF, h = 0x62E0D8FF, ac = 0x62E0D8FF, halo = 0xFFFFFFFF, tee = 0xFFF3A8FF},
+  },
+}
+
+return function(dir)
+  local function family(file)
+    local build = dofile(dir .. "Characters/" .. file)
+    return function(species)
+      species = dofile(dir .. "Characters/" .. species)
+      for _, s in ipairs(SHOP_SKINS[file]) do species.skins[#species.skins + 1] = s end
+      return build(species)
+    end
+  end
+  local round, plush, gear = family("RoundBody.lua"), family("Plush.lua"), family("Gearhead.lua")
+  local punk = family("Punk.lua")
+
+  return {
+    order = {"bear", "fox", "rabbit", "frog", "beaver", "shark", "cat", "dog",
+      "plush_bear", "plush_fox", "plush_rabbit", "plush_frog", "plush_beaver", "plush_shark", "plush_cat", "plush_dog",
+      "gear_bear", "gear_fox", "gear_rabbit", "gear_frog", "gear_beaver", "gear_shark", "gear_cat", "gear_dog",
+      "punk_bear", "punk_fox", "punk_rabbit", "punk_frog", "punk_beaver", "punk_shark", "punk_cat", "punk_dog"},   -- in the menu
+    free = {bear = true, plush_bear = true, gear_bear = true, punk_bear = true},   -- the rest are in the shop
+    price = 200,
+    bear = round("Bear.lua"),
+    fox = round("Fox.lua"),
+    rabbit = round("Rabbit.lua"),
+    frog = round("Frog.lua"),
+    beaver = round("Beaver.lua"),
+    shark = round("Shark.lua"),
+    cat = round("Cat.lua"),
+    dog = round("Dog.lua"),
+    plush_bear = plush("PlushBear.lua"),
+    plush_fox = plush("PlushFox.lua"),
+    plush_rabbit = plush("PlushRabbit.lua"),
+    plush_frog = plush("PlushFrog.lua"),
+    plush_beaver = plush("PlushBeaver.lua"),
+    plush_shark = plush("PlushShark.lua"),
+    plush_cat = plush("PlushCat.lua"),
+    plush_dog = plush("PlushDog.lua"),
+    gear_bear = gear("GearBear.lua"),
+    gear_fox = gear("GearFox.lua"),
+    gear_rabbit = gear("GearRabbit.lua"),
+    gear_frog = gear("GearFrog.lua"),
+    gear_beaver = gear("GearBeaver.lua"),
+    gear_shark = gear("GearShark.lua"),
+    gear_cat = gear("GearCat.lua"),
+    gear_dog = gear("GearDog.lua"),
+    punk_bear = punk("PunkBear.lua"),
+    punk_fox = punk("PunkFox.lua"),
+    punk_rabbit = punk("PunkRabbit.lua"),
+    punk_frog = punk("PunkFrog.lua"),
+    punk_beaver = punk("PunkBeaver.lua"),
+    punk_shark = punk("PunkShark.lua"),
+    punk_cat = punk("PunkCat.lua"),
+    punk_dog = punk("PunkDog.lua"),
+  }
+end

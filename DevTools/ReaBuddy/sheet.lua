@@ -1,0 +1,196 @@
+-- Draws a check sheet for one ReaBuddy character without REAPER: runs the real Motion and
+-- character code against a stand-in for ImGui that writes SVG. Use it through ./sheet.
+-- Usage: lua sheet.lua <repo>/ReaBuddy/Lib/ <character id> <out.html>
+
+local lib, id, out_path = arg[1], arg[2], arg[3]
+
+-- Stand-ins ------------------------------------------------------------------
+reaper = {new_array = function(n)
+  local a = {}
+  a.copy = function(t) for i = 1, n do a[i] = t[i] end end
+  a.n = n
+  return a
+end}
+
+local svg, box, calls, points
+local function color(c) return ("#%06x"):format(c >> 8), (c & 255) / 255 end
+local function grow(x, y, r)
+  box[1], box[2] = math.min(box[1], x - r), math.min(box[2], y - r)
+  box[3], box[4] = math.max(box[3], x + r), math.max(box[4], y + r)
+end
+local function pts(a, r)
+  local t = {}
+  for i = 1, a.n, 2 do
+    assert(a[i] == a[i] and math.abs(a[i]) < 1e6, "bad number in a shape")
+    grow(a[i], a[i + 1], r or 0)
+    t[#t + 1] = ("%.2f,%.2f"):format(a[i], a[i + 1])
+  end
+  points = points + a.n // 2
+  return table.concat(t, " ")
+end
+local function add(s, ...) calls = calls + 1; svg[#svg + 1] = s:format(...) end
+local function fill(_, a, c) local h, o = color(c); add('<polygon points="%s" fill="%s" opacity="%.3f"/>', pts(a), h, o) end
+local ImGui = {
+  DrawFlags_Closed = 1,
+  DrawList_AddConcavePolyFilled = fill, DrawList_AddConvexPolyFilled = fill,
+  DrawList_AddPolyline = function(_, a, c, flags, w)
+    local h, o = color(c)
+    add('<%s points="%s" fill="none" stroke="%s" stroke-opacity="%.3f" stroke-width="%.2f"/>', flags == 1 and "polygon" or "polyline", pts(a, w / 2), h, o, w)
+  end,
+  DrawList_AddBezierCubic = function(_, x0, y0, x1, y1, x2, y2, x3, y3, c, w)
+    local h, o = color(c); grow(x0, y0, w / 2); grow(x3, y3, w / 2)
+    add('<path d="M%.2f,%.2f C%.2f,%.2f %.2f,%.2f %.2f,%.2f" fill="none" stroke="%s" stroke-opacity="%.3f" stroke-width="%.2f"/>', x0, y0, x1, y1, x2, y2, x3, y3, h, o, w)
+  end,
+}
+
+local D = dofile(lib .. "Draw.lua")(ImGui)
+local Characters = dofile(lib .. "Characters.lua")(lib)
+local Motion = dofile(lib .. "Motion.lua")
+local Props = dofile(lib .. "Props.lua")
+local Accessories = dofile(lib .. "Accessories.lua")
+local Expressions = dofile(lib .. "Expressions.lua")
+local lineup = id == "lineup" or id == "outfits" or id == "expressions" or id == "working" or id == "resting"
+local char = assert(Characters[lineup and Characters.order[1] or id], "no character called " .. id)
+
+-- Poses ----------------------------------------------------------------------
+-- secs: how long to let it settle; clip/hold: freeze a clip partway; i: what's going on
+local POSES = {
+  {"Rest", secs = 2, still = true}, {"Blink", secs = 2, blink = true},
+  {"Looks left", secs = 2, i = {mouse_x = -300, mouse_y = 40}}, {"Looks up right", secs = 2, i = {mouse_x = 250, mouse_y = -200}},
+  {"Petted", secs = 1.2, pet = true}, {"Sleepy", secs = 3, i = {sleepy = 0.9}, still = true},
+  {"Yawn", clip = "yawn", hold = 0.5}, {"Startled", clip = "startle", hold = 0.5},
+  {"Perks up", secs = 1, perk = true}, {"Loud playback", secs = 3.2, i = {playing = true, db = -8}},
+  {"Twirl", clip = "twirl", hold = 0.12}, {"Cheer", clip = "cheer", hold = 0.25},
+  {"Land", clip = "land", hold = 0.1}, {"Picked up", secs = 1.5, i = {dragging = true}},
+  {"Swung", secs = 1.5, i = {dragging = true, drag_vx = 900}}, {"Notes", secs = 2.4, i = {activity = "notes"}},
+  {"Notes, thinking", secs = 4.4, i = {activity = "notes"}}, {"Magnifying glass", secs = 2.2, i = {activity = "search"}},
+  {"Thumbs up", clip = "thumbs", hold = 0.5}, {"Nod", clip = "nod", hold = 0.5}, {"Render: watching", secs = 2, i = {activity = "await"}},
+  {"Proud 12%", clip = "proud", hold = 0.12}, {"Proud 25%", clip = "proud", hold = 0.25}, {"Proud 90%", clip = "proud", hold = 0.9},
+  {"Recording", secs = 2, i = {recording = true}}, {"Putting them on", secs = 0.2, i = {recording = true}}, {"Taking them off", secs = 2.3, i = {recording = true}, stop = 2},
+  {"Clap, together", clip = "clap", hold = 0.38}, {"Clap, apart", clip = "clap", hold = 0.45}, {"Rolling up sleeves", secs = 0.65, i = {activity = "focus"}}, {"Focused", secs = 3, i = {activity = "focus"}},
+  {"Asleep", secs = 4, i = {asleep = true}, still = true}, {"Stretch", clip = "stretch", hold = 0.36}, {"Stretch, other side", clip = "stretch", hold = 0.58},
+  {"Pajamas", secs = 2, i = {sleepy = 0.55, cap = true}}, {"Rubs an eye", clip = "rub", hold = 0.5, i = {sleepy = 0.55, cap = true}},
+  {"Nods off", clip = "nodoff", hold = 0.62, i = {sleepy = 0.85, cap = true}}, {"Catches itself", clip = "nodoff", hold = 0.72, i = {sleepy = 0.85, cap = true}}, {"Wide awake, honest", clip = "nodoff", hold = 0.82, i = {sleepy = 0.85, cap = true}},
+  {"Sleepy dance", clip = "proud", hold = 0.12, i = {sleepy = 0.85, cap = true}}, {"Tucked in", secs = 3, i = {tuck = true}},
+  {"Glass lowered", secs = 11, i = {activity = "search"}}, {"Present", secs = 2, i = {activity = "gift"}},
+}
+for _, e in ipairs(Motion.EMOTES or {}) do
+  for _, h in ipairs(e.check or {0.3, 0.6}) do POSES[#POSES + 1] = {e.name .. (" %d%%"):format(h * 100), clip = e.id, hold = h} end
+end
+
+local problems = {}
+local function draw(pose_def, skin, accessories, show, at)
+  math.randomseed(7)
+  local b = Motion.new(char)
+  b.next_twitch, b.next_yawn = 1e9, 1e9
+  if not pose_def.blink then b.next_blink = 1e9 end
+  local i = {}
+  for k, v in pairs(pose_def.i or {}) do i[k] = v end
+  if pose_def.clip then b.hold = pose_def.hold; b:play(pose_def.clip) end
+  local pose
+  local secs = pose_def.secs or math.max(1.6, Motion.length(pose_def.clip) * (pose_def.hold or 0) + 0.4)
+  for s = 1, math.floor(secs * 30) do
+    b.next_look = 1e9
+    if i.db and i.db > -14 then b.startle_cool = 5 end
+    if s > (pose_def.stop or 1e9) * 30 then i.recording = false end
+    if pose_def.pet then b:petted() end
+    if pose_def.perk then b.perk = 1 end
+    if pose_def.blink then b.blink_t = 0 end
+    pose = b:update(1 / 30, i)
+  end
+  local c = char.colors(D, skin)
+  c.hat = Accessories.hides_hair(accessories or {}, pose)
+  svg, box, calls, points = {}, {1e9, 1e9, -1e9, -1e9}, 0, 0
+  D.begin(1)
+  char.draw(D, c, pose, not i.dragging, function(spot)
+    if b.prop then Props.draw(D, b.prop, spot, pose, c) end
+    Props.thumb(D, spot, pose, c)
+    Props.blanket(D, spot, pose, char)
+    Accessories.draw(D, accessories or {}, spot, pose, char)
+  end)
+  if show then
+    local e = Expressions.new()
+    if show == "dots" or show == "zzz" then e:update(0, show); e:update(at or 1.3, show) else e:show(show); e:update(at or 0.6) end
+    e:draw(D, char, pose, c, c.hat)
+  end
+  local w2, top, bottom = char.width / 2, char.ground - char.height, char.ground
+  local over = {}
+  if box[1] < -w2 then over[#over + 1] = ("left %.0f"):format(-w2 - box[1]) end
+  if box[3] > w2 then over[#over + 1] = ("right %.0f"):format(box[3] - w2) end
+  if box[2] < top then over[#over + 1] = ("top %.0f"):format(top - box[2]) end
+  if box[4] > bottom then over[#over + 1] = ("bottom %.0f"):format(box[4] - bottom) end
+  if #over > 0 then problems[#problems + 1] = pose_def[1] .. " leaves the canvas: " .. table.concat(over, ", ") end
+  return table.concat(svg), calls, points
+end
+
+-- Sheet ----------------------------------------------------------------------
+local html = {'<meta charset="utf-8"><style>body{margin:0;width:1500px;background:#464a50;font:15px Verdana;color:#eee}figure{display:inline-block;margin:0;width:250px;text-align:center}figcaption{height:26px}svg{display:block;margin:auto;overflow:hidden}h2{font-size:17px;margin:14px 20px 4px}</style>'}
+local function put(title, body, scale)
+  local w, h = char.width, char.height
+  html[#html + 1] = ('<figure style="width:%gpx"><svg width="%g" height="%g" viewBox="%g %g %g %g">%s</svg><figcaption>%s</figcaption></figure>'):format(
+    math.max(250 * scale, 90), w * scale, h * scale, -w / 2, char.ground - h, w, h, body, title)
+end
+if id == "outfits" then   -- everyone, wearing things
+  local OUTFITS = {
+    {head = "beanie", eyes = "round_glasses", neck = "scarf"}, {head = "crown", neck = "medal", back = "cape"},
+    {head = "party", eyes = "hearts", neck = "bowtie"}, {head = "cans", eyes = "shades"},
+    {head = "flower", back = "wings"}, {head = "windscreen", eyes = "round_glasses"},
+  }
+  for _, cid in ipairs(Characters.order) do
+    char = Characters[cid]
+    for k, o in ipairs(OUTFITS) do put(k == 1 and char.name or "", (draw(POSES[k == 5 and 12 or 1], char.skins[1], o)), 1) end
+  end
+  local f = assert(io.open(out_path, "w")); f:write(table.concat(html)); f:close()
+  for _, p in ipairs(problems) do print("  ! " .. p) end
+  return
+end
+if id == "expressions" then   -- everyone, with every graphic over their head
+  local HAT = {head = "beanie"}
+  for _, cid in ipairs(Characters.order) do
+    char = Characters[cid]
+    for k, e in ipairs(Expressions.IDS) do put(k == 1 and char.name or e, (draw(POSES[1], char.skins[1], nil, e, e == "sparkles" and 0.9 or nil)), 0.6) end
+    put("with a hat", (draw(POSES[1], char.skins[1], HAT, "star")), 0.6)
+  end
+  local f = assert(io.open(out_path, "w")); f:write(table.concat(html)); f:close()
+  for _, p in ipairs(problems) do print("  ! " .. p) end
+  return
+end
+if id == "working" or id == "resting" then   -- everyone, recording and editing, or winding down
+  local pose = {}
+  for _, p in ipairs(POSES) do pose[p[1]] = p end
+  local HAT, FLOWER = {head = "crown", eyes = "shades"}, {head = "flower", neck = "scarf"}
+  for _, cid in ipairs(Characters.order) do
+    char = Characters[cid]
+    for k, o in ipairs(id == "resting" and {{"Asleep", nil, "zzz"}, {"Stretch"}, {"Stretch, other side", nil, "tea"}, {"Pajamas", HAT}, {"Rubs an eye"}, {"Nods off", nil, "zzz"}, {"Catches itself", nil, "surprise"}, {"Wide awake, honest"}, {"Sleepy dance"}, {"Tucked in", nil, "zzz"}} or {{"Recording"}, {"Recording", HAT}, {"Recording", FLOWER}, {"Putting them on"}, {"Taking them off", HAT}, {"Clap, together"}, {"Clap, apart"}, {"Rolling up sleeves"}, {"Focused"}, {"Focused", nil, "sweat"}}) do
+      put(k == 1 and char.name or o[1], (draw(pose[o[1]], char.skins[1], o[2], o[3])), 0.6)
+    end
+  end
+  local f = assert(io.open(out_path, "w")); f:write(table.concat(html)); f:close()
+  for _, p in ipairs(problems) do print("  ! " .. p) end
+  return
+end
+if lineup then   -- everyone, a few poses each
+  for _, cid in ipairs(Characters.order) do
+    char = Characters[cid]
+    for _, n in ipairs({1, 5, 8, 16, 19}) do put(n == 1 and char.name or POSES[n][1], (draw(POSES[n], char.skins[1])), 1) end
+    put("", (draw(POSES[1], char.skins[#char.skins])), 1)
+  end
+  local f = assert(io.open(out_path, "w")); f:write(table.concat(html)); f:close()
+  return
+end
+html[#html + 1] = ("<h2>%s (%s)</h2>"):format(char.name, id)
+local first_calls, first_points
+for _, p in ipairs(POSES) do
+  local body, n, k = draw(p, char.skins[1])
+  first_calls, first_points = first_calls or n, first_points or k
+  put(p[1], body, 1)
+end
+html[#html + 1] = "<h2>Skins</h2>"
+for _, s in ipairs(char.skins) do put(s.name, (draw(POSES[1], s)), 1); put("", (draw(POSES[5], s)), 0.6) end
+html[#html + 1] = '<h2>Small</h2><div style="background:#2b2d2f">'
+for _, n in ipairs({1, 5, 7, 10, 16, 18}) do put("", (draw(POSES[n], char.skins[1])), 0.5) end
+html[#html + 1] = "</div>"
+
+local f = assert(io.open(out_path, "w")); f:write(table.concat(html)); f:close()
+print(("%s: %d drawing calls, %d points at rest"):format(id, first_calls, first_points))
+for _, p in ipairs(problems) do print("  ! " .. p) end

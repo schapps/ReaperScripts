@@ -1,0 +1,320 @@
+-- @noindex
+-- The shop, which is also the wardrobe: spend points on characters, outfits, special skins
+-- and emotes, and put on what you own. Clicking anything tries it on in the preview first,
+-- whether or not it's been bought.
+--
+-- What's owned is worked out from an id in the save file: "char:gear_fox", "skin:midnight",
+-- "wear:beanie", "emote:disco". Free things are always owned.
+
+local max, min, floor = math.max, math.min, math.floor
+
+local CARD_W, CARD_H, PIC_H, GAP = 128, 158, 108, 8
+local PREVIEW_W = 250
+
+-- host: {
+--   characters, accessories, motion, progress, newdraw (a fresh Draw layer)
+--   now()       {char = id, skin = id, worn = {slot = id}, emote = id}: what's in use
+--   use(item)   puts it on, or takes it off if it's an outfit piece already worn
+--   bought(item)
+-- }
+return function(ctx, ImGui, theme, host)
+  local Characters, Accessories, Motion, progress = host.characters, host.accessories, host.motion, host.progress
+  local S = {open = false}
+
+  -- Everything there is ----------------------------------------------------------
+  local TABS = {"Characters", "Outfits", "Skins", "Emotes"}
+  local items, by_key = {Characters = {}, Outfits = {}, Emotes = {}}, {}
+  local function add(tab, item)
+    by_key[item.key] = item
+    local list = items[tab]; list[#list + 1] = item
+  end
+  for _, id in ipairs(Characters.order) do
+    add("Characters", {key = "char:" .. id, kind = "char", id = id, name = Characters[id].name,
+      price = Characters.free[id] and 0 or Characters.price, group = Characters[id].family})
+  end
+  local SLOT_NAME = {head = "Head", eyes = "Glasses", neck = "Neck", back = "Back"}
+  for _, a in ipairs(Accessories.list) do
+    add("Outfits", {key = "wear:" .. a.id, kind = "wear", id = a.id, name = a.name, price = a.price, slot = a.slot, group = SLOT_NAME[a.slot]})
+  end
+  for _, e in ipairs(Motion.EMOTES) do
+    add("Emotes", {key = "emote:" .. e.id, kind = "emote", id = e.id, name = e.name, price = e.price, check = e.check})
+  end
+
+  local skin_lists = {}
+  local function skins_of(id)   -- they depend on the character
+    if not skin_lists[id] then
+      local list = {}
+      for _, s in ipairs(Characters[id].skins) do
+        local key = "skin:" .. s.id
+        list[#list + 1] = {key = key, kind = "skin", id = s.id, name = s.name, char = id, price = s.price or 0,
+          level = s.special and not s.price and progress.level_for(key) or nil, special = s.special}
+      end
+      skin_lists[id] = list
+    end
+    return skin_lists[id]
+  end
+
+  local function owned(item)
+    if item.level then return progress:has(item.key) end
+    return item.price == 0 or progress:has(item.key)
+  end
+  S.owned = function(key)
+    local item = by_key[key]
+    return item ~= nil and owned(item)
+  end
+
+  -- Pictures ---------------------------------------------------------------------
+  -- Each card keeps its own drawing and only redraws when it moves or changes.
+  local POSE = {}   -- one still pose per character and emote
+  local function still(char_id, emote, hold)
+    local key = char_id .. "/" .. (emote or "")
+    if not POSE[key] then
+      local b = Motion.new(Characters[char_id])
+      b.next_blink, b.next_look, b.next_twitch = 1e9, 1e9, 1e9
+      if emote then b.hold = hold; b:play(emote) end
+      for _ = 1, 48 do b:update(1 / 30, {}) end
+      POSE[key] = b.pose
+    end
+    return POSE[key]
+  end
+
+  local function skin_by_id(char, id)
+    for _, s in ipairs(char.skins) do if s.id == id then return s end end
+    return char.skins[1]
+  end
+
+  local pictures = {}
+  local palettes = setmetatable({}, {__mode = "k"})
+  local function palette(D, char, skin)
+    palettes[skin] = palettes[skin] or {}
+    if not palettes[skin][char] then palettes[skin][char] = char.colors(D, skin) end
+    return palettes[skin][char]
+  end
+
+  local function picture(dl, item, x, y, w, h, now)
+    local pic = pictures[item.key]
+    if not pic then pic = {D = host.newdraw()}; pictures[item.key] = pic end
+    local D = pic.D
+    local state = ("%.1f %.1f %s %s"):format(x, y, item.kind == "skin" and item.char or item.kind == "emote" and now.char or "",
+      item.kind == "emote" and now.skin or "")
+    if pic.state == state then D.replay(dl) return end
+    pic.state = state
+    D.begin(dl)
+    if item.kind == "wear" then
+      D.translate(x + w / 2, y + h / 2)
+      D.scale(h / 92)
+      Accessories.icon(D, Accessories.by_id[item.id], Motion.REST)
+    else
+      local id = item.kind == "char" and item.id or item.char or now.char
+      local char = Characters[id]
+      local skin = item.kind == "skin" and skin_by_id(char, item.id) or item.kind == "emote" and skin_by_id(char, now.skin) or char.skins[1]
+      local scale = min((h - 6) / (40 - char.top), w / 214)
+      D.translate(x + w / 2, y + h - 12 * scale)
+      D.scale(scale)
+      char.draw(D, palette(D, char, skin), still(id, item.kind == "emote" and item.id, (item.check or {0.6})[1]), true, function() end)
+    end
+  end
+
+  -- Window -----------------------------------------------------------------------
+  local selected          -- item
+  local tab = "Characters"
+  local want_tab
+  local D, model, model_char, last_t = host.newdraw(), nil, nil, nil
+  local replay_in = 0
+
+  local function tried_on(now)   -- what's in use, with the selected item on top
+    local t = {char = now.char, skin = now.skin, worn = {}, emote = nil}
+    for k, v in pairs(now.worn) do t.worn[k] = v end
+    if not selected then return t end
+    if selected.kind == "char" and selected.id ~= now.char then t.char, t.skin = selected.id, nil
+    elseif selected.kind == "skin" then t.skin = selected.id
+    elseif selected.kind == "wear" then t.worn[selected.slot] = selected.id
+    elseif selected.kind == "emote" then t.emote = selected.id end
+    return t
+  end
+
+  local function in_use(item, now)
+    if item.kind == "char" then return now.char == item.id
+    elseif item.kind == "skin" then return now.skin == item.id
+    elseif item.kind == "wear" then return now.worn[item.slot] == item.id
+    else return now.emote == item.id end
+  end
+
+  local function select(item)
+    selected = item
+    replay_in = 0
+  end
+
+  local function buy(item)
+    if not progress:buy(item.key, item.price) then return end
+    host.bought(item)
+    if not in_use(item, host.now()) then host.use(item) end
+  end
+
+  local function centered(text, w, color)
+    local tw = ImGui.CalcTextSize(ctx, text)
+    ImGui.SetCursorPosX(ctx, ImGui.GetCursorPosX(ctx) + max(0, (w - tw) / 2))
+    ImGui.TextColored(ctx, color, text)
+  end
+
+  local function preview(now, dt)
+    local w, h = ImGui.GetContentRegionAvail(ctx)
+    local foot = 118
+    local x, y = ImGui.GetCursorScreenPos(ctx)
+    local ph = max(120, h - foot)
+    local t = tried_on(now)
+    local char = Characters[t.char]
+    if not model then model = Motion.new(char)
+    elseif model_char ~= t.char then model:set_character(char) end
+    model_char = t.char
+    if t.emote then   -- on a loop, with a rest in between
+      replay_in = replay_in - dt
+      if replay_in <= 0 and not model.clip then model:play(t.emote); replay_in = 1.2 + Motion.length(t.emote) end
+    end
+    local scale = min(w / char.width, ph / char.height)
+    local gx, gy = x + w / 2, y + ph - char.ground * scale
+    local mx, my = ImGui.PointConvertNative(ctx, reaper.GetMousePosition())
+    local pose = model:update(dt, {mouse_x = (mx - gx) / scale - char.face[1], mouse_y = (my - gy) / scale - char.face[2]})
+    local dl = ImGui.GetWindowDrawList(ctx)
+    local skin = skin_by_id(char, t.skin)
+    local c = setmetatable({hat = Accessories.hides_hair(t.worn)}, {__index = palette(D, char, skin)})
+    D.begin(dl)
+    D.translate(gx, gy)
+    D.scale(scale)
+    char.draw(D, c, pose, true, function(spot) Accessories.draw(D, t.worn, spot, pose, char) end)
+    ImGui.Dummy(ctx, w, ph)
+
+    local item = selected
+    if not item then
+      centered("Click something to try it on.", w, 0xA0A0A0FF)
+      return
+    end
+    centered(item.name, w, 0xF0F0F0FF)
+    local button_h = theme.PrimaryButtonHeight(ctx)
+    if not owned(item) then
+      local short = item.price - progress.data.points
+      if item.level then
+        centered(("A present at friendship level %d"):format(item.level), w, 0xA0A0A0FF)
+      elseif short > 0 then
+        centered(("%d points. You have %d."):format(item.price, progress.data.points), w, 0xA0A0A0FF)
+        centered(("%d more to go!"):format(short), w, 0xA0A0A0FF)
+      else
+        centered(item.kind == "skin" and "For every character" or "Yours to keep", w, 0xA0A0A0FF)
+        if theme.PrimaryButton(ctx, ("Get for %d"):format(item.price), w, button_h) then buy(item) end
+      end
+    else
+      local used = in_use(item, now)
+      if item.kind == "emote" then centered("Double-click your buddy to see it", w, 0xA0A0A0FF)
+      else centered(used and "In use" or "Yours", w, 0xA0A0A0FF) end
+      if item.kind == "wear" or not used then
+        local label = used and "Take off" or item.kind == "char" and "Choose" or item.kind == "emote" and "Use this one" or "Wear"
+        if used then
+          if ImGui.Button(ctx, label, w, button_h) then host.use(item); selected = nil end
+        elseif theme.PrimaryButton(ctx, label, w, button_h) then host.use(item) end
+      end
+    end
+  end
+
+  local function card(item, now)
+    local x, y = ImGui.GetCursorScreenPos(ctx)
+    if ImGui.InvisibleButton(ctx, item.key, CARD_W, CARD_H) then select(item) end
+    if not ImGui.IsItemVisible(ctx) then return end
+    local dl, hot = ImGui.GetWindowDrawList(ctx), ImGui.IsItemHovered(ctx)
+    local mine, used = owned(item), in_use(item, now)
+    ImGui.DrawList_AddRectFilled(dl, x, y, x + CARD_W, y + CARD_H, hot and 0x3E4248FF or 0x33363BFF, 8)
+    if selected == item then ImGui.DrawList_AddRect(dl, x, y, x + CARD_W, y + CARD_H, theme.GetAccentColor(), 8, 0, 2) end
+    picture(dl, item, x + 4, y + 6, CARD_W - 8, PIC_H - 6, now)
+    local function text(s, ty, color)
+      local tw = ImGui.CalcTextSize(ctx, s)
+      ImGui.DrawList_AddText(dl, x + (CARD_W - tw) / 2, ty, color, s)
+    end
+    local line = ImGui.GetTextLineHeight(ctx)
+    local ty = y + PIC_H + 4
+    text(item.name, ty, 0xE6E6E6FF)
+    if used then text("In use", ty + line + 2, theme.GetAccentColor())
+    elseif mine then text("Yours", ty + line + 2, 0xA0A0A0FF)
+    elseif item.level then text(("Level %d present"):format(item.level), ty + line + 2, 0xA0A0A0FF)
+    else text(("%d points"):format(item.price), ty + line + 2, progress.data.points >= item.price and 0xF3D37AFF or 0xA0A0A0FF) end
+  end
+
+  local function grid(list, now)
+    local width = ImGui.GetContentRegionAvail(ctx)
+    local cols = max(1, floor((width + GAP) / (CARD_W + GAP)))
+    local group, col = nil, 0
+    ImGui.PushStyleVar(ctx, ImGui.StyleVar_ItemSpacing, GAP, GAP)
+    for _, item in ipairs(list) do
+      if item.group ~= group then
+        group, col = item.group, 0
+        ImGui.TextDisabled(ctx, group)
+      end
+      if col > 0 then ImGui.SameLine(ctx) end
+      card(item, now)
+      col = (col + 1) % cols
+    end
+    ImGui.PopStyleVar(ctx)
+  end
+
+  -- Testing: pick a tab or an item, or buy, without a mouse.
+  function S.dev(what)
+    if what == "buy" then if selected then buy(selected) end
+    elseif what == "use" then if selected then host.use(selected) end
+    elseif items[what] or what == "Skins" then want_tab = what
+    else
+      local item = by_key[what]
+      for _, s in ipairs(skins_of(host.now().char)) do if s.key == what then item = s end end
+      select(item)
+    end
+  end
+
+  function S.draw()
+    if not S.open then
+      if model then model, pictures, selected = nil, {}, nil end   -- nothing kept while closed
+      return
+    end
+    local t = reaper.time_precise()
+    local dt = min(0.1, t - (last_t or t))
+    last_t = t
+    local cc, vc = theme.Push(ctx)
+    ImGui.SetNextWindowSize(ctx, 860, 560, ImGui.Cond_FirstUseEver)
+    ImGui.SetNextWindowSizeConstraints(ctx, 560, 420, 4000, 4000)
+    local visible, open = ImGui.Begin(ctx, "ReaBuddy Shop", true, ImGui.WindowFlags_NoCollapse)
+    if visible then
+      local now = host.now()
+      local level, into, needs = progress.level_at(progress.data.friendship)
+      if ImGui.BeginChild(ctx, "preview", PREVIEW_W, 0) then preview(now, dt) end
+      ImGui.EndChild(ctx)
+      ImGui.SameLine(ctx)
+      ImGui.BeginGroup(ctx)
+      theme.PushBoldFont(ctx, ImGui.GetFontSize(ctx) * 1.3)
+      ImGui.TextColored(ctx, 0xF3D37AFF, ("%d points"):format(progress.data.points))
+      theme.PopBoldFont(ctx)
+      ImGui.SameLine(ctx)
+      ImGui.AlignTextToFramePadding(ctx)
+      ImGui.TextDisabled(ctx, ("to spend. Friendship level %d, %d of %d to the next."):format(level, into, needs))
+      if ImGui.BeginTabBar(ctx, "tabs") then
+        for _, name in ipairs(TABS) do
+          local flags = want_tab == name and ImGui.TabItemFlags_SetSelected or 0
+          if ImGui.BeginTabItem(ctx, name, nil, flags) then
+            if tab ~= name then tab, selected = name, nil end
+            if ImGui.BeginChild(ctx, "items") then
+              if name == "Skins" then
+                ImGui.TextDisabled(ctx, "Special skins work on every character.")
+                grid(skins_of(now.char), now)
+              else grid(items[name], now) end
+            end
+            ImGui.EndChild(ctx)
+            ImGui.EndTabItem(ctx)
+          end
+        end
+        want_tab = nil
+        ImGui.EndTabBar(ctx)
+      end
+      ImGui.EndGroup(ctx)
+      ImGui.End(ctx)
+    end
+    theme.Pop(ctx, cc, vc)
+    if not open then S.open = false end
+  end
+
+  return S
+end

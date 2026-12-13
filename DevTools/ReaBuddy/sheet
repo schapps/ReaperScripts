@@ -1,0 +1,25 @@
+#!/bin/bash
+# Check sheet for ReaBuddy characters, as a PNG. No REAPER needed.
+#   DevTools/ReaBuddy/sheet <character id> [out.png]     one character
+#   DevTools/ReaBuddy/sheet lineup [out.png]             everyone, a few poses each
+#   DevTools/ReaBuddy/sheet outfits [out.png]            everyone, wearing accessories
+#   DevTools/ReaBuddy/sheet expressions [out.png]        everyone, with every graphic over their head
+#   DevTools/ReaBuddy/sheet working [out.png]            everyone, recording, clapping and editing
+#   DevTools/ReaBuddy/sheet resting [out.png]            everyone, asleep, stretching and late at night
+#   DevTools/ReaBuddy/sheet all [out folder]             all of them
+set -e
+here="$(cd "$(dirname "$0")" && pwd)"; lib="$here/../../ReaBuddy/Lib/"
+chrome="${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
+tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+one() {
+  lua "$here/sheet.lua" "$lib" "$1" "$tmp/$1.html"
+  "$chrome" --headless=new --disable-gpu --user-data-dir="$tmp/chrome" --hide-scrollbars \
+    --window-size=1500,${HEIGHT:-2500} --screenshot="$2" "file://$tmp/$1.html" >/dev/null 2>&1
+  echo "  $2"
+}
+if [ "$1" = all ]; then
+  out="${2:-.}"; mkdir -p "$out"
+  for id in $(lua -e "reaper={} for _,i in ipairs(dofile('$lib/Characters.lua')('$lib').order) do print(i) end"); do one "$id" "$(cd "$out" && pwd)/$id.png"; done
+else
+  out="${2:-$1.png}"; one "$1" "$(cd "$(dirname "$out")" && pwd)/$(basename "$out")"
+fi

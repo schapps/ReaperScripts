@@ -1,0 +1,629 @@
+-- @noindex
+-- Decides the pose each frame. Layers add up into a target pose, and springs carry the
+-- buddy toward it, so every change is soft. No REAPER calls here: the main script passes
+-- in what's going on (see M:update), which keeps this testable with a fake clock.
+-- Nothing here knows what a character looks like: hands move to spots the character names.
+
+local sin, cos, pi, max, min, abs, exp, floor = math.sin, math.cos, math.pi, math.max, math.min, math.abs, math.exp, math.floor
+
+local M = {}
+M.__index = M
+
+-- The pose: what every character has to be able to show. Hand positions are filled in from
+-- the character's own "rest" spot.
+M.REST = {
+  x = 0, y = 0,            -- whole body offset (y < 0 is in the air)
+  lean = 0,                -- whole body rotation, around the feet
+  squash = 0,              -- > 0 shorter and wider, < 0 stretched
+  spin = 1,                -- horizontal scale, for twirls
+  breath = 0,
+  head_x = 0, head_y = 0, head_tilt = 0,
+  face_x = 0, face_y = 0,  -- -1..1, where the face points
+  eye_open = 1,            -- 0 closed, 1 open, up to 1.25 wide
+  eye_happy = 0,           -- closed eyes curve up instead of down
+  brow = 0,                -- 0 hidden, 1 raised
+  mouth_open = 0,
+  smile = 0.5,
+  blush = 0.35,
+  tear = 0,
+  ear_perk = 0,            -- > 0 up, < 0 drooping
+  ear_l = 0, ear_r = 0,    -- extra angle per ear, for twitches
+  hand_lx = 0, hand_ly = 0, hand_rx = 0, hand_ry = 0,
+  feet_drop = 0,           -- 0 sitting, 1 legs dangling
+  feet_swing = 0,
+  puff = 0,                -- startled: fur stands on end, a robot's head pops up
+  level = 0,               -- how loud playback is, for meters
+  roll = 0,                -- turns while it plays, for reels and wheels
+  peer = 0,                -- looking through a magnifying glass
+  thumb = 0,               -- right paw gives a thumbs up
+  cans = 0,                -- recording headphones: 0 off, 1 on
+  sleeves = 0, focus = 0,  -- rolled-up sleeves, and concentrating: brows down a little
+  doze = 0,                -- asleep or nodding off
+  cap = 0, blanket = 0,    -- nightcap on, tucked in
+  prop = 0, ink = 0,       -- how far out the prop is, and lines written (see Props.lua)
+}
+
+-- Moves the hands from where they are toward one of the character's named spots.
+local function hands(q, spot, amount)
+  amount = amount or 1
+  for i, k in ipairs({"hand_lx", "hand_ly", "hand_rx", "hand_ry"}) do
+    q[k] = q[k] + (spot[i] - q[k]) * amount
+  end
+end
+
+local function clamp(v, a, b) return max(a, min(b, v)) end
+local function smooth(t) t = clamp(t, 0, 1); return t * t * (3 - 2 * t) end
+-- 0 -> 1 between a and b, holds, -> 0 between c and d
+local function envelope(t, a, b, c, d) return smooth((t - a) / (b - a)) * (1 - smooth((t - c) / (d - c))) end
+local function rnd(a, b) return a + (b - a) * math.random() end
+
+-- Spring stiffness (how fast) and damping ratio (1 = no overshoot, lower = bouncier)
+local SPRING = {
+  default = {14, 0.9},
+  eye_open = {38, 1}, eye_happy = {26, 1}, mouth_open = {18, 0.95},
+  ear_perk = {20, 0.42}, ear_l = {24, 0.35}, ear_r = {24, 0.35},
+  head_tilt = {9, 0.65}, lean = {10, 0.45}, squash = {20, 0.38},
+  face_x = {10, 1}, face_y = {10, 1}, puff = {16, 0.5}, prop = {17, 0.5}, peer = {16, 1}, thumb = {22, 0.6},
+  cans = {15, 0.75}, sleeves = {12, 0.6}, focus = {14, 1},
+  doze = {6, 1}, cap = {11, 0.6}, blanket = {8, 0.75},
+  feet_swing = {9, 0.25}, hand_lx = {13, 0.7}, hand_ly = {13, 0.7}, hand_rx = {13, 0.7}, hand_ry = {13, 0.7},
+}
+-- Driven directly by their clips
+local DIRECT = {y = true, spin = true, breath = true, ink = true, level = true, roll = true}
+
+local CLIPS = {yawn = 3.6, hop = 0.62, startle = 0.75, twirl = 0.8, land = 0.5, cheer = 1.5,
+  thumbs = 1.9, nod = 0.7, proud = 3.4, clap = 2.6,
+  stretch = 2.8, rub = 2.4, nodoff = 6.4}
+local CLAP_AFTER = 0.55    -- taking the headphones off comes first
+local CLAPPING = {45, 0.9}  -- springs for hands, or they couldn't keep up
+
+-- Emotes: dances and poses to pick from in the shop. t: seconds since it started, n: 0..1
+-- through it. They only set pose numbers, so every character can do all of them.
+-- check: moments worth looking at on the check sheet.
+local function beat(t, bpm) return t * bpm / 60 end
+M.EMOTES = {
+  {id = "twirl", name = "Twirl", price = 0, length = 0.8},   -- a clip of its own, below
+  {id = "wave", name = "Wave", price = 0, length = 2.2, check = {0.4}, move = function(q, s, t)
+    local w = sin(t * 13) * 11
+    hands(q, {s.rest[1], s.rest[2], s.up[3] + w, s.up[4] - 4 + abs(w) * 0.3})
+    q.head_tilt, q.smile, q.brow, q.ear_perk = 0.1, 1, 0.6, 0.6
+    q.face_x, q.face_y = 0, 0
+  end},
+  {id = "bow", name = "Take a bow", price = 40, length = 2.2, check = {0.45}, move = function(q, s, t, n)
+    local e = envelope(n, 0.08, 0.3, 0.6, 0.85)
+    hands(q, {s.wide[1], s.wide[2], s.write[3] + 4, s.write[4] + 4}, e)
+    q.head_y, q.head_x = 13 * e, -5 * e
+    q.head_tilt, q.lean = -0.16 * e, -0.07 * e
+    q.squash, q.face_y = 0.13 * e, 0.9 * e
+    q.eye_happy, q.smile = e, 1
+  end},
+  {id = "flex", name = "Flex", price = 60, length = 2.8, check = {0.25, 0.6}, move = function(q, s, t)
+    local pump = max(0, sin(t * 7))
+    local side = t < 1.4 and -1 or 1
+    local up, rest = s.cheeks, s.rest
+    if side < 0 then hands(q, {up[1] - 16, up[2] - 8 - pump * 7, rest[3], rest[4]})
+    else hands(q, {rest[1], rest[2], up[3] + 16, up[4] - 8 - pump * 7}) end
+    q.face_x, q.face_y, q.head_tilt = side * 0.8, -0.2, side * 0.12
+    q.squash, q.lean = -0.05 * pump, -side * 0.06
+    q.eye_open, q.brow, q.smile = 0.75, 0.8, 1
+  end},
+  {id = "dab", name = "Dab", price = 60, length = 1.9, check = {0.5}, move = function(q, s, t, n)
+    local e = envelope(n, 0.06, 0.16, 0.78, 0.92)
+    hands(q, {s.up[1] - 8, s.up[2] - 6, s.yawn[3] - 22, s.yawn[4] - 4}, e)
+    q.head_tilt, q.head_y, q.head_x = 0.3 * e, 6 * e, 5 * e
+    q.lean, q.face_x, q.face_y = 0.1 * e, 0.8 * e, 0.8 * e
+    q.eye_happy, q.smile = e, 1
+  end},
+  {id = "disco", name = "Disco", price = 80, length = 4.2, check = {0.06, 0.18}, move = function(q, s, t)
+    local b = beat(t, 118)
+    local up = floor(b) % 2 == 0
+    local side = floor(b / 8) % 2 == 0 and 1 or -1
+    local a = {s.rest[1], s.rest[2], s.up[3] + 4, s.up[4] - 12}
+    if not up then a = {s.rest[1], s.rest[2], s.rest[1] + 26, s.rest[2] - 4} end
+    if side < 0 then a = {up and s.up[1] - 4 or s.rest[3] - 26, up and s.up[2] - 12 or s.rest[4] - 4, s.rest[3], s.rest[4]} end
+    hands(q, a)
+    local k = up and 1 or -1
+    q.lean, q.head_tilt = side * k * 0.09, -side * k * 0.1
+    q.head_x, q.squash = -side * k * 4, 0.05 * (1 - abs(sin(b * pi)))
+    q.face_x, q.face_y = side * k * 0.6, up and -0.5 or 0.4
+    q.eye_happy, q.smile = 1, 1
+  end},
+  {id = "floss", name = "Floss", price = 80, length = 4, check = {0.1, 0.22}, move = function(q, s, t)
+    local w = sin(beat(t, 190) * pi)
+    local y = max(s.rest[2], s.rest[4]) + 2
+    hands(q, {s.rest[1] + 4 + w * 24, y - abs(w) * 10, s.rest[3] - 4 + w * 24, y - abs(w) * 10})
+    q.lean, q.head_x = -w * 0.1, -w * 6
+    q.head_tilt, q.squash = w * 0.06, 0.04 * (1 - abs(w))
+    q.face_x, q.face_y, q.smile, q.brow = 0, 0, 0.9, 0.5
+  end},
+  {id = "headbang", name = "Headbang", price = 80, length = 3.6, check = {0.1, 0.2}, move = function(q, s, t)
+    local w = sin(beat(t, 150) * pi * 2)
+    hands(q, {s.rest[1], s.rest[2], s.up[3], s.up[4] - 6 + w * 5})
+    q.head_y, q.head_tilt = 5 + w * 15, 0.04 + w * 0.12
+    q.face_x, q.face_y = 0.1, w
+    q.squash, q.ear_perk = 0.04 + w * 0.05, -w
+    q.eye_happy, q.smile, q.mouth_open = 1, 1, 0.3
+  end},
+  {id = "robot", name = "The robot", price = 80, length = 4.2, check = {0.1, 0.35, 0.6}, move = function(q, s, t)
+    -- One stiff position per beat
+    local k = floor(beat(t, 105)) % 4
+    local l = {s.wide[1] + 12, s.wide[2] + 2}
+    local r = {s.rest[3] + 8, s.rest[4] + 2}
+    if k == 1 then l, r = {s.cheeks[1] - 16, s.cheeks[2] - 4}, {s.wide[3] - 12, s.wide[4] + 2}
+    elseif k == 2 then l, r = {s.rest[1] - 8, s.rest[2] + 2}, {s.wide[3] - 12, s.wide[4] + 2}
+    elseif k == 3 then l, r = {s.wide[1] + 12, s.wide[2] + 2}, {s.cheeks[3] + 16, s.cheeks[4] - 4} end
+    hands(q, {l[1], l[2], r[1], r[2]})
+    local side = k < 2 and -1 or 1
+    q.face_x, q.face_y, q.head_tilt = side * 0.9, 0, k % 2 == 0 and side * 0.14 or 0
+    q.lean = k % 2 == 0 and -side * 0.06 or side * 0.03
+    q.eye_open, q.smile, q.blush, q.brow = 1, 0.1, 0, 0
+  end},
+  {id = "pirouette", name = "Triple spin", price = 120, length = 2, check = {0.25, 0.8}, move = function(q, s, t, n)
+    local turn = smooth(clamp((n - 0.05) / 0.65, 0, 1))
+    q.spin = cos(turn * 6 * pi)
+    if n < 0.72 then
+      q.y = -10 * envelope(n, 0.05, 0.2, 0.55, 0.7)
+      hands(q, {s.up[1] + 26, s.up[2] - 8, s.up[3] - 26, s.up[4] - 8})
+      q.squash = -0.06
+    else hands(q, s.wide); q.squash = 0.05; q.mouth_open = 0.25 end   -- ta-da
+    q.eye_happy, q.smile, q.ear_perk = 1, 1, 0.5
+  end},
+}
+local EMOTE = {}
+for _, e in ipairs(M.EMOTES) do
+  EMOTE[e.id] = e
+  CLIPS[e.id] = e.length
+end
+
+-- What it does along with you. n: seconds since it started. Each is lively for a few
+-- seconds and then mostly just holds its prop, so it's a joke and not a distraction.
+local ACTS = {}
+
+-- Once the first act is over: true for a moment every now and then
+local function encore(self, n, dt, length)
+  if n > 16 and self.t > self.next_note then
+    self.next_note = self.t + rnd(18, 35)
+    self.jot = length
+  end
+  self.jot = max(0, self.jot - dt)
+  return self.jot > 0
+end
+
+-- Writes a few lines, thinks, writes some more
+function ACTS.notes(self, q, n, dt)
+  local w = self.spots.write
+  if (n > 0.6 and n < 3.4) or (n > 5.2 and n < 8) or encore(self, n, dt, 1.6) then
+    self.ink = self.ink + dt * 0.75
+    if self.ink >= 4 then self.ink = 0 end   -- fresh page
+    local line = math.floor(self.ink)
+    local along = self.ink - line
+    hands(q, {w[1], w[2], w[3] + along * 28 + sin(self.t * 31) * 1.5, w[4] + line * 8.5 + sin(self.t * 37) * 1.8})
+    q.head_tilt = 0.06 + sin(self.t * 3) * 0.02
+    q.face_x, q.face_y, q.brow = -0.15 + along * 0.3, 0.85, 0
+    q.smile = 0.35
+  elseif n >= 3.4 and n <= 5.2 then
+    hands(q, self.spots.think)
+    q.face_x, q.face_y, q.brow = 0.5, -0.7, 0.8
+    q.head_tilt = -0.11
+    q.ear_perk = 0.4
+  else
+    hands(q, {w[1], w[2], w[3] + 26, w[4] + 22})
+  end
+end
+
+-- Holds a magnifying glass to one eye and looks around with it
+function ACTS.search(self, q, n, dt)
+  if (n > 0.5 and n < 4.2) or (n > 5.6 and n < 8.6) or encore(self, n, dt, 2.6) then
+    local look = clamp(sin(self.t * 1.9) * 1.8, -1, 1)   -- one side, then the other
+    q.peer = 1
+    q.face_x, q.face_y = look * 0.6, 0.15
+    q.head_x = q.head_x + look * 6
+    q.head_tilt = look * 0.05
+    q.lean = q.lean + look * 0.035
+    q.eye_open, q.brow = min(q.eye_open, 1), 0.7
+    q.ear_perk = 0.5
+    local s = self.spots.peer
+    -- The glass stays on the eye as the head moves
+    hands(q, {s[1], s[2], s[3] + q.head_x + look * 3.5, s[4] + q.head_y + look * 1.5})
+  else
+    hands(q, self.spots.lowered)
+  end
+end
+
+-- Watches a render: leans in with its paws together, and bounces now and then
+function ACTS.await(self, q, n, dt)
+  local s = self.spots.gift
+  local bounce = max(0, sin(n * 0.9) - 0.75) * 4 * abs(sin(self.t * 9))
+  hands(q, {-12, s[2] - 12 - bounce * 3, 12, s[4] - 12 - bounce * 3})
+  q.squash = q.squash - bounce * 0.05
+  q.ear_perk, q.brow, q.smile = 0.5, 0.55, 0.7
+  q.eye_open = max(q.eye_open, 1.06)
+  q.head_y = q.head_y + 2
+end
+
+-- Lots of quick edits: rolls up its sleeves and works along, a few taps for every edit
+function ACTS.focus(self, q, n, dt, i)
+  local s = self.spots.gift
+  if i.edited then self.tap = 0.7 end
+  self.tap = max(0, (self.tap or 0) - dt)
+  q.sleeves, q.focus = n > 0.25 and 1 or 0, 1
+  q.smile, q.ear_perk, q.eye_open = 0.45, 0.2, min(q.eye_open, 0.98)
+  q.face_x, q.face_y = q.face_x * 0.3, 0.6
+  q.head_y = q.head_y + 2
+  if n < 0.7 then hands(q, {s[1] + 8, s[2] - 4, s[1] + 4, s[2] - 18})        -- one sleeve
+  elseif n < 1.4 then hands(q, {s[3] - 4, s[4] - 18, s[3] - 8, s[4] - 4})    -- and the other
+  else
+    local w = self.tap > 0 and sin(self.t * 15) * 6 or 0
+    hands(q, {s[1] + 10, s[2] - 4 + w, s[3] - 10, s[4] - 4 - w})
+    q.head_tilt = q.head_tilt + w * 0.004
+  end
+end
+
+-- Holds out a present until it's opened, with a little shake now and then
+function ACTS.gift(self, q, n, dt)
+  local s = self.spots.gift
+  local shake = max(0, sin(n * 1.3) - 0.8) * 5
+  local jolt = sin(self.t * 34) * 2.2 * shake
+  hands(q, {s[1] + jolt, s[2], s[3] + jolt, s[4]})
+  q.smile, q.ear_perk, q.brow = 1, 0.6, 0.5
+  q.eye_open = max(q.eye_open, 1.05)
+  q.squash = q.squash + 0.02 * sin(self.t * 5)
+end
+
+function M.new(character)
+  local self = setmetatable({pose = {}, vel = {}, t = 0}, M)
+  self:set_character(character)
+  for k, v in pairs(self.rest) do self.pose[k], self.vel[k] = v, 0 end
+  self.clip, self.clip_t = nil, 0
+  self.next_blink, self.blink_t = 2, nil
+  self.next_look, self.look_x, self.look_y = 3, 0, 0
+  self.next_twitch, self.next_yawn = 5, 20
+  self.pet, self.sway, self.slow_db, self.quiet_t = 0, 0, -90, 0
+  self.perk, self.startle_cool, self.was_dragging = 0, 0, false
+  self.level = 0
+  self.prop, self.busy_t, self.ink, self.jot, self.next_note = nil, 0, 0, 0, 0
+  return self
+end
+
+-- Can be called at any time: the hands glide to the new character's spots.
+function M:set_character(character)
+  self.spots, self.rest = character.hands, {}
+  for k, v in pairs(M.REST) do self.rest[k] = v end
+  hands(self.rest, self.spots.rest)
+end
+
+function M:play(clip)
+  if CLIPS[clip] then self.clip, self.clip_t = clip, 0 end
+end
+
+function M.length(clip) return CLIPS[clip] or 0 end
+
+function M:petted() self.pet = 1.6 end
+
+-- dt: seconds. i: {
+--   mouse_x, mouse_y   cursor relative to the face, in buddy units, or nil to ignore it
+--   dragging, drag_vx  picked up, and how fast it's being moved (units/s)
+--   playing, recording, db   transport, and the master level in dB
+--   sleepy             0 wide awake .. 1 can't keep its eyes open
+--   edited             on the frame the project was edited
+--   asleep             nobody's there
+--   cap, tuck          wears a nightcap; tucked in for the night
+--   activity           what the buddy is doing along with you, like "notes" (see ACTS), or nil
+-- }
+function M:update(dt, i)
+  self.t = self.t + dt
+  local t, q = self.t, {}
+  for k, v in pairs(self.rest) do q[k] = v end
+  local sleepy = i.sleepy or 0
+  local busy = i.dragging or self.clip
+  local asleep = (i.asleep or i.tuck) and not i.dragging and self.pet <= 0
+
+  -- Breathing, always on
+  q.breath = 1 + sin(t * (2.1 - sleepy * 0.7)) * (1 + sleepy * 0.5)
+  q.head_y = sin(t * 2.1 - 0.6) * 0.8
+  q.head_tilt = sin(t * 0.43) * 0.025
+
+  -- Looking around: follows the cursor when it's close, otherwise wanders
+  if t > self.next_look then
+    self.next_look = t + rnd(2, 6)
+    if math.random() < 0.4 then self.look_x, self.look_y = 0, 0
+    else self.look_x, self.look_y = rnd(-0.8, 0.8), rnd(-0.4, 0.5) end
+  end
+  local lx, ly = self.look_x, self.look_y
+  if i.mouse_x then
+    local d = (i.recording or asleep) and 1e9 or math.sqrt(i.mouse_x ^ 2 + i.mouse_y ^ 2)
+    if d < 420 then
+      lx, ly = i.mouse_x / (d + 60), i.mouse_y / (d + 60)
+    end
+  end
+  if i.recording then lx, ly = 0, 0 end   -- sits still
+  q.face_x, q.face_y = lx, ly
+  q.head_tilt = q.head_tilt + lx * 0.05
+
+  -- Sleepy: heavy lids, drooping head and ears, an occasional yawn
+  if sleepy > 0 then
+    q.eye_open = 1 - sleepy * 0.55
+    q.head_y = q.head_y + sleepy * 4
+    q.ear_perk = -sleepy * 0.7
+    q.smile = 0.5 - sleepy * 0.2
+    if t > self.next_yawn and not busy and not i.recording and not asleep then
+      self:play("yawn")
+      self.next_yawn = t + rnd(50, 100) / sleepy
+    end
+  end
+
+  -- Listening to playback
+  self.startle_cool = max(0, self.startle_cool - dt)
+  self.perk = max(0, self.perk - dt)
+  local want = 0
+  if i.playing and not i.recording then
+    local db = i.db or -150
+    want = clamp((db + 48) / 42, 0, 1)
+    if db > -60 and db < -32 and self.quiet_t > 0.6 then self.perk = 1.6 end
+    if db > -14 and db - self.slow_db > 22 and self.startle_cool == 0 and not busy then
+      self:play("startle")
+      self.startle_cool = 8
+    end
+    self.quiet_t = db < -60 and self.quiet_t + dt or 0
+    self.slow_db = self.slow_db + (max(db, -60) - self.slow_db) * (1 - exp(-dt * (db > self.slow_db and 3 or 1.2)))
+    q.smile = max(q.smile, 0.5 + want * 0.5)
+    q.ear_perk = q.ear_perk + 0.25
+  else
+    self.slow_db, self.quiet_t = -60, 1
+  end
+  self.level = self.level + (want - self.level) * (1 - exp(-dt * (want > self.level and 14 or 3.5)))
+  local lv = self.level
+  self.sway = self.sway + dt * (2.6 + lv * 2.2)
+  q.level = lv
+  self.roll = ((self.roll or 0) + dt * 7 * lv) % (2 * pi)
+  q.roll = self.roll
+  q.lean = q.lean + sin(self.sway) * 0.075 * lv
+  q.head_tilt = q.head_tilt + sin(self.sway - 0.5) * 0.13 * lv
+  q.head_x = q.head_x + sin(self.sway) * 4 * lv
+  q.squash = q.squash + lv * 0.03 * (1 + sin(self.sway * 2))
+  q.hand_lx, q.hand_rx = q.hand_lx - 5 * lv, q.hand_rx + 5 * lv
+  q.hand_ly = q.hand_ly - (8 + 6 * sin(self.sway * 2)) * lv
+  q.hand_ry = q.hand_ry - (8 - 6 * sin(self.sway * 2)) * lv
+  if self.perk > 0 then
+    q.ear_perk, q.brow, q.head_tilt = 1, 0.8, q.head_tilt + 0.14
+    q.eye_open = max(q.eye_open, 1.08)
+  end
+
+  -- Ear twitch
+  if t > self.next_twitch and not i.recording and not asleep then
+    self.next_twitch = t + rnd(4, 11)
+    local ear = math.random() < 0.5 and "ear_l" or "ear_r"
+    self.vel[ear] = self.vel[ear] + rnd(5, 8) * (math.random() < 0.5 and -1 or 1)
+  end
+
+  -- Blinks, slower when sleepy
+  if t > self.next_blink and not self.blink_t then self.blink_t = 0 end
+  if self.blink_t then
+    self.blink_t = self.blink_t + dt
+    if self.blink_t < 0.11 + sleepy * 0.5 then q.eye_open = 0
+    else
+      self.blink_t = nil
+      self.next_blink = t + (math.random() < 0.18 and 0.22 or rnd(1.8, 5.5))
+    end
+  end
+
+  -- Joining in with the tool in use. Puts the prop away for anything else, and before
+  -- taking out a different one.
+  local act = not i.recording and ACTS[i.activity] and i.activity or nil
+  if act ~= self.prop and self.pose.prop < 0.05 then
+    self.prop, self.busy_t, self.jot, self.ink = act, 0, 0, 0
+  end
+  if act and act == self.prop and not busy and self.pet <= 0 then
+    q.prop = 1
+    self.busy_t = self.busy_t + dt
+    ACTS[act](self, q, self.busy_t, dt, i)
+  end
+  q.ink = self.ink
+
+  -- Headphones for recording, put on and taken off with both hands
+  local recording = i.recording or false
+  if recording ~= (self.was_recording or false) then self.was_recording, self.cans_t = recording, 0 end
+  if self.cans_t then
+    self.cans_t = self.cans_t + dt
+    q.cans = (recording and self.cans_t > 0.12 or not recording and self.cans_t < 0.2) and 1 or 0
+    if self.cans_t < CLAP_AFTER then
+      local s, lift = self.spots.cans, recording and 0 or smooth((self.cans_t - 0.2) / 0.3) * 24
+      hands(q, {s[1], s[2] - lift, s[3], s[4] - lift})
+    elseif not recording then self.cans_t = nil end
+  end
+
+  -- Asleep: slow deep breaths, and nothing else
+  q.cap = (i.cap or i.tuck) and 1 or 0
+  if asleep then
+    q.doze, q.eye_open, q.eye_happy, q.brow, q.focus = 1, 0, 0, 0, 0
+    q.breath = 1 + sin(t * 1.1) * 1.7
+    q.head_x, q.head_y, q.head_tilt = 2, 8 + sin(t * 1.1 - 0.5) * 1.2, 0.13
+    q.face_x, q.face_y, q.ear_perk, q.smile = 0, 0.5, -0.6, 0.45
+    q.squash = 0.03
+    if i.tuck then
+      q.blanket = 1
+      hands(q, {-24, -58, 24, -58})
+    end
+  end
+
+  -- Being petted: melts into it
+  if self.pet > 0 then
+    self.pet = max(0, self.pet - dt)
+    q.eye_happy, q.smile, q.blush = 1, 1, 0.75
+    q.head_tilt = sin(t * 7) * 0.07
+    q.squash = q.squash + 0.045 + sin(t * 14) * 0.012
+    q.ear_perk = -0.5
+    hands(q, self.spots.cheeks)
+  end
+
+  -- Clips
+  if self.clip then
+    self.clip_t = self.clip_t + dt
+    if self.hold then self.clip_t = min(self.clip_t, self.hold * CLIPS[self.clip]) end  -- testing: freeze partway
+    local n = self.clip_t / CLIPS[self.clip]
+    if n >= 1 then self.clip = nil
+    elseif self.clip == "yawn" then
+      local e = envelope(n, 0.05, 0.32, 0.62, 0.8)
+      q.mouth_open = e * (1 + sin(t * 22) * 0.025 * e)
+      q.eye_happy = 0
+      q.eye_open = q.eye_open * (1 - envelope(n, 0.02, 0.2, 0.8, 0.98))
+      q.head_tilt = -0.12 * e
+      q.head_y = q.head_y - 5 * e
+      q.face_x, q.face_y = q.face_x * (1 - e), -0.55 * e
+      q.brow = 0.9 * e
+      q.ear_perk = -1.0 * e
+      q.squash = -0.035 * e
+      q.tear = envelope(n, 0.4, 0.6, 0.88, 1)
+      hands(q, self.spots.yawn, e)
+    elseif self.clip == "hop" or self.clip == "startle" then
+      local big = self.clip == "startle"
+      q.y = -4 * n * (1 - n) * (big and 26 or 18)
+      q.squash = n < 0.75 and -0.08 or 0.12
+      hands(q, self.spots.up)
+      q.ear_perk = 1
+      if big then
+        q.eye_open, q.brow, q.mouth_open, q.eye_happy = 1.25, 1, 0.35, 0
+        q.puff = 1
+      else q.eye_happy, q.smile = 1, 1 end
+    elseif self.clip == "cheer" then   -- two happy bounces, arms up
+      local b = (n * 2) % 1
+      q.y = -4 * b * (1 - b) * 20 * (1 - 0.4 * floor(n * 2))
+      q.squash = b < 0.8 and -0.06 or 0.1
+      q.eye_happy, q.smile, q.ear_perk, q.mouth_open = 1, 1, 1, 0.3
+      q.head_tilt = sin(n * 4 * pi) * 0.08
+      hands(q, self.spots.up)
+    elseif self.clip == "thumbs" then
+      local e = envelope(n, 0.02, 0.16, 0.8, 0.97)
+      local s, push = self.spots, sin(clamp(n * 5, 0, 1) * pi) * 7
+      hands(q, {s.rest[1], s.rest[2], s.wide[3] + 2, s.wide[4] + 2 - push}, e)
+      q.thumb = n > 0.06 and n < 0.86 and 1 or 0
+      q.eye_happy, q.smile, q.ear_perk = e, 1, 0.5 * e
+      q.head_tilt, q.face_x = 0.09 * e, 0.3 * e
+    elseif self.clip == "clap" then
+      q.eye_happy, q.smile, q.ear_perk = 1, 1, 0.6
+      if self.clip_t > CLAP_AFTER and n < 0.92 then
+        local s, k = self.spots.gift, (self.clip_t - CLAP_AFTER) * 3.4
+        local apart = abs(cos(k * pi))
+        hands(q, {-9 - 17 * apart, s[2] - 14, 9 + 17 * apart, s[4] - 14})
+        q.squash, q.head_tilt = 0.04 * (1 - apart), sin(k * pi) * 0.05
+      end
+    elseif self.clip == "stretch" then   -- up and to both sides, then a happy sigh
+      local e = envelope(n, 0.04, 0.24, 0.62, 0.82)
+      local s, side = self.spots, sin(clamp((n - 0.22) / 0.46, 0, 1) * 2 * pi)
+      hands(q, {s.up[1] - 4, s.up[2] - 30, s.up[3] + 4, s.up[4] - 30}, e)
+      q.squash, q.lean, q.head_tilt = -0.09 * e, side * 0.1 * e, side * 0.08 * e
+      q.head_y, q.face_y = -4 * e, -0.4 * e
+      q.eye_happy, q.eye_open, q.smile, q.ear_perk = n > 0.1 and 1 or 0, 1, 1, 0.4 * e
+      q.mouth_open = 0.35 * envelope(n, 0.15, 0.3, 0.5, 0.62)
+    elseif self.clip == "rub" then   -- rubs an eye
+      local e, s = envelope(n, 0.04, 0.2, 0.78, 0.96), self.spots
+      local a = self.clip_t * 11
+      hands(q, {s.rest[1], s.rest[2], s.rub[3] + cos(a) * 3.5, s.rub[4] + sin(a) * 3}, e)
+      q.eye_open, q.eye_happy = q.eye_open * (1 - e), 0
+      q.head_tilt, q.face_x, q.face_y = 0.09 * e, q.face_x * (1 - e), 0.2 * e
+      q.smile = 0.35
+    elseif self.clip == "nodoff" then   -- eyes fall shut, head sinks... wide awake the whole time, really
+      local sink = smooth(self.clip_t / 3.6)
+      q.face_x = q.face_x * (1 - sink)
+      if self.clip_t < 4.3 then
+        q.doze = sink
+        q.eye_open, q.eye_happy = q.eye_open * (1 - smooth(self.clip_t / 2.2)), 0
+        q.head_y, q.head_tilt, q.face_y = q.head_y + 13 * sink, 0.2 * sink, 0.6 * sink
+        q.lean, q.ear_perk = 0.05 * sink, -0.9
+      elseif self.clip_t < 4.8 then
+        q.eye_open, q.brow, q.ear_perk, q.head_y = 1.2, 1, 1, -5
+      else
+        local k = self.clip_t - 4.8
+        q.eye_open, q.smile, q.ear_perk = 1, 1, 0.3
+        q.face_x, q.face_y, q.head_tilt = k < 0.8 and 0.9 or -0.5, -0.45, k < 0.8 and 0.07 or -0.05
+      end
+    elseif self.clip == "nod" then
+      q.head_y, q.face_y = q.head_y + sin(n * pi) * 8, sin(n * pi) * 0.9
+      q.smile = 0.9
+      if n > 0.15 and n < 0.7 then q.eye_happy = 1 end
+    elseif self.clip == "proud" then   -- a little dance, a spin, ta-da
+      local s, b = self.spots, beat(self.clip_t, 136)
+      q.eye_happy, q.smile, q.ear_perk = 1, 1, 0.8
+      if n < 0.55 then
+        local f, side = b % 1, floor(b) % 2 == 0 and 1 or -1
+        q.y = -4 * f * (1 - f) * 15
+        q.lean, q.head_tilt, q.head_x = side * 0.08, -side * 0.1, side * 4
+        hands(q, side > 0 and {s.rest[1] - 8, s.rest[2] - 8, s.up[3], s.up[4] - 8} or {s.up[1], s.up[2] - 8, s.rest[3] + 8, s.rest[4] - 8})
+      elseif n < 0.74 then
+        local k = (n - 0.55) / 0.19
+        q.y, q.spin = -4 * k * (1 - k) * 22, cos(smooth(k) * 2 * pi)
+        hands(q, s.up)
+      else
+        hands(q, s.wide)
+        q.squash, q.mouth_open, q.head_y = -0.04, 0.3, q.head_y - 3
+      end
+    elseif self.clip == "twirl" then
+      q.y = -4 * n * (1 - n) * 24
+      q.spin = cos(smooth(n) * 2 * pi)
+      q.eye_happy, q.smile, q.ear_perk = 1, 1, 0.6
+      hands(q, self.spots.wide)
+    elseif EMOTE[self.clip] then EMOTE[self.clip].move(q, self.spots, self.clip_t, n)
+    elseif self.clip == "land" then
+      q.squash = 0.16 * (1 - n)
+      q.brow = 0.6
+    end
+    if sleepy > 0.5 and (self.clip == "proud" or self.clip == "cheer") then   -- a very sleepy dance
+      local e = 1 - sleepy * 0.6
+      q.y, q.lean, q.mouth_open = q.y * e, q.lean * e, 0
+      q.eye_happy, q.eye_open, q.ear_perk = 0, 0.4, -0.4
+      hands(q, self.spots.rest, 1 - e)
+    end
+  end
+
+  -- Picked up: dangles, and swings against the movement
+  if i.dragging then
+    local v = clamp((i.drag_vx or 0) / 900, -1, 1)
+    q.lean = v * 0.36
+    q.feet_drop, q.feet_swing = 1, v * 0.8 + sin(t * 5) * 0.1
+    q.squash, q.eye_happy = -0.07, 0
+    q.eye_open, q.brow, q.ear_perk = 1.15, 0.6, 0.3 - abs(v)
+    hands(q, self.spots.dangle)
+    q.y = -8
+  elseif self.was_dragging then
+    self:play("land")
+  end
+  self.was_dragging = i.dragging
+
+  -- Springs, in small fixed steps so a slow frame can't blow them up
+  local steps = max(1, math.ceil(dt / 0.008))
+  local h = dt / steps
+  for k, target in pairs(q) do
+    if DIRECT[k] then self.pose[k] = target
+    else
+      local s = self.clip == "clap" and k:find("^hand") and CLAPPING or SPRING[k] or SPRING.default
+      local w, x, v = s[1], self.pose[k], self.vel[k]
+      for _ = 1, steps do
+        v = v + (w * w * (target - x) - 2 * s[2] * w * v) * h
+        x = x + v * h
+      end
+      self.pose[k], self.vel[k] = x, v
+    end
+  end
+  self.pose.eye_open = clamp(self.pose.eye_open, 0, 1.3)
+  self.pose.eye_happy = clamp(self.pose.eye_happy, 0, 1)
+  self.pose.prop = max(0, self.pose.prop)
+  self.pose.mouth_open = max(0, self.pose.mouth_open)
+  return self.pose
+end
+
+-- Roughly how many units the edge of the buddy moves per unit of each pose value
+local REACH = {
+  lean = 170, head_tilt = 60, squash = 170, spin = 80, breath = 1.2, face_x = 8, face_y = 6,
+  eye_open = 10, eye_happy = 14, brow = 8, mouth_open = 20, smile = 5, blush = 6, tear = 4,
+  ear_perk = 8, ear_l = 22, ear_r = 22, feet_drop = 40, feet_swing = 45, puff = 6,
+  peer = 40, prop = 45, thumb = 20, cans = 45, sleeves = 30, focus = 10, doze = 1, cap = 50, blanket = 70, ink = 30, level = 25, roll = 8,
+}
+
+-- How far, in units, the buddy has visibly moved between two poses.
+function M.distance(a, b)
+  local sum = 0
+  for k, v in pairs(a) do sum = sum + abs(v - (b[k] or 0)) * (REACH[k] or 1) end
+  return sum
+end
+
+return M
