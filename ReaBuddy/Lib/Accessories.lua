@@ -1,24 +1,29 @@
 -- @noindex
--- Things to wear. One per slot: head, eyes, neck, back. Each is drawn at the character's
+-- Things to wear and hold. One per slot: head, eyes, neck, back, hand. Each is drawn at the character's
 -- accessory spot of the same name (see Characters.lua), so it fits everyone; a character
 -- adjusts placement with its fit table:
 --   head = {x, y, scale}, eyes = {distance from the middle, lens radius}, neck = {y, scale},
 --   back = {y, scale}, cans = middle of the head to each headphone cup, cans_y = down to
 --   them, cans_arch = extra height for the band, blanket = half its width, cap
---   = like head, for the nightcap, halo = how much higher it floats. All optional.
+--   = like head, for the nightcap, halo = how much higher it floats,
+--   mask = from the eyes to a sleep mask that's pushed out of the way. All optional.
 --
 -- To add one: an id (goes in the save file, so never rename one), name, slot, price, and
--- draw(D, p, fit). Hats sit on y = 0 with the head below. Neckwear centers on y = 10.
--- Optional: icon = {x, y}, moves its shop picture. For headwear, small = true sits with the
+-- draw(D, p, fit). Hats sit on y = 0 with the head below. Neckwear centers on y = 10. Held
+-- things have the right paw at 0,0, and are put away while it's needed (see Motion.lua).
+-- No price means it's earned: add it to MILESTONES in Progress.lua.
+-- Optional: icon = {x, y} or {x, y, scale}, moves its shop picture. For headwear, small = true sits with the
 -- character's own hair and stays on for recording, and tall = true (only needed with small)
--- puts expressions beside it instead of on top.
+-- puts expressions beside it instead of on top. cans = true marks headphones, which go around
+-- the head. turns = true keeps p.turn going, for things that spin. both = true is for something in each
+-- paw, which scales itself by p.held.
 
 local sin, cos, pi, max = math.sin, math.cos, math.pi, math.max
-local min = math.min
+local min, abs = math.min, math.abs
 
 local A = {}
 
-A.SLOTS = {"head", "eyes", "neck", "back"}
+A.SLOTS = {"head", "eyes", "neck", "back", "hand"}
 
 local GOLD, INK = 0xF3C14BFF, 0x33241FFF
 
@@ -64,6 +69,35 @@ local function star(x, y, r, inner)
   return pts
 end
 
+-- A five-petal flower as a single shape
+local function petals(x, y, r)
+  local pts = {}
+  for i = 0, 24 do
+    local a = i / 25 * 2 * pi
+    local l = r * (0.8 + 0.2 * sin(a * 5))
+    pts[#pts + 1], pts[#pts + 2] = x + cos(a) * l, y + sin(a) * l
+  end
+  return pts
+end
+
+local function box(D, x, y, w, h, fill, stroke, lw)
+  D.shape({x, y, x + w, y, x + w, y + h, x, y + h}, fill, stroke, lw)
+end
+
+-- A fluffy wind cover
+local function fluffy(D, rx, ry)
+  for i = 0, 17 do
+    local a = i / 18 * 2 * pi
+    local l = 4 + i * 5 % 3
+    D.line({cos(a) * rx * 0.8, sin(a) * ry * 0.8, cos(a + 0.15) * (rx + l), sin(a + 0.15) * (ry + l)}, 0x7D8188FF, 4)
+  end
+  D.ellipse(0, 0, rx, ry, 0x989CA3FF)
+  for i = 0, 6 do
+    local a = i / 7 * 2 * pi
+    D.line({cos(a) * rx * 0.35, sin(a) * ry * 0.35, cos(a + 0.3) * rx * 0.75, sin(a + 0.3) * ry * 0.75}, 0xBFC3C8FF, 2.4)
+  end
+end
+
 -- How far wings are lifted: they flap in the air and breathe on the ground
 local function flapping(p) return p.y < -2 and sin(p.y * 0.35) * 0.35 or 0.04 * p.breath end
 
@@ -99,7 +133,7 @@ A.list = {
     tufts(18, 0xA9ADB4FF, 3, 0.6, 5)
     tufts(10, 0xC6CACFFF, 2.6, 0.22, 5)
   end},
-  {id = "cans", name = "Headphones", slot = "head", price = 100, icon = {0, -22}, draw = function(D, p, fit)
+  {id = "cans", name = "Headphones", slot = "head", price = 100, cans = true, icon = {0, -22}, draw = function(D, p, fit)
     headphones(D, fit, 0x4A525AFF, 0x8C959EFF, 0xE0584FFF, 0x2F363CFF)
   end},
   {id = "flower", name = "Flower", slot = "head", price = 40, small = true, icon = {-22, -16}, draw = function(D, p)
@@ -136,6 +170,107 @@ A.list = {
     D.ellipse(0, 0, 27, 8.5, nil, 0xC9962FFF, 7.5)
     D.ellipse(0, 0, 27, 8.5, nil, 0xFFD95EFF, 5)
     D.curve(-21, 4.6, -8, 9.6, 6, 8, 0xFFF8D8FF, 2)
+  end},
+  {id = "sprout", name = "Sprout", slot = "head", price = 30, small = true, icon = {0, -8}, draw = function(D, p)
+    local s = -p.head_tilt * 14 - p.lean * 10 + p.ear_r * 4
+    D.curve(0, 5, -2, -8, s, -16, 0x5E9A4CFF, 4)
+    D.translate(s, -16)
+    D.rotate(s * 0.03 + p.breath * 0.02)
+    D.blob({0, 1, 6, -12, 20, -17, 30, -12, 22, -1, 9, 4}, 0x8CCB6AFF, 0x4C8040FF, 1.8)
+    D.blob({0, 1, -9, 2, -18, -5, -21, -14, -10, -14, -3, -8}, 0xA2DA7EFF, 0x4C8040FF, 1.8)
+    D.curve(4, -2, 12, -10, 22, -11, 0x4C8040FF, 1.4)
+  end},
+  {id = "beret", name = "Beret", slot = "head", price = 50, draw = function(D, p)
+    D.rotate(-0.1)
+    D.curve(2, -24, 2, -30, 6, -34, 0x7C2733FF, 4)
+    D.blob({-27, 4, -39, -6, -28, -21, 0, -27, 27, -22, 37, -8, 27, 4, 0, 1}, 0xB8404CFF, 0x7C2733FF, 1.8)
+    D.curve(-25, -13, -10, -22, 8, -21, 0xD86B74FF, 3)
+    D.curve(-27, 4, 0, -2, 27, 4, 0x7C2733FF, 5)
+  end},
+  {id = "chef", name = "Chef's hat", slot = "head", price = 60, draw = function(D, p)
+    local W, E = 0xFBFAF6FF, 0xBFC4CCFF
+    D.ellipse(-18, -30, 15, 13, W, E, 1.8)
+    D.ellipse(18, -30, 15, 13, W, E, 1.8)
+    D.ellipse(0, -37, 18, 15, W, E, 1.8)
+    D.shape({-23, -24, 23, -24, 24, 5, -24, 5}, W)
+    D.line({-22, -20, -24, 5, 24, 5, 22, -20}, E, 1.8)
+    for i = -1, 1 do D.line({i * 11, -27 - (i == 0 and 4 or 0), i * 12, -9}, E, 1.8) end
+    D.line({-23.6, -4, 23.6, -4}, E, 1.8)
+  end},
+  {id = "cone", name = "Traffic cone", slot = "head", price = 70, draw = function(D, p)
+    local function band(y0, y1, col)
+      local a, b = 5 + (y0 + 46) * 0.32, 5 + (y1 + 46) * 0.32
+      D.shape({-a, y0, a, y0, b, y1, -b, y1}, col)
+    end
+    D.shape({-30, 3, 30, 3, 35, 11, -35, 11}, 0xD9601FFF, 0x9A3F10FF, 1.8)
+    D.shape({-5, -46, 5, -46, 21, 5, -21, 5}, 0xF2762EFF, 0x9A3F10FF, 1.8)
+    band(-37, -28, 0xFFF6EAFF)
+    band(-17, -6, 0xFFF6EAFF)
+  end},
+  {id = "frog_hat", name = "Frog hat", slot = "head", price = 80, draw = function(D, p)
+    local G, E = 0x8CC663FF, 0x4F7F3CFF
+    for q = -1, 1, 2 do D.ellipse(q * 17, -30, 11, 11, G, E, 1.8) end
+    D.blob({-32, 8, -31, -12, -18, -27, 0, -30, 18, -27, 31, -12, 32, 8, 0, 3}, G, E, 1.8)
+    for q = -1, 1, 2 do
+      D.ellipse(q * 17, -31, 8, 8, 0xFFFFFFFF)
+      D.ellipse(q * 17 + p.face_x * 2.5, -31 + p.face_y * 2, 4.4, 4.8, INK)
+      D.ellipse(q * 17 - 1.6, -33, 1.5, 1.5, 0xFFFFFFFF)
+      D.ellipse(q * 21, -12, 4.6, 3, 0xF2A29BFF)
+    end
+    D.curve(-12, -13, 0, -5, 12, -13, E, 2.4)
+  end},
+  {id = "propeller", name = "Propeller cap", slot = "head", price = 90, turns = true, draw = function(D, p)
+    D.blob({-30, 6, -28, -13, -16, -26, 0, -29, 16, -26, 28, -13, 30, 6, 0, 2}, 0xE3534CFF, 0x8E2B2BFF, 1.8)
+    D.blob({-10, 4, -11, -14, 0, -29, 11, -14, 10, 4}, 0xFFD257FF)
+    D.blob({-31, 2, -14, -2, 0, -3, 14, -2, 31, 2, 24, 12, 0, 15, -24, 12}, 0x4B8FD6FF, 0x2A5A92FF, 1.8)
+    D.line({0, -28, 0, -39}, 0x59626BFF, 3.4)
+    local c = cos(p.turn)   -- the blades, seen from the side
+    for q = -1, 1, 2 do
+      D.ellipse(q * c * 12, -40 - q * sin(p.turn) * 1.5, abs(c) * 12 + 2, 4, q < 0 and 0x66C2A0FF or 0xFF9A4AFF, 0x3D4750FF, 1.4)
+    end
+    D.ellipse(0, -40, 3.6, 3.6, 0xFFE28AFF, 0x8A6A20FF, 1.2)
+  end},
+  {id = "cowboy", name = "Cowboy hat", slot = "head", price = 100, draw = function(D, p)
+    D.blob({-25, 5, -24, -16, -18, -33, -8, -35, 0, -30, 8, -35, 18, -33, 24, -16, 25, 5}, 0xB07A45FF, 0x6E4522FF, 2)
+    D.curve(0, -29, -1, -22, 0, -15, 0x6E4522FF, 2)
+    D.curve(-24, -4, 0, 2, 24, -4, 0x5A3519FF, 6)
+    D.blob({-54, -13, -38, -2, -18, 1, 0, 2, 18, 1, 38, -2, 54, -13, 44, 7, 22, 12, 0, 13, -22, 12, -44, 7}, 0xC48C53FF, 0x6E4522FF, 2)
+    D.shape(star(0, -2, 6, 0.5), 0xFFE08AFF, 0xA87820FF, 1.2, true)
+  end},
+  {id = "pirate", name = "Pirate hat", slot = "head", price = 110, draw = function(D, p)
+    D.blob({-46, 5, -44, -10, -27, -18, -14, -36, 0, -41, 14, -36, 27, -18, 44, -10, 46, 5, 24, 4, 0, 7, -24, 4}, 0x32343FFF, 0xE2B24AFF, 2.6)
+    D.line({-13, -24, 13, -10}, 0xF3EEDFFF, 3.4)
+    D.line({13, -24, -13, -10}, 0xF3EEDFFF, 3.4)
+    D.ellipse(0, -19, 8.5, 8, 0xF3EEDFFF, 0x32343FFF, 1.4)
+    box(D, -4, -13, 8, 5, 0xF3EEDFFF)
+    for q = -1, 1, 2 do D.ellipse(q * 3.2, -18.5, 2.1, 2.4, 0x32343FFF) end
+  end},
+  {id = "wizard", name = "Wizard hat", slot = "head", price = 120, draw = function(D, p)
+    local s = -p.head_tilt * 26 - p.lean * 20 + p.breath * 0.5   -- the tip flops around
+    local V, E = 0x6353B5FF, 0x382C73FF
+    D.blob({-24, 6, -17, -17, -8, -38, 6, -52, 24 + s * 0.6, -52, 37 + s, -38, 24 + s * 0.6, -41, 16, -34, 18, -16, 25, 6}, V, E, 2)
+    D.shape(star(-3, -20, 7, 0.45), 0xFFDF7AFF, nil, nil, true)
+    D.shape(star(9, -38, 4.6, 0.45), 0xFFDF7AFF, nil, nil, true)
+    D.ellipse(10, -13, 2, 2, 0xFFDF7AFF)
+    D.curve(-22, -1, 0, 4, 22, -1, 0xE2B24AFF, 6)
+    D.blob({-46, 4, -26, 0, 0, 3, 26, 0, 46, 4, 28, 12, 0, 14, -28, 12}, V, E, 2)
+    D.ellipse(38 + s, -35, 4.4, 4.4, 0xFFDF7AFF, 0xA87820FF, 1.2)
+  end},
+  {id = "miner", name = "Miner's helmet", slot = "head", draw = function(D, p)
+    D.blob({-30, 6, -29, -13, -17, -28, 0, -32, 17, -28, 29, -13, 30, 6, 0, 3}, 0xF3BE3AFF, 0x9A6E16FF, 2)
+    D.curve(-9, -30, -13, -18, -12, 0, 0x9A6E16FF, 1.8)
+    D.curve(9, -30, 13, -18, 12, 0, 0x9A6E16FF, 1.8)
+    D.blob({-37, 4, -18, -1, 0, -2, 18, -1, 37, 4, 22, 11, 0, 13, -22, 11}, 0xFFD05AFF, 0x9A6E16FF, 2)
+    if p.doze < 0.5 then
+      D.ellipse(0, -15, 23, 22, 0xFFF3B030)
+      D.ellipse(0, -15, 16, 15, 0xFFF3B050)
+    end
+    D.ellipse(0, -15, 10, 10, 0x59626BFF, 0x2F363CFF, 1.6)
+    D.ellipse(0, -15, 6.8, 6.8, p.doze < 0.5 and 0xFFF9D8FF or 0xA9A78EFF)
+  end},
+  {id = "gold_cans", name = "Golden headphones", slot = "head", cans = true, icon = {0, -22}, draw = function(D, p, fit)
+    headphones(D, fit, 0xD9A02EFF, 0xFFF0B8FF, 0xF6C94FFF, 0x6B4A12FF)
+    for q = -1, 1, 2 do D.shape(star(q * (fit.cans + 1), fit.cans_y, 5.5, 0.5), 0xFFF6D0FF, nil, nil, true) end
   end},
 
   {id = "round_glasses", name = "Round glasses", slot = "eyes", price = 40, draw = function(D, p, fit)
@@ -196,6 +331,71 @@ A.list = {
       for i = 0, 1 do box(x + u * (1 - i), -u * (1 - i), u, u, 0xFFFFFFFF) end
     end
   end},
+  {id = "patch", name = "Eye patch", slot = "eyes", price = 50, icon = {6, 4}, draw = function(D, p, fit)
+    local gap, r = fit.eyes[1], fit.eyes[2]
+    D.line({-gap - r - 9, r * 0.1, -gap, -r * 0.5, gap * 0.4, -r * 1.5, gap + r, -r * 2}, 0x5C606CFF, 3.2)
+    D.blob({-gap - r * 1.15, -r * 0.8, -gap, -r * 1.1, -gap + r * 1.15, -r * 0.9, -gap + r, r * 0.5, -gap, r * 1.2, -gap - r, r * 0.5}, 0x24252CFF, 0x8A8F9CFF, 1.8)
+    D.curve(-gap - r * 0.7, -r * 0.5, -gap, -r * 0.8, -gap + r * 0.6, -r * 0.6, 0x555862FF, 1.6)
+  end},
+  {id = "sleep_mask", name = "Sleep mask", slot = "eyes", price = 50, icon = {0, 27}, draw = function(D, p, fit)
+    local gap, r = fit.eyes[1], fit.eyes[2]
+    local w, h = gap + r * 1.25, r * 1.1
+    D.translate(0, (fit.mask or -(r + 15)) * (1 - min(1, p.doze)))   -- up on the forehead until it's needed
+    D.curve(-w - 8, -h * 0.5, 0, -h * 0.9, w + 8, -h * 0.5, 0x4B3F7CFF, 4.5)
+    D.blob({-w, -h * 0.6, 0, -h, w, -h * 0.6, w * 0.9, h * 0.6, gap * 0.7, h, 0, h * 0.35, -gap * 0.7, h, -w * 0.9, h * 0.6}, 0x8E7CC8FF, 0x4B3F7CFF, 1.8)
+    for q = -1, 1, 2 do
+      D.curve(q * gap - r * 0.55, -r * 0.1, q * gap, r * 0.5, q * gap + r * 0.55, -r * 0.1, 0xF4ECFFFF, 2.2)
+      for i = -1, 1 do D.line({q * gap + i * r * 0.35, r * (0.22 - abs(i) * 0.08), q * gap + i * r * 0.5, r * 0.55}, 0xF4ECFFFF, 1.8) end
+    end
+  end},
+  {id = "glasses_3d", name = "3D glasses", slot = "eyes", price = 50, draw = function(D, p, fit)
+    local gap, r = fit.eyes[1], fit.eyes[2]
+    glasses(D, gap, r, 0xF6F3EAFF, 5)
+    for q = -1, 1, 2 do
+      local x = q * gap
+      box(D, x - r * 1.2, -r * 0.95, r * 2.4, r * 1.9, 0xF6F3EAFF, 0xB5B0A2FF, 1.4)
+      box(D, x - r * 0.85, -r * 0.6, r * 1.7, r * 1.2, q < 0 and 0xE23B4AFF or 0x27AEE0FF)
+      D.line({x - r * 0.5, r * 0.3, x, -r * 0.4}, 0xFFFFFF80, 3)
+    end
+  end},
+  {id = "monocle", name = "Monocle", slot = "eyes", price = 60, icon = {-18, -8}, draw = function(D, p, fit)
+    local gap, r = fit.eyes[1], fit.eyes[2] * 1.15
+    local s = -p.head_tilt * 12 - p.lean * 14
+    D.curve(gap + r, 2, gap + r + 7 + s, r * 1.6, gap + r - 3 + s, r * 2.6, 0xD9A02EFF, 2)
+    D.ellipse(gap, 0, r, r, 0xDDF2FF38, 0xE2B24AFF, 3.4)
+    D.line({gap - r * 0.5, -r * 0.05, gap - r * 0.05, -r * 0.55}, 0xFFFFFFA0, 2.4)
+  end},
+  {id = "goggles", name = "Ski goggles", slot = "eyes", price = 100, draw = function(D, p, fit)
+    local gap, r = fit.eyes[1], fit.eyes[2]
+    local w, h = gap + r * 1.3, r * 1.2
+    for q = -1, 1, 2 do D.line({q * (w - 2), 0, q * (w + 9), -2}, 0x2F8F9DFF, 10) end
+    local function lens(k, fill, edge, lw)
+      D.blob({-w + k, -h * 0.55 + k * 0.3, -w * 0.6, -h + k, w * 0.6, -h + k, w - k, -h * 0.55 + k * 0.3, w - k, h * 0.4, w * 0.55, h - k, w * 0.2, h * 0.75 - k, 0, h * 0.5 - k,
+        -w * 0.2, h * 0.75 - k, -w * 0.55, h - k, -w + k, h * 0.4}, fill, edge, lw)
+    end
+    lens(0, 0xF4F1E8FF, 0x9AA0A8FF, 1.6)
+    lens(3.6, 0xE8693EFF)
+    D.blob({-w * 0.82, -h * 0.3, -w * 0.5, -h * 0.62, w * 0.5, -h * 0.62, w * 0.82, -h * 0.3, w * 0.4, -h * 0.12, -w * 0.4, -h * 0.12}, 0xFFB54FFF)
+    D.line({-w * 0.6, h * 0.3, -w * 0.38, -h * 0.5}, 0xFFFFFF90, 4)
+    D.line({-w * 0.42, h * 0.3, -w * 0.24, -h * 0.4}, 0xFFFFFF70, 2)
+  end},
+  {id = "vu_glasses", name = "VU meter glasses", slot = "eyes", price = 110, draw = function(D, p, fit)
+    local gap, r = fit.eyes[1], fit.eyes[2]
+    glasses(D, gap, r, 0x2B2E35FF, 4.5)
+    for q = -1, 1, 2 do
+      D.push()
+      D.translate(q * gap, 0)
+      D.scale(r / 14)
+      D.blob({-17, -12, 0, -14.5, 17, -12, 17, 11, 0, 13, -17, 11}, 0x2B2E35FF, 0x6B7280FF, 1.4)
+      D.blob({-13, -9, 0, -11, 13, -9, 13, 7.5, 0, 9, -13, 7.5}, 0xFFE9B8FF)
+      D.curve(-10, -2, -3, -8, 4, -6.4, 0x4A3A28FF, 1.8)
+      D.curve(4, -6.4, 8, -5, 10, -2, 0xD8343FFF, 2.6)
+      local a = -0.95 + 1.8 * max(0, min(1, p.level * (q < 0 and 1 or 0.92)))   -- the needle follows playback
+      D.line({0, 8, sin(a) * 14, 8 - cos(a) * 14}, 0x1B1D22FF, 1.8)
+      D.ellipse(0, 8, 3, 2.4, 0x2B2E35FF)
+      D.pop()
+    end
+  end},
 
   {id = "bowtie", name = "Bow tie", slot = "neck", price = 40, draw = function(D, p)
     D.translate(0, 10)
@@ -246,6 +446,74 @@ A.list = {
     D.curve(-31, 5, 0, 16, 31, 5, 0x1C5F6BFF, 1.6)   -- fold
     D.line({-20, 17.5, 0, 33, 20, 17.5}, 0xF4E9D0FF, 1.8)
     for _, d in ipairs({{0, 25}, {-9, 18}, {9, 18}, {0, 16.5}}) do D.ellipse(d[1], d[2], 2.1, 2.1, 0xF4E9D0FF) end
+  end},
+  {id = "bell", name = "Bell collar", slot = "neck", price = 40, draw = function(D, p)
+    D.curve(-32, 0, 0, 19, 32, 0, 0xC8434EFF, 9)
+    D.curve(-31, -2, 0, 16, 31, -2, 0xE8828AFF, 1.8)
+    D.translate(0, 13)
+    D.rotate(-p.lean * 1.5 - p.head_tilt)
+    D.ellipse(0, 8, 9.5, 9.5, GOLD, 0x9A6E16FF, 1.8)
+    D.line({-9, 8, 9, 8}, 0x9A6E16FF, 1.8)
+    D.ellipse(0, 12, 2.2, 2.2, 0x5A3F10FF)
+    D.line({0, 13, 0, 17}, 0x5A3F10FF, 1.8)
+    D.ellipse(-3.6, 3.6, 2.2, 1.6, 0xFFF3C4FF)
+  end},
+  {id = "necktie", name = "Necktie", slot = "neck", price = 50, icon = {0, -10}, draw = function(D, p)
+    for q = -1, 1, 2 do D.shape({q * 1, 5, q * 21, -3, q * 15, 13}, 0xFBFAF6FF, 0xBFC4CCFF, 1.4) end
+    D.push()
+    D.translate(0, 12)
+    D.rotate(-p.lean * 0.8 - p.head_tilt * 0.4)
+    D.shape({-4, 0, 4, 0, 9, 29, 0, 38, -9, 29}, 0x3F66B0FF, 0x25406FFF, 1.6)
+    for i = 0, 2 do D.line({-4.6 - i * 1.5, 11 + i * 8, 4.2 + i * 1.5, 6 + i * 8}, 0xF3D37AFF, 2.4) end
+    D.pop()
+    D.shape({-7, 3, 7, 3, 4.5, 14, -4.5, 14}, 0x4F78C4FF, 0x25406FFF, 1.6)
+  end},
+  {id = "lei", name = "Flower lei", slot = "neck", price = 60, draw = function(D, p)
+    local COLORS = {0xF2789FFF, 0xFFD257FF, 0xF59A5AFF, 0xFFFFFFFF}
+    D.curve(-33, -1, 0, 30, 33, -1, 0x5E9A4CFF, 6)
+    for k, i in ipairs({-3, 3, -2, 2, -1, 1, 0}) do
+      local x, y = i * 10.6, 14.5 - i * i * 1.6
+      D.shape(petals(x, y, 9), COLORS[(i + 3) % 4 + 1], 0x7A3F5AA0, 1.2, true)
+      D.ellipse(x, y, 2.4, 2.4, k % 2 == 0 and 0xC9562EFF or 0xE2963AFF)
+    end
+  end},
+  {id = "pass", name = "Backstage pass", slot = "neck", price = 60, icon = {0, -12}, draw = function(D, p)
+    D.line({-20, 0, 0, 18}, 0x2F9E8FFF, 4.5)
+    D.line({20, 0, 0, 18}, 0x2F9E8FFF, 4.5)
+    D.translate(0, 18)
+    D.rotate(-p.lean - p.head_tilt * 0.6)
+    box(D, -3, -2, 6, 7, 0xAEB6BFFF, 0x596069FF, 1.2)
+    box(D, -14, 4, 28, 33, 0xFBF6E8FF, 0x8F8672FF, 1.6)
+    box(D, -13.2, 4.8, 26.4, 9, 0xE0584FFF)
+    D.shape(star(0, 21.5, 6.5, 0.48), 0xF2B632FF, nil, nil, true)
+    D.line({-8.5, 31.5, 8.5, 31.5}, 0x8F8672FF, 2.2)
+  end},
+  {id = "cable", name = "Cable scarf", slot = "neck", price = 80, icon = {0, -8}, draw = function(D, p)
+    local C, E = 0x3F7FC6FF, 0x234A78FF
+    for q = -1, 1, 2 do   -- the two ends, each with its connector
+      D.push()
+      D.translate(q * 15, 13)
+      D.rotate(-p.lean * 0.9 - p.head_tilt * 0.5 - q * 0.08)
+      local l = q < 0 and 13 or 20
+      D.line({0, 0, 0, l}, E, 7)
+      D.line({0, 0, 0, l}, C, 4.4)
+      box(D, -3.6, l, 7.2, 5, 0x24272DFF, 0x6B7280FF, 1)
+      box(D, -5.5, l + 5, 11, 12, 0xC9D0D8FF, 0x59626BFF, 1.5)
+      D.line({-2, l + 8, -2, l + 14}, 0xFFFFFFFF, 1.8)
+      D.pop()
+    end
+    for i = 0, 2 do
+      D.curve(-33 + i * 1.5, -3 + i * 5, 0, 10 + i * 8, 33 - i * 1.5, -3 + i * 5, E, 7.6)
+      D.curve(-33 + i * 1.5, -3 + i * 5, 0, 10 + i * 8, 33 - i * 1.5, -3 + i * 5, C, 4.8)
+    end
+  end},
+  {id = "pearls", name = "Pearls", slot = "neck", price = 100, draw = function(D, p)
+    for i = -7, 7 do
+      local x, y = i * 4.7, 15 - i * i * 0.31
+      D.ellipse(x, y, 3.6, 3.6, 0xFBF4ECFF, 0xB8A99CFF, 1.1)
+    end
+    D.ellipse(0, 22.5, 5.4, 5.8, 0xFFF9F2FF, 0xB8A99CFF, 1.3)
+    D.ellipse(-1.7, 20.8, 1.6, 1.6, 0xFFFFFFFF)
   end},
 
   {id = "cape", name = "Hero cape", slot = "back", price = 110, draw = function(D, p)
@@ -298,6 +566,185 @@ A.list = {
       D.pop()
     end
   end},
+  {id = "backpack", name = "Field backpack", slot = "back", price = 100, icon = {-8, 14, 0.85}, draw = function(D, p)
+    D.line({48, -30, 82, -134}, 0x2F363CFF, 5)
+    D.line({48, -30, 82, -134}, 0x66717CFF, 2)
+    D.push()
+    D.translate(85, -143)
+    D.rotate(0.3 - p.lean * 0.6)
+    fluffy(D, 11, 17)
+    D.pop()
+    for q = -1, 1, 2 do D.blob({q * 50, -54, q * 68, -50, q * 71, -20, q * 50, -12}, 0x4D7350FF, 0x2E4A33FF, 2) end
+    D.blob({-48, -86, 0, -96, 48, -86, 60, -50, 58, -12, 0, -5, -58, -12, -60, -50}, 0x66936AFF, 0x2E4A33FF, 2)
+    for q = -1, 1, 2 do D.line({q * 53, -58, q * 68, -58 + 12}, 0xE2B24AFF, 4) end
+  end},
+  {id = "balloons", name = "Balloons", slot = "back", price = 110, icon = {-70, 72}, draw = function(D, p)
+    local s = -p.lean * 70 - p.head_tilt * 12 + p.breath * 1.5
+    for k, b in ipairs({{60, -176, 0xF3C14BFF, 0xB9872AFF}, {72, -112, 0x5FB0E6FF, 0x2F6F9EFF}, {87, -146, 0xE85D6CFF, 0x9A2E40FF}}) do
+      local x, y = b[1] + s * (0.7 + k * 0.1), b[2] - p.breath * (k - 1)
+      D.curve(36, -50, 62, -80, x, y + 22, 0xE9EDF2C0, 1.6)
+      D.shape({x, y + 18, x + 4, y + 25, x - 4, y + 25}, b[3], b[4], 1.2)
+      D.ellipse(x, y, 17, 20, b[3], b[4], 1.8)
+      D.curve(x - 10, y - 3, x - 9, y - 11, x - 3, y - 13, 0xFFFFFFB0, 3)
+    end
+  end},
+  {id = "key", name = "Wind-up key", slot = "back", price = 120, turns = true, icon = {-73, 68, 1.5}, draw = function(D, p)
+    local C, E = 0xE2B24AFF, 0x8A6018FF
+    D.translate(45, -64)
+    D.rotate(-0.3)
+    D.line({0, 0, 34, 0}, E, 9)
+    D.line({0, 0, 34, 0}, C, 6)
+    local c = cos(p.turn)   -- turning around the shaft, seen from the side
+    local h = max(0.14, abs(c))
+    for q = -1, 1, 2 do
+      D.ellipse(46, q * 12 * h, 12.5, 12 * h, C, E, 2)
+      if h > 0.3 then D.ellipse(46, q * 12 * h, 5.5, 5 * h, E) end
+    end
+    D.ellipse(36, 0, 5, 5.5, c > 0 and 0xFFE08AFF or C, E, 1.6)
+  end},
+  {id = "guitar", name = "Guitar", slot = "back", price = 130, icon = {-4, 34}, draw = function(D, p)
+    D.translate(6, -84)
+    D.rotate(0.85 - p.lean * 0.4)
+    D.line({0, 60, 0, -88}, 0x4A2E1CFF, 10)
+    D.line({0, 60, 0, -88}, 0x8A5A34FF, 6.5)
+    for i = 0, 6 do D.line({-3.2, -82 + i * 9, 3.2, -82 + i * 9}, 0xE6D9B8FF, 1.3) end
+    D.shape({-5, -87, 5, -87, 8, -110, -5, -114}, 0x2B8C8AFF, 0x17494DFF, 1.8)
+    for i = 0, 2 do D.ellipse(-8.5, -93 - i * 7, 2.6, 2.2, 0xD5DBE2FF) end
+    D.blob({-9, 56, -22, 40, -29, 52, -22, 70, -30, 86, -20, 103, 0, 107, 20, 103, 30, 86, 22, 70, 27, 50, 18, 42, 9, 56}, 0x35A7A2FF, 0x17494DFF, 2.2)
+    D.blob({-12, 66, 4, 62, 16, 70, 17, 90, 4, 94, -10, 86}, 0xF6F1E2FF)
+    for i = 0, 1 do box(D, -8, 70 + i * 10, 16, 5, 0x24272DFF) end
+    D.line({-9, 96, 9, 96}, 0xD5DBE2FF, 4)
+  end},
+  {id = "jetpack", name = "Jetpack", slot = "back", price = 150, icon = {0, 18}, draw = function(D, p)
+    local air = max(0, min(1, (-p.y - 1) / 7))
+    for q = -1, 1, 2 do
+      D.push()
+      D.translate(q * 59, -62)
+      D.rotate(q * 0.06)
+      if air > 0.05 then   -- only lit in the air
+        local l = air * (30 + 7 * sin(p.y * 1.9 + p.feet_swing * 60 + q))
+        D.blob({-8, 32, 0, 30, 8, 32, 6, 34 + l * 0.6, 0, 36 + l, -6, 34 + l * 0.6}, 0xFF8A2EFF)
+        D.blob({-4.5, 32, 0, 31, 4.5, 32, 3, 33 + l * 0.4, 0, 34 + l * 0.65, -3, 33 + l * 0.4}, 0xFFE68AFF)
+      end
+      D.shape({-7, 21, 7, 21, 10, 33, -10, 33}, 0x4A525AFF, 0x24282DFF, 1.8)
+      D.blob({-14, -20, -9, -34, 0, -40, 9, -34, 14, -20, 14, 18, 0, 24, -14, 18}, 0xD9DEE4FF, 0x59626BFF, 2)
+      D.blob({-13, -22, -8, -34, 0, -39, 8, -34, 13, -22, 0, -18}, 0xE0584FFF)
+      D.line({-14, 6, 14, 6}, 0xE0584FFF, 5)
+      D.line({-8, -14, -8, 0}, 0xFFFFFFFF, 3)
+      D.pop()
+    end
+  end},
+  {id = "gold_reels", name = "Golden tape reels", slot = "back", icon = {0, 18}, draw = function(D, p)
+    D.curve(-60, -28, 0, 8, 60, -28, 0x5A3A22FF, 4)   -- the tape between them
+    for q = -1, 1, 2 do
+      D.push()
+      D.translate(q * 62, -64)
+      D.rotate(p.roll)   -- they turn while it plays
+      D.ellipse(0, 0, 36, 36, GOLD, 0x8A6018FF, 2.2)
+      D.ellipse(0, 0, 31, 31, nil, 0xFFE9A8FF, 1.6)
+      for i = 0, 2 do
+        local a = i * 2 * pi / 3 + 0.5
+        D.ellipse(cos(a) * 18, sin(a) * 18, 9.5, 9.5, 0x5A3A22FF, 0x8A6018FF, 1.6)
+      end
+      D.ellipse(0, 0, 6.5, 6.5, 0xFFF3C4FF, 0x8A6018FF, 1.6)
+      D.pop()
+    end
+  end},
+
+  {id = "mug", name = "Coffee mug", slot = "hand", price = 40, icon = {20, -21}, draw = function(D, p)
+    D.translate(-25, 13)   -- held by the handle
+    for q = -1, 1, 2 do   -- steam
+      local w = p.breath * 1.6 * q
+      D.bezier(q * 5, -36, q * 5 + 5 + w, -42, q * 5 - 5 - w, -48, q * 5 + w, -55, 0xFFFFFF80, 2.6)
+    end
+    D.ellipse(15, -13, 10, 11.5, nil, 0x8F2F3AFF, 7.5)
+    D.ellipse(15, -13, 10, 11.5, nil, 0xC94F50FF, 4.5)
+    D.shape({-14, -31, 14, -31, 12.5, 5, -12.5, 5}, 0xE0584FFF, 0x8F2F3AFF, 1.8)
+    D.ellipse(0, -31, 14, 4, 0x5A3722FF, 0x8F2F3AFF, 1.8)
+    for i = -3, 3 do local h = ({3, 6, 4, 8, 5, 7, 3})[i + 4]; D.line({i * 3, -18 - h / 2, i * 3, -18 + h / 2}, 0xFFF3E4FF, 1.8) end
+  end},
+  {id = "sticks", name = "Drumsticks", slot = "hand", price = 50, icon = {0, 8}, both = true, draw = function(D, p)
+    local function stick(q)
+      D.push()
+      D.scale(p.held)
+      D.rotate(q * (0.42 + sin(p.roll * 2 + q) * 0.25 * p.level))
+      D.shape({-2.4, 17, -1.8, -42, 1.8, -42, 2.4, 17}, 0xE8C48AFF, 0x9A6E3AFF, 1.4)
+      D.ellipse(0, -45, 3.4, 5, 0xF3D8A8FF, 0x9A6E3AFF, 1.4)
+      D.pop()
+    end
+    D.push(); D.translate(p.hand_lx - p.hand_rx, p.hand_ly - p.hand_ry); stick(-1); D.pop()
+    stick(1)
+  end},
+  {id = "tea", name = "Bubble tea", slot = "hand", price = 60, icon = {0, -4}, draw = function(D, p)
+    D.line({3, -30, 9, -58}, 0xF2789FFF, 5)
+    D.shape({-12, -36, 12, -36, 9.5, 7, -9.5, 7}, 0xE3B98CFF, 0x8E6440FF, 1.8)
+    D.shape({-12, -36, 12, -36, 11.5, -28, -11.5, -28}, 0xFBEBD6FF)
+    for _, b in ipairs({{-6, -13}, {0, -15}, {6, -13}, {-3.4, -19}, {4, -20}}) do D.ellipse(b[1], b[2], 2.7, 2.7, 0x3A2320FF) end
+    D.shape({-14, -40, 14, -40, 14, -35, -14, -35}, 0xFFFFFFFF, 0x9AA0A8FF, 1.4)
+  end},
+  {id = "shoe", name = "Foley shoe", slot = "hand", price = 60, icon = {4, 0}, draw = function(D, p)
+    D.translate(-2, -10)
+    D.rotate(-0.12 - p.lean * 0.5)
+    D.shape({13, -12, 20, -14, 17, 13, 14, 13}, 0x8E1F2EFF, 0x5E1424FF, 1.6)   -- heel
+    D.blob({-30, 6, -22, -3, -8, -9, 2, -12, 13, -24, 21, -30, 23, -14, 14, -5, 2, 1, -10, 9, -24, 10}, 0xD8343FFF, 0x5E1424FF, 1.8)
+    D.curve(-21, 0, -12, -4, -5, -6, 0xFF9A94FF, 2.4)
+  end},
+  {id = "wand", name = "Magic wand", slot = "hand", price = 80, icon = {-8, 8, 0.95}, draw = function(D, p)
+    D.rotate(0.35 - p.lean * 0.5)
+    D.line({0, 16, 0, -34}, 0x6B4A9AFF, 6)
+    D.line({0, 16, 0, -34}, 0xC9A6F0FF, 3.4)
+    D.shape(star(0, -45, 15, 0.5), 0xFFD95EFF, 0xB9872AFF, 1.8, true)
+    local k = 0.75 + p.breath * 0.14 + p.level * 0.5   -- sparkles
+    for _, s in ipairs({{-18, -60, 5}, {17, -62, 4}, {20, -38, 5}, {-17, -32, 3.5}}) do
+      D.shape(star(s[1], s[2], s[3] * k, 0.35), 0xFFF3B8FF, nil, nil, true)
+    end
+  end},
+  {id = "recorder", name = "Field recorder", slot = "hand", price = 100, icon = {0, -6}, draw = function(D, p)
+    D.translate(0, -14)
+    for q = -1, 1, 2 do   -- a stereo pair
+      D.push(); D.translate(q * 5, -27); D.rotate(-q * 0.6)
+      box(D, -3.4, -10, 6.8, 15, 0xC9D0D8FF, 0x59626BFF, 1.4)
+      D.pop()
+    end
+    D.shape({-11, -24, 11, -24, 14, -21, 14, 16, 11, 19, -11, 19, -14, 16, -14, -21}, 0x3B4149FF, 0x7D8791FF, 1.8)
+    box(D, -10, -18, 20, 13, 0x12282AFF)
+    for i = 0, 1 do   -- its meters follow playback
+      local w = 2 + 14 * max(0, min(1, p.level * (1 - i * 0.12)))
+      D.line({-8, -14.5 + i * 5, -8 + w, -14.5 + i * 5}, 0x7CF0C0FF, 2.6)
+    end
+    D.ellipse(0, 1, 4, 4, p.cans > 0.5 and 0xFF4A44FF or 0xA83A3AFF)
+  end},
+  {id = "boom", name = "Boom mic", slot = "hand", price = 110, icon = {-14, 8, 0.8}, draw = function(D, p)
+    D.rotate(0.28 - p.lean * 0.5)
+    D.line({0, 26, 0, -52}, 0x22272CFF, 6)
+    D.line({0, 26, 0, -52}, 0x66717CFF, 2.4)
+    D.line({0, -22, 0, -27}, 0xF08A3CFF, 7)
+    D.translate(0, -64)
+    D.rotate(-1.25)
+    fluffy(D, 10, 18)
+  end},
+  {id = "saber", name = "Laser sword", slot = "hand", price = 140, icon = {-13, 8, 0.8}, draw = function(D, p)
+    D.rotate(0.38 - p.lean * 0.5)
+    local glow = 1 + p.breath * 0.06 + p.level * 0.5
+    D.curve(0, -18, 0, -40, 0, -78, 0x53F07A38, 17 * glow)
+    D.curve(0, -18, 0, -40, 0, -78, 0x53F07A80, 10.5)
+    D.curve(0, -18, 0, -40, 0, -78, 0xEFFFF2FF, 5)
+    D.line({0, 15, 0, -15}, 0x59626BFF, 9)
+    D.line({0, 14, 0, -14}, 0xC9D0D8FF, 6.4)
+    for i = 0, 2 do D.line({-3.4, 11 - i * 3.5, 3.4, 11 - i * 3.5}, 0x2F363CFF, 1.8) end
+    D.line({-4.5, -13, 4.5, -13}, 0x2F363CFF, 3)
+  end},
+  {id = "cake", name = "Birthday cake", slot = "hand", icon = {0, -4}, draw = function(D, p)
+    D.translate(0, -9)
+    D.ellipse(0, 1, 22, 5, 0xF6F3EAFF, 0xA9B0B8FF, 1.6)
+    D.shape({-16, -21, 16, -21, 16, 0, -16, 0}, 0xF6D79AFF, 0xA8763EFF, 1.6)
+    D.line({-16, -10, 16, -10}, 0xE8728AFF, 3.4)
+    D.blob({-18, -24, 0, -27, 18, -24, 17, -15, 11, -19, 5, -13, -2, -19, -8, -14, -13, -19, -18, -15}, 0xFFF0F4FF, 0xD69AAEFF, 1.4)
+    D.line({0, -25, 0, -38}, 0x6FB3E0FF, 4)
+    local w = p.breath * 0.8 - p.lean * 12
+    D.blob({0, -38, -3.6, -42, w, -50, 3.6, -42}, 0xFFB03AFF)
+    D.ellipse(0, -41, 1.6, 2.4, 0xFFF6C8FF)
+  end},
 }
 
 A.by_id = {}
@@ -328,7 +775,7 @@ end
 -- A real hat replaces a character's own hair or headwear, and comes off for recording.
 local function real_hat(id)
   local item = A.by_id[id or ""]
-  return item ~= nil and not item.small and id ~= "cans"
+  return item ~= nil and not item.small and not item.cans
 end
 function A.hides_hair(worn, p)
   if p and p.cans >= 0.4 then return false end
@@ -340,14 +787,27 @@ function A.over_head(worn, p)
   return A.hides_hair(worn, p) or item ~= nil and item.tall == true
 end
 
--- Called at every accessory spot. worn: {head = id, eyes = id...}
-function A.draw(D, worn, spot, p, char)
+-- Whether anything worn needs p.turn to keep going
+function A.turns(worn)
+  for _, id in pairs(worn) do if A.by_id[id] and A.by_id[id].turns then return true end end
+  return false
+end
+
+-- Fingers around whatever it's holding. c.thumb = {color, ink, ink width}
+local function grip(D, c, p, both)
+  D.ellipse(0, 0, 8.6, 7.8, c.thumb[1], c.thumb[2], c.thumb[3] * 0.8)
+  if both then D.ellipse(p.hand_lx - p.hand_rx, p.hand_ly - p.hand_ry, 8.6, 7.8, c.thumb[1], c.thumb[2], c.thumb[3] * 0.8) end
+end
+
+-- Called at every accessory spot. worn: {head = id, eyes = id...}, c: the character's palette
+function A.draw(D, worn, spot, p, char, c)
   local item = A.by_id[worn[spot]]
   local fit = char.fit or NONE
   local at = fit[spot] or NONE
+  local cans = item ~= nil and item.cans == true
   local size = 1   -- headwear shrinks away to make room
   if spot == "head" then
-    if p.cans > 0.04 and worn.head ~= "cans" then studio(D, fit, p.cans) end
+    if p.cans > 0.04 and not cans then studio(D, fit, p.cans) end
     local cap = p.cap * max(0, 1 - p.cans * 2.5)
     if cap > 0.04 then
       D.push()
@@ -358,11 +818,12 @@ function A.draw(D, worn, spot, p, char)
     end
     size = 1 - p.cap * 2.5
     if real_hat(worn.head) then size = min(size, 1 - p.cans * 2.5)
-    elseif worn.head == "cans" then size = max(size, p.cans) end
+    elseif cans then size = max(size, p.cans) end
   end
+  if spot == "hand" then size = p.held end   -- how far out it is
   if not item or size <= 0.02 then return end
   D.push()
-  if item.id == "cans" then   -- goes around the head, wherever hats sit
+  if cans then   -- goes around the head, wherever hats sit
     D.scale(min(1, size))
   elseif spot == "head" then
     D.translate(at[1] or 0, at[2] or 0)
@@ -370,20 +831,21 @@ function A.draw(D, worn, spot, p, char)
   elseif spot == "neck" or spot == "back" then
     D.translate(0, at[1] or 0)
     D.scale(at[2] or 1)
-  end
+  elseif spot == "hand" and not item.both then D.scale(size * 1.15) end
   item.draw(D, p, fit)
   D.pop()
+  if spot == "hand" and size > 0.5 then grip(D, c, p, item.both) end
 end
 
 -- The item by itself, centered on 0,0 and about 70 units across, for the shop.
-local ICON = {head = {0, 14}, eyes = {0, 0}, neck = {0, -16}, back = {0, 46, 0.5}}
+local ICON = {head = {0, 14}, eyes = {0, 0}, neck = {0, -16}, back = {0, 46, 0.5}, hand = {0, 18}}
 local ICON_FIT = {eyes = {17, 13}, cans = 34, cans_y = 22}
 function A.icon(D, item, p)
   local at = ICON[item.slot]
   D.push()
   D.translate(at[1], at[2] * (at[3] or 1))
   D.scale(at[3] or 1)
-  if item.icon then D.translate(item.icon[1], item.icon[2]) end
+  if item.icon then D.scale(item.icon[3] or 1); D.translate(item.icon[1], item.icon[2]) end
   item.draw(D, p, ICON_FIT)
   D.pop()
 end

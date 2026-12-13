@@ -3,7 +3,7 @@
 
   DevTools/ReaBuddy/media [out folder] [name...]     default: everything, into ReaBuddy/images
 
-The window screenshots (shop.png, settings.png...) are taken in REAPER instead."""
+The window screenshots (shop*.png, settings.png...) are taken in REAPER instead."""
 import os, subprocess, sys, tempfile
 from PIL import Image
 

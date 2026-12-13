@@ -91,6 +91,7 @@ function Buddy:step(t, dt)
   i.activity = i.activity or self.brain.activity
   i.recording, i.asleep, i.edited = e.recording, e.asleep, e.edited
   if self.cursor then i.mouse_x, i.mouse_y = self.cursor[1] - self.c.face[1], self.cursor[2] - self.c.face[2] end
+  i.holding, i.turning = self.worn.hand ~= nil, Accessories.turns(self.worn)
   self.input = i
   self.pose = self.motion:update(dt, i)
   self.expressions:update(dt, self.hold or self.brain.hold)
@@ -112,7 +113,7 @@ function Buddy:draw(x, y, scale)
   D.translate(x + self.x * scale, y + self.y * scale)
   D.scale(scale)
   self.c.draw(D, c, p, not self.input.dragging, function(spot)
-    Accessories.draw(D, self.worn, spot, p, self.c)
+    Accessories.draw(D, self.worn, spot, p, self.c, c)
     if self.motion.prop then Props.draw(D, self.motion.prop, spot, p, c) end
     Props.thumb(D, spot, p, c)
     Props.blanket(D, spot, p, self.c)
@@ -250,6 +251,11 @@ moment("dragging", 4.4, {char = "frog", room = 150, script = function(t, b, e, i
   local f = b.c.face
   b.cursor = {f[1] + 8, f[2] - 24}
 end})
+moment("wearing", 6, {char = "gear_cat", worn = {head = "propeller", eyes = "vu_glasses", back = "jetpack", hand = "sticks"}, room = 30, script = function(t, b, e, i)
+  i.playing, i.db = t < 3.6, music(t)
+  b.motion.startle_cool = 5
+  if b:at(t, 3.9) then b.motion:play("cheer") end
+end})
 moment("present", 6.4, {char = "plush_dog", script = function(t, b, e)
   e.present = t < 2.6
   b.cursor = {40 + math.max(0, 1 - (t + 0.2) / 2) * 60, -44}
@@ -292,23 +298,17 @@ for _, family in ipairs({"Classic", "Softies", "Gearheads", "Punks"}) do
   end)
 end
 
-grid("outfits", 880, 480, function()
+grid("outfits", 880, 720, function()
   local LOOKS = {
     {"bear", {head = "halo", back = "wings"}}, {"punk_shark", {head = "horns", neck = "spikes", back = "devil_wings"}},
     {"plush_rabbit", {eyes = "stars", back = "butterfly"}}, {"gear_bear", {head = "crown", neck = "medal", back = "cape"}},
     {"cat", {eyes = "pixel_shades", neck = "bandana"}}, {"plush_dog", {head = "beanie", eyes = "round_glasses", neck = "scarf"}},
     {"gear_fox", {head = "party", eyes = "hearts", neck = "bowtie"}}, {"punk_beaver", {head = "cans", eyes = "shades"}},
+    {"fox", {head = "wizard", neck = "pearls", hand = "wand"}}, {"gear_frog", {head = "pirate", hand = "saber"}},
+    {"plush_bear", {head = "cone", neck = "pass", back = "backpack", hand = "boom"}}, {"punk_rabbit", {head = "cowboy", neck = "necktie", back = "guitar"}},
   }
   for k, l in ipairs(LOOKS) do
     still({char = l[1], worn = l[2]}):draw(110 + (k - 1) % 4 * 220, 215 + (k - 1) // 4 * 240, 0.74)
-  end
-end)
-
-grid("accessories", 880, 4 * 118 + 8, function()
-  for k, item in ipairs(Accessories.list) do
-    local x, y = 74 + (k - 1) % 6 * 146, 52 + (k - 1) // 6 * 118
-    D.push(); D.translate(x, y); D.scale(0.85); Accessories.icon(D, item, Motion.REST); D.pop()
-    label(x, y + 54, ("%s, %d"):format(item.name, item.price), 12.5)
   end
 end)
 

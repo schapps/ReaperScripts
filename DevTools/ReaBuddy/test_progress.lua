@@ -28,6 +28,33 @@ do -- buying
   is('not twice',r:buy('wear:x',40),false); is('not charged twice',r.data.points,pt-40)
   local z=P.new(path,0); is('purchase saved',z:has('wear:x'),true); is('spend saved',z.data.points,pt-40)
 end
+do -- milestones
+  local q=P.new(path,0); local at=q.data.points
+  local function next_id() local m=q:present(); return m and m.id end
+  q:together(clock); is('nothing earned yet',next_id(),nil)
+  q:count('renders',99); is('99 renders',next_id(),nil); q:count('renders',1); is('100 renders',next_id(),'wear:gold_cans')
+  q:unlock('wear:gold_cans'); is('opened once',next_id(),nil)
+  q:count('recorded',35999); is('just under 10 hours',next_id(),nil); is('whole hours',q:progress(P.milestone('wear:gold_reels')),9)
+  q:count('recorded',1.5); is('10 hours',next_id(),'wear:gold_reels'); q:unlock('wear:gold_reels')
+  local late=os.time{year=2026,month=12,day=12,hour=23}
+  local function work(clk,t0) for s=1,180 do q:update(1,t0+s,{change=t0+s,cursor=0,late=clk}) end end
+  work(late,1e6); is('a late night',q.data.count.nights,1); work(late+3*3600,2e6); is('same night, 2 am',q.data.count.nights,1)
+  work(nil,3e6); is('daytime',q.data.count.nights,1); work(late+86400,4e6); is('next night',q.data.count.nights,2)
+  q:together(clock+364*86400); is('day 364',next_id(),nil); q:together(clock+365*86400); is('a year',next_id(),'wear:cake')
+  q:save(); local z=P.new(path,0); is('totals saved',z.data.count.renders,100); is('start saved',z.data.first,clock); is('night saved',z.data.night,q.data.night)
+  is('earned ones cost nothing',q.data.points>=at,true)
+  for _,m in ipairs(P.MILESTONES) do is('complete '..m.id,m.name~=nil and m.hint~=nil and m.thanks~=nil,true) end
+  for _,e in ipairs{'','.bak'} do os.remove(path..e) end; r.dirty=true; r:save()
+end
+do -- every accessory is either sold or earned, with its own id
+  local A=dofile(here..'../../ReaBuddy/Lib/Accessories.lua'); local seen,slots={},{}
+  for _,s in ipairs(A.SLOTS) do slots[s]=true end
+  for _,a in ipairs(A.list) do
+    is('sold or earned: '..a.id,(a.price~=nil)~=(P.milestone('wear:'..a.id)~=nil),true); is('slot: '..a.id,slots[a.slot],true); is('one '..a.id,seen[a.id],nil); seen[a.id]=true
+  end
+  for _,id in ipairs{'cans','gold_cans'} do is(id..' keeps the hair',A.hides_hair{head=id},false) end
+  for _,m in ipairs(P.MILESTONES) do is('exists: '..m.id,seen[m.id:sub(6)],true) end
+end
 r:add(1); r:save(); is('saves after recovery',P.new(path,0).data.friendship,p.data.friendship+1)
 f=io.open(path,'w'); f:write('version=9\nfriendship=500\npoints=3\nend=1\n'); f:close()
 local n=P.new(path,0); n:add(5); is('no buying on a newer save',n:buy('wear:y',1),false); n:save(); is('newer save untouched',P.new(path,0).data.friendship,500)

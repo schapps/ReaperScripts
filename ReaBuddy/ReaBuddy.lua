@@ -44,6 +44,7 @@ local TITLE = "ReaBuddy"
 local ctx = ImGui.CreateContext(TITLE, ImGui.ConfigFlags_NoKeyboard)
 
 local DOCK_BG  = 0x282828
+local SIDES, ABOVE = 60, 36   -- extra room when floating, in buddy units, for swinging big accessories around
 local prefs    = {            -- what the settings window changes
   size    = get_num("size", 1),
   breaks  = get_num("breaks", 1) == 1,      -- reminds of breaks
@@ -161,13 +162,18 @@ end
 local function open_present(r)
   progress:unlock(r.id)
   local id = r.id:match("^skin:(.+)")
+  local item = Accessories.by_id[r.id:match("^wear:(.+)") or ""]
   if id then   -- try it on right away
     wear(id)
     if skin.id == id then set_ext("skin_" .. char_id, id) end
+  elseif item then
+    worn_items[item.slot] = item.id
+    set_ext("wear_" .. item.slot, item.id)
+    wear(skin.id)
   end
   throw_confetti()
   perform("cheer")
-  say(r.name .. "!", 5)
+  say(r.name .. "!" .. (r.thanks and "\n" .. r.thanks or ""), 5)
 end
 
 local function draw_confetti(dt)
@@ -241,7 +247,7 @@ local settings = dofile(script_dir .. "Lib/Settings.lua")(ImGui, theme, {
 
 -- Called by the character's draw at each accessory spot.
 local function attach(spot)
-  Accessories.draw(D, worn_items, spot, buddy.pose, char)
+  Accessories.draw(D, worn_items, spot, buddy.pose, char, colors)
   if buddy.prop then Props.draw(D, buddy.prop, spot, buddy.pose, colors) end
   Props.thumb(D, spot, buddy.pose, colors)
   Props.blanket(D, spot, buddy.pose, char)
@@ -267,9 +273,17 @@ local function dev_commands()
   elseif key == "open" then local r = progress:present(); if r then open_present(r) end
   elseif key == "friendship" then   -- set it, forgetting what was unlocked
     local d = progress.data
-    d.friendship, d.points, d.unlocked, d.today = tonumber(val), tonumber(val), {}, {}
+    d.friendship, d.points, d.unlocked, d.today, d.count, d.first = tonumber(val), tonumber(val), {}, {}, {}, nil
     progress.level, progress.leveled, progress.dirty = Progress.level_at(d.friendship), nil, true
     progress:save(); wear(worn())
+  elseif key == "count" then   -- add to a total, like count=renders:99, or count=days:365
+    local what, n = val:match("^(%a+):(%d+)$")
+    if what == "days" then progress.data.first = os.time() - tonumber(n) * 86400
+    elseif what then progress:count(what, tonumber(n)) end
+  elseif key == "wear" then   -- even if it's not unlocked, until it's closed. wear=hand: takes it off
+    local item = Accessories.by_id[val]
+    if item then worn_items[item.slot] = val else worn_items[val:gsub(":", "")] = nil end
+    wear(skin.id); drawn.colors = nil
   elseif key == "shop" then shop.open = true; if val ~= "" then shop.dev(val) end
   elseif key == "settings" then settings.open = true
   elseif key == "dockbg" then prefs.dock_bg = tonumber(val, 16)   -- until it's closed
@@ -290,7 +304,7 @@ local function menu()
   ImGui.TextDisabled(ctx, ("Friendship level %d"):format(level))
   ImGui.TextDisabled(ctx, ("%d of %d to level %d"):format(into, needs, level + 1))
   ImGui.Separator(ctx)
-  if ImGui.MenuItem(ctx, "Shop and wardrobe...") then shop.open = true end
+  if ImGui.MenuItem(ctx, "Shop and wardrobe...") then shop.show() end
   if ImGui.BeginMenu(ctx, "Buddy") then
     for _, id in ipairs(Characters.order) do   -- the ones you have; the shop shows the rest
       if owns_char(id) and ImGui.MenuItem(ctx, Characters[id].name, nil, id == char_id) then choose(id) end
@@ -341,10 +355,10 @@ local function frame(dt)
       | ImGui.WindowFlags_NoResize | ImGui.WindowFlags_NoMove
     -- Empty corners let clicks through to REAPER
     if not (over or press or grab or menu_open) then flags = flags | ImGui.WindowFlags_NoMouseInputs end
-    ImGui.SetNextWindowSize(ctx, char.width * prefs.size, char.height * prefs.size)
+    ImGui.SetNextWindowSize(ctx, (char.width + SIDES * 2) * prefs.size, (char.height + ABOVE) * prefs.size)
     if move_here then
-      ImGui.SetNextWindowPos(ctx, mx - (char.width / 2 + char.face[1]) * prefs.size,
-        my - (char.height - char.ground + char.face[2]) * prefs.size)
+      ImGui.SetNextWindowPos(ctx, mx - (char.width / 2 + SIDES + char.face[1]) * prefs.size,
+        my - (char.height + ABOVE - char.ground + char.face[2]) * prefs.size)
       move_here = false
     end
     if grab then ImGui.SetNextWindowPos(ctx, mx + grab.dx, my + grab.dy) end
@@ -414,10 +428,14 @@ local function frame(dt)
   local event = session:update(now)
   local play = session.play
   local recording = play & 4 == 4 or dev_recording
-  if event.rendered then progress:earn("render", os.time()) end
-  if event.recorded and event.recorded > 5 then progress:earn("record", os.time()) end
+  local date = os.date("*t")
+  local hour = dev_hour or date.hour + date.min / 60
+  progress:together(os.time())
+  if event.rendered then progress:earn("render", os.time()); progress:count("renders", 1) end
+  if event.recorded and event.recorded > 5 then progress:earn("record", os.time()); progress:count("recorded", event.recorded) end
   progress:update(dt, now, {change = reaper.GetProjectStateChangeCount(0), cursor = reaper.GetCursorPosition(),
-                            playing = play & 1 == 1, recording = recording})
+                            playing = play & 1 == 1, recording = recording,
+                            late = Rest.past(hour, prefs.bedtime) and os.time() or nil})
   if dev_event == "saved" then event.saved = true
   elseif dev_event == "rendered" then event.rendered = 30
   elseif dev_event == "short" then event.rendered = 1
@@ -427,13 +445,12 @@ local function frame(dt)
   elseif dev_event == "level" then progress.leveled = progress.level end
   dev_event = nil
 
-  local date = os.date("*t")
   local mouse_x, mouse_y = reaper.GetMousePosition()
   local busy = play & 1 == 1 or recording or session.rendering
   local woke = rest:update(os.time(), {
     mouse = dev_nomouse and 0 or mouse_x * 100000 + mouse_y, change = reaper.GetProjectStateChangeCount(0), cursor = reaper.GetCursorPosition(),
     busy = busy, away = reaper.JS_Window_GetForeground ~= nil and not (reaper.JS_Window_GetForeground() or reaper.JS_Window_GetFocus()),
-    hour = dev_hour or date.hour + date.min / 60, bedtime = prefs.late and prefs.bedtime or nil, breaks = prefs.breaks,
+    hour = hour, bedtime = prefs.late and prefs.bedtime or nil, breaks = prefs.breaks,
   })
   if goodnight and now - goodnight > 5 then running = false end
 
@@ -469,7 +486,7 @@ local function frame(dt)
 
   activity = dev_activity or brain.activity
   local pose = buddy:update(dt, {
-    activity = activity,
+    activity = activity, holding = worn_items.hand ~= nil, turning = Accessories.turns(worn_items),
     mouse_x = ux - char.face[1], mouse_y = uy - char.face[2],
     dragging = grab ~= nil, drag_vx = drag_vx,
     playing = play & 1 == 1, recording = recording, edited = event.edited, db = play & 1 == 1 and master_db() or -150,
@@ -524,6 +541,11 @@ local function loop()
   local dt = math.min(0.1, now - last_t)
   last_t = now
   dev_commands()
+  reaper.SetExtState(EXT, "alive", tostring(now), false)
+  if reaper.GetExtState(EXT, "open_shop") ~= "" then   -- from "ReaBuddy Shop and Wardrobe.lua"
+    reaper.DeleteExtState(EXT, "open_shop", false)
+    shop.show()
+  end
   frame(dt)
   shop.draw()
   settings.draw()
@@ -539,6 +561,7 @@ if reaper.set_action_options then
   reaper.set_action_options(1 | 4)
 end
 reaper.atexit(function()
+  reaper.DeleteExtState(EXT, "alive", false)
   progress:save()
   settings.flush()
   if reaper.set_action_options then reaper.set_action_options(8) end

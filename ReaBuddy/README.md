@@ -22,7 +22,7 @@ it's just happy to see you.
 
 - **32 characters:** eight animals, each in four art styles
 - **Reacts to your session:** playback, recording, saving, rendering, fast editing and more
-- **22 accessories** that fit every character, plus special skins and 10 emotes
+- **A number of accessories for each slot** (head, glasses, neck, back and held) that fit every character, plus special skins and 10 emotes
 - **Looks out for you:** break reminders, and a buddy that gets sleepy when it's late
 - **Stays out of the way:** no sound, no popups, no stealing focus, and no expressions while you record
 - **Never touches your project:** it only reads what's going on, so there are no undo points and nothing is saved in your RPP
@@ -42,12 +42,15 @@ Until it's released on ReaPack:
 1. [Download this repository](https://github.com/schapps/ReaperScripts/archive/refs/heads/master.zip) and unzip it somewhere permanent.
    ReaBuddy uses files from the `Common` folder, so keep the two folders side by side.
 2. In REAPER, open the Action List and choose **New action > Load ReaScript...**
-3. Pick `ReaBuddy/ReaBuddy.lua`.
+3. Pick `ReaBuddy/ReaBuddy.lua` and `ReaBuddy/ReaBuddy Shop and Wardrobe.lua`.
 
 ## Getting started
 
 Run **ReaBuddy** from the Action List. Run it again to close it. You can put it on
 a toolbar, and the button lights up while your buddy is out.
+
+**ReaBuddy Shop and Wardrobe** is a second action that opens the shop directly. If your
+buddy isn't out yet, it comes out too.
 
 | | | |
 | :---: | :---: | :---: |
@@ -168,22 +171,60 @@ open it:
 
 ## The shop
 
-Right-click your buddy and choose **Shop and wardrobe...** Click anything to try it
-on in the preview, whether or not you've bought it. This is also where you change
-outfits. Everything is bought with points, never money.
+Right-click your buddy and choose **Shop and wardrobe...**, or run the
+**ReaBuddy Shop and Wardrobe** action, which you can put on a toolbar or a shortcut.
+Click anything to try it on in the preview, whether or not you've bought it. This is
+also where you change outfits. Everything is bought with points, never money.
 
-![The shop, with a plush fox trying on butterfly wings](images/shop.png)
+![The Characters tab of the shop, with the fox being tried on](images/shop.png)
 
 ### Outfits
 
-Any character can wear any accessory. There are four slots, so you can combine
-something for the head, the eyes, the neck and the back.
+Any character can wear any accessory. There are five slots, so you can combine
+something for the head, the eyes, the neck and the back, plus something to hold.
+Each slot has its own tab in the shop.
 
-![Eight characters wearing different combinations of accessories](images/outfits.png)
+![Twelve characters wearing different combinations of accessories](images/outfits.png)
 
-All 22, with their prices in points:
+Some of them move: propellers and wind-up keys turn, jetpacks fire in the air, and
+the VU meter glasses and field recorder follow your playback.
 
-![Every accessory with its name and price](images/accessories.png)
+<img src="images/wearing.gif" width="220" alt="A robot cat with a propeller cap, VU meter glasses, drumsticks and a jetpack">
+
+#### Head
+
+![The Head tab of the shop, with a plush fox trying on the wizard hat](images/shop-head.png)
+
+#### Glasses
+
+![The Glasses tab of the shop, with a robot cat trying on the VU meter glasses](images/shop-glasses.png)
+
+#### Neck
+
+![The Neck tab of the shop, with a beagle trying on the cable scarf](images/shop-neck.png)
+
+#### Back
+
+![The Back tab of the shop, with a punk bear trying on the guitar](images/shop-back.png)
+
+#### Held
+
+Your buddy puts down what it's holding when it needs its paws, for example to take
+notes or clap, and picks it up again afterward.
+
+![The Held tab of the shop, with a bear trying on the coffee mug](images/shop-held.png)
+
+#### Earned accessories
+
+Four accessories can't be bought. They arrive as presents, and the shop shows how far
+along you are:
+
+| Present | For |
+| --- | --- |
+| **Golden headphones** | 100 finished renders |
+| **Golden tape reels** | 10 hours of recording |
+| **Miner's helmet** | Working past bedtime on 10 nights |
+| **Birthday cake** | A year together |
 
 ### Skins
 

@@ -40,6 +40,8 @@ M.REST = {
   sleeves = 0, focus = 0,  -- rolled-up sleeves, and concentrating: brows down a little
   doze = 0,                -- asleep or nodding off
   cap = 0, blanket = 0,    -- nightcap on, tucked in
+  held = 1,                -- how far out the held accessory is: put away while the paw is busy
+  turn = 0,                -- keeps turning, for propellers and keys
   prop = 0, ink = 0,       -- how far out the prop is, and lines written (see Props.lua)
 }
 
@@ -66,16 +68,20 @@ local SPRING = {
   face_x = {10, 1}, face_y = {10, 1}, puff = {16, 0.5}, prop = {17, 0.5}, peer = {16, 1}, thumb = {22, 0.6},
   cans = {15, 0.75}, sleeves = {12, 0.6}, focus = {14, 1},
   doze = {6, 1}, cap = {11, 0.6}, blanket = {8, 0.75},
-  feet_swing = {9, 0.25}, hand_lx = {13, 0.7}, hand_ly = {13, 0.7}, hand_rx = {13, 0.7}, hand_ry = {13, 0.7},
+  held = {18, 0.6}, feet_swing = {9, 0.25}, hand_lx = {13, 0.7}, hand_ly = {13, 0.7}, hand_rx = {13, 0.7}, hand_ry = {13, 0.7},
 }
 -- Driven directly by their clips
-local DIRECT = {y = true, spin = true, breath = true, ink = true, level = true, roll = true}
+local DIRECT = {y = true, spin = true, breath = true, ink = true, level = true, roll = true, turn = true}
 
 local CLIPS = {yawn = 3.6, hop = 0.62, startle = 0.75, twirl = 0.8, land = 0.5, cheer = 1.5,
   thumbs = 1.9, nod = 0.7, proud = 3.4, clap = 2.6,
   stretch = 2.8, rub = 2.4, nodoff = 6.4}
 local CLAP_AFTER = 0.55    -- taking the headphones off comes first
 local CLAPPING = {45, 0.9}  -- springs for hands, or they couldn't keep up
+
+-- Clips that can be done with something in the right paw. For the rest it's put away first.
+local KEEPS_HELD = {twirl = true, hop = true, startle = true, land = true, cheer = true, nod = true, proud = true,
+  nodoff = true, disco = true, headbang = true, pirouette = true}
 
 -- Emotes: dances and poses to pick from in the shop. t: seconds since it started, n: 0..1
 -- through it. They only set pose numbers, so every character can do all of them.
@@ -281,6 +287,7 @@ function M.new(character)
   self.pet, self.sway, self.slow_db, self.quiet_t = 0, 0, -90, 0
   self.perk, self.startle_cool, self.was_dragging = 0, 0, false
   self.level = 0
+  self.turn, self.turn_v = 0, 0
   self.prop, self.busy_t, self.ink, self.jot, self.next_note = nil, 0, 0, 0, 0
   return self
 end
@@ -308,6 +315,7 @@ function M:petted() self.pet = 1.6 end
 --   edited             on the frame the project was edited
 --   asleep             nobody's there
 --   cap, tuck          wears a nightcap; tucked in for the night
+--   holding, turning   wears something in its paw; something that spins
 --   activity           what the buddy is doing along with you, like "notes" (see ACTS), or nil
 -- }
 function M:update(dt, i)
@@ -405,6 +413,12 @@ function M:update(dt, i)
       self.blink_t = nil
       self.next_blink = t + (math.random() < 0.18 and 0.22 or rnd(1.8, 5.5))
     end
+  end
+
+  -- A held accessory, up where it can be seen. Other things it does move the paw from here.
+  if i.holding then
+    q.hand_rx = q.hand_rx + max(0, 54 - self.spots.rest[3]) * 0.75
+    q.hand_ry = q.hand_ry - 7
   end
 
   -- Joining in with the tool in use. Puts the prop away for anything else, and before
@@ -589,6 +603,18 @@ function M:update(dt, i)
   end
   self.was_dragging = i.dragging
 
+  local free = i.dragging or (not self.clip or KEEPS_HELD[self.clip]) and self.pet <= 0 and not act
+    and not (self.cans_t and self.cans_t < CLAP_AFTER)
+  q.held = i.holding and free and not asleep and 1 or 0
+
+  -- Propellers and keys: slow by themselves, fast when there's something going on
+  if i.turning then
+    local speed = (i.recording or asleep) and 0 or (i.dragging or self.clip) and 13 or 0.7 + lv * 7
+    self.turn_v = self.turn_v + (speed - self.turn_v) * (1 - exp(-dt * 3))
+    self.turn = (self.turn + self.turn_v * dt) % (2 * pi)
+  end
+  q.turn = self.turn
+
   -- Springs, in small fixed steps so a slow frame can't blow them up
   local steps = max(1, math.ceil(dt / 0.008))
   local h = dt / steps
@@ -606,7 +632,7 @@ function M:update(dt, i)
   end
   self.pose.eye_open = clamp(self.pose.eye_open, 0, 1.3)
   self.pose.eye_happy = clamp(self.pose.eye_happy, 0, 1)
-  self.pose.prop = max(0, self.pose.prop)
+  self.pose.prop, self.pose.held = max(0, self.pose.prop), max(0, self.pose.held)
   self.pose.mouth_open = max(0, self.pose.mouth_open)
   return self.pose
 end
@@ -616,7 +642,7 @@ local REACH = {
   lean = 170, head_tilt = 60, squash = 170, spin = 80, breath = 1.2, face_x = 8, face_y = 6,
   eye_open = 10, eye_happy = 14, brow = 8, mouth_open = 20, smile = 5, blush = 6, tear = 4,
   ear_perk = 8, ear_l = 22, ear_r = 22, feet_drop = 40, feet_swing = 45, puff = 6,
-  peer = 40, prop = 45, thumb = 20, cans = 45, sleeves = 30, focus = 10, doze = 1, cap = 50, blanket = 70, ink = 30, level = 25, roll = 8,
+  peer = 40, prop = 45, thumb = 20, cans = 45, sleeves = 30, focus = 10, doze = 25, held = 60, turn = 12, cap = 50, blanket = 70, ink = 30, level = 25, roll = 8,
 }
 
 -- How far, in units, the buddy has visibly moved between two poses.

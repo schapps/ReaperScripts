@@ -49,7 +49,7 @@ local Motion = dofile(lib .. "Motion.lua")
 local Props = dofile(lib .. "Props.lua")
 local Accessories = dofile(lib .. "Accessories.lua")
 local Expressions = dofile(lib .. "Expressions.lua")
-local lineup = id == "lineup" or id == "outfits" or id == "expressions" or id == "working" or id == "resting"
+local lineup = id == "lineup" or id == "outfits" or id == "held" or id == "items" or id == "expressions" or id == "working" or id == "resting"
 local char = assert(Characters[lineup and Characters.order[1] or id], "no character called " .. id)
 
 -- Poses ----------------------------------------------------------------------
@@ -86,6 +86,7 @@ local function draw(pose_def, skin, accessories, show, at)
   if not pose_def.blink then b.next_blink = 1e9 end
   local i = {}
   for k, v in pairs(pose_def.i or {}) do i[k] = v end
+  i.holding, i.turning = (accessories or {}).hand ~= nil, Accessories.turns(accessories or {})
   if pose_def.clip then b.hold = pose_def.hold; b:play(pose_def.clip) end
   local pose
   local secs = pose_def.secs or math.max(1.6, Motion.length(pose_def.clip) * (pose_def.hold or 0) + 0.4)
@@ -106,7 +107,7 @@ local function draw(pose_def, skin, accessories, show, at)
     if b.prop then Props.draw(D, b.prop, spot, pose, c) end
     Props.thumb(D, spot, pose, c)
     Props.blanket(D, spot, pose, char)
-    Accessories.draw(D, accessories or {}, spot, pose, char)
+    Accessories.draw(D, accessories or {}, spot, pose, char, c)
   end)
   if show then
     local e = Expressions.new()
@@ -119,7 +120,7 @@ local function draw(pose_def, skin, accessories, show, at)
   if box[3] > w2 then over[#over + 1] = ("right %.0f"):format(box[3] - w2) end
   if box[2] < top then over[#over + 1] = ("top %.0f"):format(top - box[2]) end
   if box[4] > bottom then over[#over + 1] = ("bottom %.0f"):format(box[4] - bottom) end
-  if #over > 0 then problems[#problems + 1] = pose_def[1] .. " leaves the canvas: " .. table.concat(over, ", ") end
+  if #over > 0 then problems[#problems + 1] = (lineup and char.name .. ", " or "") .. pose_def[1] .. " leaves the canvas: " .. table.concat(over, ", ") end
   return table.concat(svg), calls, points
 end
 
@@ -139,10 +140,49 @@ if id == "outfits" then   -- everyone, wearing things
     {eyes = "pixel_shades", neck = "bandana", back = "butterfly"},
     {head = "horns", back = "devil_wings", pose = 12}, {head = "halo", back = "butterfly", pose = 12},
     {head = "halo", eyes = "stars", pose = 25},
+    {head = "wizard", neck = "pearls", hand = "wand"}, {head = "propeller", eyes = "glasses_3d", back = "key"},
+    {head = "frog_hat", neck = "bell", hand = "tea"}, {head = "pirate", eyes = "patch", hand = "saber"},
+    {head = "cowboy", neck = "necktie", back = "guitar"}, {head = "chef", eyes = "monocle", hand = "mug"},
+    {head = "sprout", neck = "lei", back = "balloons"}, {head = "beret", eyes = "vu_glasses", neck = "cable"},
+    {head = "cone", neck = "pass", back = "backpack", hand = "boom"}, {eyes = "goggles", back = "jetpack", pose = 12},
+    {head = "miner", eyes = "sleep_mask", back = "gold_reels"}, {head = "gold_cans", hand = "cake"},
   }
   for _, cid in ipairs(Characters.order) do
     char = Characters[cid]
     for k, o in ipairs(OUTFITS) do put(k == 1 and char.name or "", (draw(POSES[o.pose or k == 5 and 12 or 1], char.skins[1], o)), 1) end
+  end
+  local f = assert(io.open(out_path, "w")); f:write(table.concat(html)); f:close()
+  for _, p in ipairs(problems) do print("  ! " .. p) end
+  return
+end
+if id == "held" then   -- everyone, doing things with something in the paw
+  local pose = {}
+  for _, p in ipairs(POSES) do pose[p[1]] = p end
+  for n, cid in ipairs(Characters.order) do
+    char = Characters[cid]
+    for k, o in ipairs({{"Rest", "mug"}, {"Rest", "saber"}, {"Loud playback", "sticks"}, {"Cheer", "boom"}, {"Picked up", "tea"}, {"Recording", "recorder"}, {"Petted", "wand"}, {"Notes", "shoe"}, {"Asleep", "cake"}, {"Disco 18%", "wand"}}) do
+      put(k == 1 and char.name or o[1], (draw(pose[o[1]], char.skins[1], {hand = o[2]})), 0.6)
+    end
+  end
+  local f = assert(io.open(out_path, "w")); f:write(table.concat(html)); f:close()
+  for _, p in ipairs(problems) do print("  ! " .. p) end
+  return
+end
+if id == "items" then   -- every accessory by itself and on one of each style, at rest and in the air
+  local MODELS = {"bear", "plush_cat", "gear_bear", "punk_dog"}
+  for _, a in ipairs(Accessories.list) do
+    html[#html + 1] = '<div style="white-space:nowrap">'
+    svg, box, calls, points = {}, {1e9, 1e9, -1e9, -1e9}, 0, 0
+    D.begin(1)
+    Accessories.icon(D, a, Motion.REST)
+    html[#html + 1] = ('<figure style="width:200px"><svg width="200" height="200" viewBox="-60 -46 120 92">%s</svg><figcaption>%s (%d calls)%s</figcaption></figure>'):format(
+      table.concat(svg), a.name, calls, (box[1] < -58 or box[3] > 58 or box[2] < -46 or box[4] > 46) and " TOO BIG" or "")
+    for _, cid in ipairs(MODELS) do
+      char = Characters[cid]
+      put("", (draw(POSES[1], char.skins[1], {[a.slot] = a.id})), 0.85)
+    end
+    put("", (draw(POSES[12], char.skins[1], {[a.slot] = a.id})), 0.85)
+    html[#html + 1] = "</div>"
   end
   local f = assert(io.open(out_path, "w")); f:write(table.concat(html)); f:close()
   for _, p in ipairs(problems) do print("  ! " .. p) end

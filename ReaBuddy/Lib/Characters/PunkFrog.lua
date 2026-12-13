@@ -7,7 +7,7 @@ local BRACES = {[-1] = {-25, -94, -17, -95, -14, -30, -22, -30}, [1] = {25, -94,
 
 return {
   name = "Punk frog",
-  W = 37, fit = {cap = {-9, -20, 0.7}, head = {0, -6, 0.8}, cans = 64, cans_arch = 62}, height = 316, width = 266, ear_height = 70,
+  W = 37, fit = {cap = {-9, -20, 0.7}, head = {0, -6, 0.8}, cans = 64, cans_arch = 62, mask = 34}, height = 316, width = 266, ear_height = 70,
   skins = {
     {id = "green", name = "Green", b = 0x5FD14AFF, s = 0x2F9A3CFF, hi = 0xC4F59AFF, h = 0xFF3DA0FF, ac = 0xFF3DA0FF, halo = 0x35D6FFFF, tee = 0xF4EFE2FF},
     {id = "toad", name = "Toad", b = 0xA88A4EFF, h = 0x8CF03CFF, ac = 0x8CF03CFF, halo = 0xFF8A3CFF, tee = 0xF4EFE2FF},

@@ -26,6 +26,14 @@ P.REWARDS = {
   [3] = {id = "skin:rainbow", name = "Rainbow fur"},
 }
 
+-- Presents for things done along the way. goal is in the units of P:progress.
+P.MILESTONES = {
+  {id = "wear:gold_cans", name = "Golden headphones", stat = "renders", goal = 100, unit = "renders", hint = "Finish 100 renders", thanks = "For 100 renders"},
+  {id = "wear:gold_reels", name = "Golden tape reels", stat = "recorded", goal = 10, unit = "hours", hint = "Record for 10 hours", thanks = "For 10 hours of recording"},
+  {id = "wear:miner", name = "Miner's helmet", stat = "nights", goal = 10, unit = "nights", hint = "Work late 10 nights", thanks = "For 10 late nights"},
+  {id = "wear:cake", name = "Birthday cake", stat = "days", goal = 365, unit = "days", hint = "A year together", thanks = "For a year together"},
+}
+
 -- Friendship needed to get from this level to the next
 local function cost(level) return 60 + 30 * (level - 1) end
 
@@ -45,12 +53,13 @@ local function parse(path)
   if not f then return nil, false end
   local text = f:read("a"); f:close()
   if not text:find("\nend=1%s*$") then return nil, true end
-  local d = {unlocked = {}, today = {}}
+  local d = {unlocked = {}, today = {}, count = {}}
   for key, val in text:gmatch("([%w_:%.]+)=([^\r\n]*)") do
     local group, name = key:match("^(%a+)%.(.+)$")
     if group == "unlocked" then d.unlocked[name] = true
     elseif group == "today" then d.today[name] = tonumber(val) or 0
-    elseif key == "day" then d.day = val
+    elseif group == "count" then d.count[name] = tonumber(val) or 0
+    elseif key == "day" or key == "night" then d[key] = val
     else d[key] = tonumber(val) end
   end
   if not (d.version and d.friendship and d.points) then return nil, true end
@@ -64,7 +73,7 @@ function P.new(path, now)
     if exists then os.rename(path, path .. ".broken") end   -- keep it, never write over it
     d = parse(path .. ".bak")
   end
-  self.data = d or {version = VERSION, friendship = 0, points = 0, unlocked = {}, today = {}}
+  self.data = d or {version = VERSION, friendship = 0, points = 0, unlocked = {}, today = {}, count = {}}
   -- Saved by a newer ReaBuddy: use it, but don't risk losing what this one can't read
   self.read_only = self.data.version > VERSION
   self.level = P.level_at(self.data.friendship)
@@ -76,6 +85,9 @@ function P:save()
   local d = self.data
   local out = {"version=" .. VERSION, ("friendship=%d"):format(d.friendship), ("points=%d"):format(d.points), "day=" .. (d.day or "")}
   for k, v in pairs(d.today) do out[#out + 1] = ("today.%s=%d"):format(k, v) end
+  for k, v in pairs(d.count) do out[#out + 1] = ("count.%s=%d"):format(k, v // 1) end   -- seconds can be fractions
+  if d.first then out[#out + 1] = ("first=%d"):format(d.first) end
+  if d.night then out[#out + 1] = "night=" .. d.night end
   for k in pairs(d.unlocked) do out[#out + 1] = "unlocked." .. k .. "=1" end
   out[#out + 1] = "end=1\n"
   local f = io.open(self.path .. ".tmp", "w")
@@ -117,8 +129,32 @@ function P:earn(what, clock)
   return n
 end
 
+-- Adds to a lifetime total: "renders", "recorded" (seconds) or "nights"
+function P:count(what, n)
+  local c = self.data.count
+  c[what] = (c[what] or 0) + n
+  self.dirty = true
+end
+
+-- Call with os.time() now and then: the first one starts the time together
+function P:together(clock)
+  self.clock = clock
+  if not self.data.first then self.data.first, self.dirty = clock, true end
+end
+
+-- How far along a milestone is, in whole units
+function P:progress(m)
+  local d = self.data
+  if m.stat == "days" then return d.first and math.max(0, ((self.clock or d.first) - d.first) // 86400) or 0 end
+  return (d.count[m.stat] or 0) // (m.stat == "recorded" and 3600 or 1)
+end
+
+function P.milestone(id)
+  for _, m in ipairs(P.MILESTONES) do if m.id == id then return m end end
+end
+
 -- now: seconds. i: {change, cursor: values that differ when the user does something,
--- playing, recording}
+-- playing, recording, late: os.time() when it's past bedtime}
 function P:update(dt, now, i)
   if i.change ~= self.change or i.cursor ~= self.cursor then
     if self.change then self.last_touch, self.last_action = now, now end
@@ -130,6 +166,10 @@ function P:update(dt, now, i)
     if self.active >= 60 then
       self.active = self.active - 60
       self:add(1)
+      if i.late then   -- counts once a night
+        local night = os.date("%Y-%m-%d", i.late - DAY_STARTS)
+        if self.data.night ~= night then self.data.night = night; self:count("nights", 1) end
+      end
     end
   end
   self.since_save = self.since_save + dt
@@ -144,6 +184,9 @@ function P:present()
   for level = 2, self.level do
     local r = P.REWARDS[level]
     if r and not self:has(r.id) then return r end
+  end
+  for _, m in ipairs(P.MILESTONES) do
+    if not self:has(m.id) and self:progress(m) >= m.goal then return m end
   end
 end
 

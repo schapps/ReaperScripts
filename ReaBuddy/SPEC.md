@@ -95,13 +95,14 @@ Going from level *n* to *n+1* costs `60 + 30 × (n − 1)` points. Level 2 takes
 
 A skin is one fur color, or a list of colors for each body part (ears, head, body, arms, legs). Built: rainbow, marked `special`; it can be picked freely until friendship exists. Panda can use the same setup, plus eye patches. Earning a special skin unlocks it for every character that has it.
 
-**Accessories** are built in four slots (see Shop). Ideas not built yet, including held items and backgrounds:
+**Accessories** are built in five slots (see Shop). Ideas not built yet:
 
 - Face: mustache
-- Held: coffee mug, boom mic, field recorder, foley shoe
 - Background: studio, campsite, forest field recording, night sky
 
-**Milestones** unlock a few extras, with hints shown in the wardrobe: 100 renders (golden headphones), saying goodnight for the first time (nightcap), first anniversary (cake).
+**Milestones** (built, `MILESTONES` in `Lib/Progress.lua`) give four accessories that aren't sold: golden headphones for 100 renders, golden tape reels for 10 hours of recording, a miner's helmet for working past bedtime on 10 nights, and a birthday cake after a year. The shop shows what to do and how far along it is, and each arrives as a present to open. Late nights count even when the sleepy behavior is turned off.
+
+**Held items** are in the right paw (drumsticks in both). They're put away while the paw is needed: tool props, petting, sleeping, putting headphones on, and clips that aren't in `KEEPS_HELD` in `Lib/Motion.lua`.
 
 ## Shop and emotes
 
@@ -110,7 +111,7 @@ Built (`Lib/Shop.lua`, right-click > Shop and wardrobe). It's one window for buy
 | What | Price | Notes |
 |---|---|---|
 | Characters | 200 | The four bears are free, one per style plus the classic one |
-| Outfits | 40 to 150 | 22 pieces in four slots: head, glasses, neck, back. Any character can wear any of them |
+| Outfits | 30 to 150 | 59 pieces in five slots, each with its own tab: head, glasses, neck, back, held. Any character can wear any of them. Four are earned instead (see Milestones) |
 | Special skins | 150 | Midnight and Candy. One purchase unlocks it for every character |
 | Emotes | 40 to 120 | 10, of which Twirl and Wave are free |
 
@@ -144,6 +145,7 @@ Lua and ReaImGui 0.10, packaged through ReaPack like Rolling Recorder.
 ```
 ReaBuddy/
   ReaBuddy.lua              main action, windows, loop
+  ReaBuddy Shop and Wardrobe.lua   second action: asks the main one to open the shop, starting it if needed
   Lib/Session.lua           watches REAPER for saves, edits, recordings and renders
   Lib/Rest.lua              idle time, breaks and bedtime
   Lib/Watch.lua             which tool has focus

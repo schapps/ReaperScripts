@@ -32,9 +32,14 @@ return function(ctx, ImGui, theme, host)
     add("Characters", {key = "char:" .. id, kind = "char", id = id, name = Characters[id].name,
       price = Characters.free[id] and 0 or Characters.price, group = Characters[id].family})
   end
-  local SLOT_NAME = {head = "Head", eyes = "Glasses", neck = "Neck", back = "Back"}
+  local SLOT_NAME = {head = "Head", eyes = "Glasses", neck = "Neck", back = "Back", hand = "Held"}
+  local by_slot = {}   -- one tab each
   for _, a in ipairs(Accessories.list) do
-    add("Outfits", {key = "wear:" .. a.id, kind = "wear", id = a.id, name = a.name, price = a.price, slot = a.slot, group = SLOT_NAME[a.slot]})
+    add("Outfits", {key = "wear:" .. a.id, kind = "wear", id = a.id, name = a.name, price = a.price or 0,
+      goal = progress.milestone("wear:" .. a.id), slot = a.slot})
+    local list = by_slot[a.slot] or {}
+    by_slot[a.slot] = list
+    list[#list + 1] = by_key["wear:" .. a.id]
   end
   for _, e in ipairs(Motion.EMOTES) do
     add("Emotes", {key = "emote:" .. e.id, kind = "emote", id = e.id, name = e.name, price = e.price, check = e.check})
@@ -55,7 +60,7 @@ return function(ctx, ImGui, theme, host)
   end
 
   local function owned(item)
-    if item.level then return progress:has(item.key) end
+    if item.level or item.goal then return progress:has(item.key) end
     return item.price == 0 or progress:has(item.key)
   end
   S.owned = function(key)
@@ -118,7 +123,7 @@ return function(ctx, ImGui, theme, host)
   -- Window -----------------------------------------------------------------------
   local selected          -- item
   local tab = "Characters"
-  local want_tab
+  local want_tab, want_slot
   local D, model, model_char, last_t = host.newdraw(), nil, nil, nil
   local replay_in = 0
 
@@ -146,7 +151,7 @@ return function(ctx, ImGui, theme, host)
   end
 
   local function buy(item)
-    if not progress:buy(item.key, item.price) then return end
+    if item.goal or item.level or not progress:buy(item.key, item.price) then return end
     host.bought(item)
     if not in_use(item, host.now()) then host.use(item) end
   end
@@ -174,14 +179,15 @@ return function(ctx, ImGui, theme, host)
     local scale = min(w / char.width, ph / char.height)
     local gx, gy = x + w / 2, y + ph - char.ground * scale
     local mx, my = ImGui.PointConvertNative(ctx, reaper.GetMousePosition())
-    local pose = model:update(dt, {mouse_x = (mx - gx) / scale - char.face[1], mouse_y = (my - gy) / scale - char.face[2]})
+    local pose = model:update(dt, {mouse_x = (mx - gx) / scale - char.face[1], mouse_y = (my - gy) / scale - char.face[2],
+      holding = t.worn.hand ~= nil, turning = Accessories.turns(t.worn)})
     local dl = ImGui.GetWindowDrawList(ctx)
     local skin = skin_by_id(char, t.skin)
     local c = setmetatable({hat = Accessories.hides_hair(t.worn)}, {__index = palette(D, char, skin)})
     D.begin(dl)
     D.translate(gx, gy)
     D.scale(scale)
-    char.draw(D, c, pose, true, function(spot) Accessories.draw(D, t.worn, spot, pose, char) end)
+    char.draw(D, c, pose, true, function(spot) Accessories.draw(D, t.worn, spot, pose, char, c) end)
     ImGui.Dummy(ctx, w, ph)
 
     local item = selected
@@ -193,7 +199,10 @@ return function(ctx, ImGui, theme, host)
     local button_h = theme.PrimaryButtonHeight(ctx)
     if not owned(item) then
       local short = item.price - progress.data.points
-      if item.level then
+      if item.goal then
+        centered(item.goal.hint, w, 0xA0A0A0FF)
+        centered(("%d of %d %s so far"):format(progress:progress(item.goal), item.goal.goal, item.goal.unit), w, 0xA0A0A0FF)
+      elseif item.level then
         centered(("A present at friendship level %d"):format(item.level), w, 0xA0A0A0FF)
       elseif short > 0 then
         centered(("%d points. You have %d."):format(item.price, progress.data.points), w, 0xA0A0A0FF)
@@ -233,6 +242,7 @@ return function(ctx, ImGui, theme, host)
     text(item.name, ty, 0xE6E6E6FF)
     if used then text("In use", ty + line + 2, theme.GetAccentColor())
     elseif mine then text("Yours", ty + line + 2, 0xA0A0A0FF)
+    elseif item.goal then text(("%d of %d %s"):format(min(item.goal.goal, progress:progress(item.goal)), item.goal.goal, item.goal.unit), ty + line + 2, 0xA0A0A0FF)
     elseif item.level then text(("Level %d present"):format(item.level), ty + line + 2, 0xA0A0A0FF)
     else text(("%d points"):format(item.price), ty + line + 2, progress.data.points >= item.price and 0xF3D37AFF or 0xA0A0A0FF) end
   end
@@ -254,6 +264,20 @@ return function(ctx, ImGui, theme, host)
     ImGui.PopStyleVar(ctx)
   end
 
+  local function outfits(now)
+    if not ImGui.BeginTabBar(ctx, "slots") then return end
+    for _, slot in ipairs(Accessories.SLOTS) do
+      local flags = want_slot == slot and ImGui.TabItemFlags_SetSelected or 0
+      if ImGui.BeginTabItem(ctx, SLOT_NAME[slot], nil, flags) then
+        if ImGui.BeginChild(ctx, "items") then grid(by_slot[slot], now) end
+        ImGui.EndChild(ctx)
+        ImGui.EndTabItem(ctx)
+      end
+    end
+    want_slot = nil
+    ImGui.EndTabBar(ctx)
+  end
+
   -- Testing: pick a tab or an item, or buy, without a mouse.
   function S.dev(what)
     if what == "buy" then if selected then buy(selected) end
@@ -263,8 +287,12 @@ return function(ctx, ImGui, theme, host)
       local item = by_key[what]
       for _, s in ipairs(skins_of(host.now().char)) do if s.key == what then item = s end end
       select(item)
+      want_slot = item and item.slot
     end
   end
+
+  local focus = false
+  function S.show() S.open, focus = true, true end   -- or brings it to the front
 
   function S.draw()
     if not S.open then
@@ -277,6 +305,7 @@ return function(ctx, ImGui, theme, host)
     local cc, vc = theme.Push(ctx)
     ImGui.SetNextWindowSize(ctx, 860, 560, ImGui.Cond_FirstUseEver)
     ImGui.SetNextWindowSizeConstraints(ctx, 560, 420, 4000, 4000)
+    if focus then ImGui.SetNextWindowFocus(ctx); focus = false end
     local visible, open = ImGui.Begin(ctx, "ReaBuddy Shop", true, ImGui.WindowFlags_NoCollapse)
     if visible then
       local now = host.now()
@@ -296,13 +325,16 @@ return function(ctx, ImGui, theme, host)
           local flags = want_tab == name and ImGui.TabItemFlags_SetSelected or 0
           if ImGui.BeginTabItem(ctx, name, nil, flags) then
             if tab ~= name then tab, selected = name, nil end
-            if ImGui.BeginChild(ctx, "items") then
-              if name == "Skins" then
-                ImGui.TextDisabled(ctx, "Special skins work on every character.")
-                grid(skins_of(now.char), now)
-              else grid(items[name], now) end
+            if name == "Outfits" then outfits(now)
+            else
+              if ImGui.BeginChild(ctx, "items") then
+                if name == "Skins" then
+                  ImGui.TextDisabled(ctx, "Special skins work on every character.")
+                  grid(skins_of(now.char), now)
+                else grid(items[name], now) end
+              end
+              ImGui.EndChild(ctx)
             end
-            ImGui.EndChild(ctx)
             ImGui.EndTabItem(ctx)
           end
         end

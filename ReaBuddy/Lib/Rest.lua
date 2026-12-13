@@ -46,13 +46,15 @@ function R:update(now, i)
   self.stage, self.sleepy = 0, 0
   if i.bedtime then
     local late = (i.hour - i.bedtime) % 24
-    if late < (R.MORNING - i.bedtime) % 24 then
+    if R.past(i.hour, i.bedtime) then
       self.stage = late >= NODDING and 3 or late >= PAJAMAS and 2 or 1
       self.sleepy = math.min(0.9, 0.35 + late * 0.2)
     end
   end
   return woke
 end
+
+function R.past(hour, bedtime) return (hour - bedtime) % 24 < (R.MORNING - bedtime) % 24 end
 
 -- The reminder was shown: the next one is as far away again
 function R:reminded(now) self.start_t = now end
