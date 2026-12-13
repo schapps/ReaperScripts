@@ -43,10 +43,14 @@ local TITLE = "ReaBuddy"
 -- after it's clicked.
 local ctx = ImGui.CreateContext(TITLE, ImGui.ConfigFlags_NoKeyboard)
 
-local size     = get_num("size", 1)
-local breaks   = get_num("breaks", 1) == 1      -- reminds of breaks
-local late     = get_num("late", 1) == 1        -- gets sleepy at night
-local bedtime  = get_num("bedtime", Rest.BEDTIME)
+local DOCK_BG  = 0x282828
+local prefs    = {            -- what the settings window changes
+  size    = get_num("size", 1),
+  breaks  = get_num("breaks", 1) == 1,      -- reminds of breaks
+  late    = get_num("late", 1) == 1,        -- gets sleepy at night
+  bedtime = get_num("bedtime", Rest.BEDTIME),
+  dock_bg = math.floor(get_num("dock_bg", DOCK_BG)) & 0xFFFFFF,
+}
 local goodnight               -- when it was tucked in; closes soon after
 local dock     = get_num("dock", 0)
 local set_dock = dock ~= 0 and dock or nil
@@ -224,6 +228,17 @@ shop = dofile(script_dir .. "Lib/Shop.lua")(ctx, ImGui, theme, {
   end,
 })
 
+local settings = dofile(script_dir .. "Lib/Settings.lua")(ImGui, theme, {
+  prefs = prefs, DOCK_BG = DOCK_BG,
+  save = function(key)
+    local v = prefs[key]
+    if type(v) == "boolean" then v = v and 1 or 0 end
+    set_ext(key, v)
+  end,
+  docked = function() return docked end,
+  dock = function(on) set_dock = on and -1 or 0 end,
+})
+
 -- Called by the character's draw at each accessory spot.
 local function attach(spot)
   Accessories.draw(D, worn_items, spot, buddy.pose, char)
@@ -256,6 +271,8 @@ local function dev_commands()
     progress.level, progress.leveled, progress.dirty = Progress.level_at(d.friendship), nil, true
     progress:save(); wear(worn())
   elseif key == "shop" then shop.open = true; if val ~= "" then shop.dev(val) end
+  elseif key == "settings" then settings.open = true
+  elseif key == "dockbg" then prefs.dock_bg = tonumber(val, 16)   -- until it's closed
   elseif key == "nomouse" then dev_nomouse = val == "1"
   elseif key == "idle" then rest.there_t, rest.worked_t = os.time() - tonumber(val), os.time() - tonumber(val)
   elseif key == "worked" then rest.start_t = os.time() - tonumber(val) * 60   -- minutes
@@ -288,9 +305,6 @@ local function menu()
     end
     ImGui.EndMenu(ctx)
   end
-  local s_changed, s = ImGui.SliderDouble(ctx, "Size", size, 0.5, 2.5, "%.1fx")
-  if s_changed then size = s end
-  if ImGui.IsItemDeactivatedAfterEdit(ctx) then set_ext("size", size) end
   if ImGui.BeginMenu(ctx, "Emote") then
     for _, e in ipairs(Motion.EMOTES) do
       if shop.owned("emote:" .. e.id) and ImGui.MenuItem(ctx, e.name, nil, e.id == emote) then
@@ -299,19 +313,10 @@ local function menu()
     end
     ImGui.EndMenu(ctx)
   end
-  if ImGui.MenuItem(ctx, "Break reminders", nil, breaks) then breaks = not breaks; set_ext("breaks", breaks and 1 or 0) end
-  if ImGui.BeginMenu(ctx, "Late nights") then
-    if ImGui.MenuItem(ctx, "Gets sleepy", nil, late) then late = not late; set_ext("late", late and 1 or 0) end
-    ImGui.Separator(ctx)
-    ImGui.TextDisabled(ctx, "Bedtime")
-    for _, h in ipairs({21, 22, 23, 0, 1, 2}) do
-      if ImGui.MenuItem(ctx, ("%d %s"):format((h - 1) % 12 + 1, h >= 12 and "pm" or "am"), nil, h == bedtime, late) then bedtime = h; set_ext("bedtime", h) end
-    end
-    ImGui.EndMenu(ctx)
-  end
   if ImGui.MenuItem(ctx, "Dock", nil, docked) then
     set_dock = docked and 0 or -1
   end
+  if ImGui.MenuItem(ctx, "Settings...") then settings.open = true end
   ImGui.Separator(ctx)
   if ImGui.MenuItem(ctx, "Say goodnight") then goodnight = reaper.time_precise() end
   if ImGui.MenuItem(ctx, "Close") then running = false end
@@ -336,10 +341,10 @@ local function frame(dt)
       | ImGui.WindowFlags_NoResize | ImGui.WindowFlags_NoMove
     -- Empty corners let clicks through to REAPER
     if not (over or press or grab or menu_open) then flags = flags | ImGui.WindowFlags_NoMouseInputs end
-    ImGui.SetNextWindowSize(ctx, char.width * size, char.height * size)
+    ImGui.SetNextWindowSize(ctx, char.width * prefs.size, char.height * prefs.size)
     if move_here then
-      ImGui.SetNextWindowPos(ctx, mx - (char.width / 2 + char.face[1]) * size,
-        my - (char.height - char.ground + char.face[2]) * size)
+      ImGui.SetNextWindowPos(ctx, mx - (char.width / 2 + char.face[1]) * prefs.size,
+        my - (char.height - char.ground + char.face[2]) * prefs.size)
       move_here = false
     end
     if grab then ImGui.SetNextWindowPos(ctx, mx + grab.dx, my + grab.dy) end
@@ -352,7 +357,9 @@ local function frame(dt)
 
   ImGui.PushStyleVar(ctx, ImGui.StyleVar_WindowPadding, 0, 0)
   ImGui.PushStyleVar(ctx, ImGui.StyleVar_WindowBorderSize, 0)
+  ImGui.PushStyleColor(ctx, ImGui.Col_WindowBg, prefs.dock_bg << 8 | 0xFF)   -- only drawn when docked
   local visible, open = ImGui.Begin(ctx, TITLE, true, flags)
+  ImGui.PopStyleColor(ctx)
   ImGui.PopStyleVar(ctx, 2)
   if not open then running = false end
   if not visible then return end
@@ -365,7 +372,7 @@ local function frame(dt)
   if not docked then float_x, float_y = wx, wy end
   local x0, y0 = ImGui.GetCursorScreenPos(ctx)
   local w, h = ImGui.GetContentRegionAvail(ctx)
-  local scale = math.max(0.1, docked and math.min(w / char.width, h / char.height) or size)
+  local scale = math.max(0.1, docked and math.min(w / char.width, h / char.height) or prefs.size)
   local gx, gy = x0 + w / 2, y0 + (docked and (h + char.height * scale) / 2 or h) - char.ground * scale
   local ux, uy = (mx - gx) / scale, (my - gy) / scale   -- cursor in buddy units
 
@@ -426,7 +433,7 @@ local function frame(dt)
   local woke = rest:update(os.time(), {
     mouse = dev_nomouse and 0 or mouse_x * 100000 + mouse_y, change = reaper.GetProjectStateChangeCount(0), cursor = reaper.GetCursorPosition(),
     busy = busy, away = reaper.JS_Window_GetForeground ~= nil and not (reaper.JS_Window_GetForeground() or reaper.JS_Window_GetFocus()),
-    hour = dev_hour or date.hour + date.min / 60, bedtime = late and bedtime or nil, breaks = breaks,
+    hour = dev_hour or date.hour + date.min / 60, bedtime = prefs.late and prefs.bedtime or nil, breaks = prefs.breaks,
   })
   if goodnight and now - goodnight > 5 then running = false end
 
@@ -495,7 +502,7 @@ local function frame(dt)
     X.translate(gx, gy)
     X.scale(scale)
     draw_confetti(dt)
-    if not recording then expressions:draw(X, char, pose, colors, hat, bubble ~= nil) end
+    if not recording then expressions:draw(X, char, pose, colors, Accessories.over_head(worn_items, pose), bubble ~= nil) end
   end
 
   draw_bubble(dl, dt, gx, gy + (char.top - 18) * scale, x0, x0 + w, scale)
@@ -519,6 +526,7 @@ local function loop()
   dev_commands()
   frame(dt)
   shop.draw()
+  settings.draw()
   frames = frames + 1
   cost = cost + ((reaper.time_precise() - now) * 1000 - cost) * 0.03
   reaper.SetExtState(EXT, "dev_state", ("press=%s grab=%s over=%s clip=%s activity=%s show=%s db=%.0f cost=%.2fms frames=%d redraws=%d"):format(
@@ -532,6 +540,7 @@ if reaper.set_action_options then
 end
 reaper.atexit(function()
   progress:save()
+  settings.flush()
   if reaper.set_action_options then reaper.set_action_options(8) end
 end)
 reaper.defer(loop)

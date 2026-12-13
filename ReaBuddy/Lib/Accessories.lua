@@ -5,10 +5,13 @@
 --   head = {x, y, scale}, eyes = {distance from the middle, lens radius}, neck = {y, scale},
 --   back = {y, scale}, cans = middle of the head to each headphone cup, cans_y = down to
 --   them, cans_arch = extra height for the band, blanket = half its width, cap
---   = like head, for the nightcap. All optional.
+--   = like head, for the nightcap, halo = how much higher it floats. All optional.
 --
 -- To add one: an id (goes in the save file, so never rename one), name, slot, price, and
 -- draw(D, p, fit). Hats sit on y = 0 with the head below. Neckwear centers on y = 10.
+-- Optional: icon = {x, y}, moves its shop picture. For headwear, small = true sits with the
+-- character's own hair and stays on for recording, and tall = true (only needed with small)
+-- puts expressions beside it instead of on top.
 
 local sin, cos, pi, max = math.sin, math.cos, math.pi, math.max
 local min = math.min
@@ -33,6 +36,36 @@ local function headphones(D, fit, band, shine, cup, pad)
     D.ellipse(q * (w - 9), drop, 6, 17, pad)
   end
 end
+
+-- Points along joined quadratic curves: a start, then {control x, y, end x, y} for each
+local function path(x, y, ...)
+  local pts = {x, y}
+  for _, c in ipairs({...}) do
+    for i = 1, 7 do
+      local t = i / 7
+      local u = 1 - t
+      pts[#pts + 1] = u * u * x + 2 * u * t * c[1] + t * t * c[3]
+      pts[#pts + 1] = u * u * y + 2 * u * t * c[2] + t * t * c[4]
+    end
+    x, y = c[3], c[4]
+  end
+  pts[#pts], pts[#pts - 1] = nil, nil   -- back at the start
+  return pts
+end
+local HORN = path(-9, 5, {-9, -15, 10, -30}, {7, -12, 10, 3}, {1, 9, -9, 5})
+local BAT = path(0, 0, {2, -30, 25, -46}, {50, -44, 69, -18}, {55, -18, 51, -1}, {39, -8, 31, 11}, {20, 1, 6, 18}, {0, 10, 0, 0})
+
+local function star(x, y, r, inner)
+  local pts = {}
+  for i = 0, 9 do
+    local a, l = -pi / 2 + i * pi / 5, i % 2 == 0 and r or r * inner
+    pts[#pts + 1], pts[#pts + 2] = x + cos(a) * l, y + sin(a) * l
+  end
+  return pts
+end
+
+-- How far wings are lifted: they flap in the air and breathe on the ground
+local function flapping(p) return p.y < -2 and sin(p.y * 0.35) * 0.35 or 0.04 * p.breath end
 
 A.list = {
   {id = "beanie", name = "Beanie", slot = "head", price = 40, draw = function(D, p)
@@ -66,10 +99,10 @@ A.list = {
     tufts(18, 0xA9ADB4FF, 3, 0.6, 5)
     tufts(10, 0xC6CACFFF, 2.6, 0.22, 5)
   end},
-  {id = "cans", name = "Headphones", slot = "head", price = 100, draw = function(D, p, fit)
+  {id = "cans", name = "Headphones", slot = "head", price = 100, icon = {0, -22}, draw = function(D, p, fit)
     headphones(D, fit, 0x4A525AFF, 0x8C959EFF, 0xE0584FFF, 0x2F363CFF)
   end},
-  {id = "flower", name = "Flower", slot = "head", price = 40, draw = function(D, p)
+  {id = "flower", name = "Flower", slot = "head", price = 40, small = true, icon = {-22, -16}, draw = function(D, p)
     D.translate(22, 4)
     D.rotate(0.2 + p.ear_r * 0.3)
     for q = -1, 1, 2 do D.blob({0, 4, q * 12, 2, q * 20, 10, q * 9, 12}, 0x7DB36AFF) end
@@ -84,6 +117,25 @@ A.list = {
     D.line({-24.5, 1, 24.5, 1}, 0xB9872AFF, 1.8)
     for i = -1, 1 do D.ellipse(i * 13, -5.5 + math.abs(i) * 1, 3.2, 3.8, i == 0 and 0xE0584FFF or 0x55A0DAFF) end
     for i = -1, 1 do D.ellipse(i * 30, i == 0 and -32 or -24, 3.6, 3.6, 0xFFE28AFF, 0xB9872AFF, 1.4) end
+  end},
+  {id = "horns", name = "Devil horns", slot = "head", price = 60, small = true, draw = function(D, p)
+    for q = -1, 1, 2 do
+      D.push()
+      D.translate(q * 21, 3)
+      D.scale(q, 1)
+      D.rotate(0.12)
+      D.shape(HORN, 0xD8343FFF, 0x7E1A2AFF, 2, true)
+      D.curve(-4, 0, -3, -12, 4, -21, 0xFF8A84FF, 2.6)
+      D.pop()
+    end
+  end},
+  {id = "halo", name = "Angel halo", slot = "head", price = 120, small = true, tall = true, icon = {0, 18}, draw = function(D, p, fit)
+    D.translate(0, -32 - (fit.halo or 0) - p.breath * 1.5)
+    D.rotate(-p.head_tilt * 0.5 - 0.06)
+    D.ellipse(0, 0, 27, 8.5, nil, 0xFFE28A40, 13)   -- glow
+    D.ellipse(0, 0, 27, 8.5, nil, 0xC9962FFF, 7.5)
+    D.ellipse(0, 0, 27, 8.5, nil, 0xFFD95EFF, 5)
+    D.curve(-21, 4.6, -8, 9.6, 6, 8, 0xFFF8D8FF, 2)
   end},
 
   {id = "round_glasses", name = "Round glasses", slot = "eyes", price = 40, draw = function(D, p, fit)
@@ -111,6 +163,37 @@ A.list = {
       D.blob({0, -4, 5, -9, 11, -5, 9, 2, 0, 10, -9, 2, -11, -5, -5, -9}, 0xFF6B9170, 0xE0446CFF, 2.2)
       D.line({-6, 0, -3.5, -4.5}, 0xFFFFFF90, 1.6)
       D.pop()
+    end
+  end},
+  {id = "stars", name = "Star sunglasses", slot = "eyes", price = 80, draw = function(D, p, fit)
+    local gap, r = fit.eyes[1], fit.eyes[2]
+    local size = min(r * 1.6, gap * 1.02)
+    glasses(D, gap, r, 0xF2B632FF, 3.5)
+    for q = -1, 1, 2 do
+      local x = q * gap
+      D.shape(star(x, 1, size, 0.6), 0x3A2358FF, 0xF2B632FF, 3.4, true)
+      D.line({x - r * 0.5, r * 0.25, x - r * 0.05, -r * 0.5}, 0xFFFFFF60, 3)
+    end
+  end},
+  {id = "pixel_shades", name = "Pixel shades", slot = "eyes", price = 90, draw = function(D, p, fit)
+    local gap, u = fit.eyes[1], fit.eyes[2] / 3.5   -- u: one pixel
+    local function box(x, y, w, h, col) D.shape({x, y, x + w, y, x + w, y + h, x, y + h}, col) end
+    local w = gap + u * 5
+    for pass = 1, 2 do   -- a thin edge first, so they show on dark faces
+      local e, col = pass == 1 and 1.3 or 0, pass == 1 and 0x6B7280FF or 0x15161AFF
+      local function black(x, y, w2, h) box(x - e, y - e, w2 + e * 2, h + e * 2, col) end
+      black(-w, -u * 3, w * 2, u * 1.5)
+      for q = -1, 1, 2 do
+        local x = q * gap
+        black(x - u * 4, -u * 2, u * 8, u * 3)
+        black(x - u * 3, u, u * 6, u)
+        black(x - u * 2, u * 2, u * 4, u)
+      end
+    end
+    for q = -1, 1, 2 do
+      local x = q * gap
+      for i = 0, 2 do box(x - u * (1 + i), -u * (1 - i), u, u, 0xFFFFFFFF) end
+      for i = 0, 1 do box(x + u * (1 - i), -u * (1 - i), u, u, 0xFFFFFFFF) end
     end
   end},
 
@@ -145,6 +228,25 @@ A.list = {
     D.ellipse(0, 0, 1.4, 1.4, INK)
     D.line({-9, -5, -6, -8.6}, 0xFFF3C4FF, 2)
   end},
+  {id = "spikes", name = "Spiked collar", slot = "neck", price = 60, draw = function(D, p)
+    for i = -2, 2 do
+      local x, y = i * 12.5, 13 - i * i * 1.9
+      D.push()
+      D.translate(x, y)
+      D.rotate(-i * 0.24)
+      D.shape({-5, 2, 5, 2, 0, 16}, 0xD5DBE2FF, 0x596069FF, 1.6)
+      D.pop()
+    end
+    D.curve(-32, 1, 0, 20, 32, 1, 0x17181CFF, 11)
+    D.curve(-31, -1, 0, 17, 31, -1, 0x50545EFF, 1.8)
+    for i = -2, 1 do D.ellipse((i + 0.5) * 12.5, 10.6 - (i + 0.5) ^ 2 * 1.5, 2, 2, 0xD5DBE2FF) end
+  end},
+  {id = "bandana", name = "Bandana", slot = "neck", price = 50, draw = function(D, p)
+    D.blob({-33, 0, -16, 5, 0, 7, 16, 5, 33, 0, 31, 10, 17, 24, 3, 37, -3, 37, -17, 24, -31, 10}, 0x2F8F9DFF, 0x1C5F6BFF, 1.6)
+    D.curve(-31, 5, 0, 16, 31, 5, 0x1C5F6BFF, 1.6)   -- fold
+    D.line({-20, 17.5, 0, 33, 20, 17.5}, 0xF4E9D0FF, 1.8)
+    for _, d in ipairs({{0, 25}, {-9, 18}, {9, 18}, {0, 16.5}}) do D.ellipse(d[1], d[2], 2.1, 2.1, 0xF4E9D0FF) end
+  end},
 
   {id = "cape", name = "Hero cape", slot = "back", price = 110, draw = function(D, p)
     local f = -p.lean * 60 + p.breath * 1.2 - p.y * 0.15
@@ -154,8 +256,8 @@ A.list = {
       D.blob({q * 14, -80, q * 34, -104, q * 47, -102, q * 46, -74, q * 24, -66}, 0xDD5A62FF, 0x8F2635FF, 2)   -- collar
     end
   end},
-  {id = "wings", name = "Little wings", slot = "back", price = 130, draw = function(D, p)
-    local flap = p.y < -2 and sin(p.y * 0.35) * 0.35 or 0.04 * p.breath
+  {id = "wings", name = "Little wings", slot = "back", price = 130, icon = {0, 31}, draw = function(D, p)
+    local flap = flapping(p)
     for q = -1, 1, 2 do
       D.push()
       D.translate(q * 30, -64)
@@ -163,6 +265,36 @@ A.list = {
       D.blob({0, 0, q * 22, -24, q * 50, -30, q * 60, -20, q * 54, -8, q * 50, 2, q * 42, 10, q * 28, 14, q * 10, 14}, 0xFFFFFFFF, 0xC3CCDAFF, 2)
       D.curve(q * 54, -9, q * 40, -6, q * 30, -10, 0xC3CCDAFF, 1.8)
       D.curve(q * 46, 4, q * 34, 5, q * 24, 0, 0xC3CCDAFF, 1.8)
+      D.pop()
+    end
+  end},
+  {id = "devil_wings", name = "Devil wings", slot = "back", price = 130, icon = {0, 31}, draw = function(D, p)
+    local flap = flapping(p)
+    for q = -1, 1, 2 do
+      D.push()
+      D.translate(q * 30, -62)
+      D.scale(q, 1)
+      D.rotate(-0.1 - flap)
+      D.shape(BAT, 0xB52A3AFF, 0x5E1424FF, 2.2, true)
+      D.curve(25, -45, 46, -28, 51, -2, 0x5E1424FF, 2.2)   -- fingers
+      D.curve(25, -45, 33, -18, 31, 10, 0x5E1424FF, 2.2)
+      D.curve(2, -4, 5, -30, 25, -45, 0x7E1A2AFF, 5)
+      D.curve(25, -45, 50, -42, 67, -20, 0x7E1A2AFF, 4)
+      D.pop()
+    end
+  end},
+  {id = "butterfly", name = "Butterfly wings", slot = "back", price = 140, icon = {0, 19}, draw = function(D, p)
+    local flap = flapping(p)
+    for q = -1, 1, 2 do
+      D.push()
+      D.translate(q * 30, -60)
+      D.scale(q * (1 - math.abs(flap) * 0.5), 1)
+      D.rotate(-flap * 0.5)
+      D.blob({0, 4, 28, 4, 50, 14, 52, 30, 38, 40, 20, 34, 4, 18}, 0x9A7BE0FF, 0x3B2A66FF, 3.4)
+      D.blob({0, 4, 8, -22, 32, -46, 58, -48, 68, -34, 62, -10, 44, 6, 20, 10}, 0x62C4E8FF, 0x3B2A66FF, 3.4)
+      D.blob({22, -6, 34, -28, 52, -34, 54, -18, 42, -4}, 0xC9F1FBFF)
+      D.ellipse(38, 24, 7, 6, 0xFFD0EAFF)
+      for _, d in ipairs({{60, -38}, {62, -27}, {59, -16}}) do D.ellipse(d[1], d[2], 2.2, 2.2, 0xFFFFFFFF) end
       D.pop()
     end
   end},
@@ -194,10 +326,18 @@ local function nightcap(D, p)
 end
 
 -- A real hat replaces a character's own hair or headwear, and comes off for recording.
-local function real_hat(id) return id ~= nil and id ~= "flower" and id ~= "cans" end
+local function real_hat(id)
+  local item = A.by_id[id or ""]
+  return item ~= nil and not item.small and id ~= "cans"
+end
 function A.hides_hair(worn, p)
   if p and p.cans >= 0.4 then return false end
   return p ~= nil and p.cap > 0.4 or real_hat(worn.head)
+end
+-- Whether something is in the way of expressions over the head
+function A.over_head(worn, p)
+  local item = A.by_id[worn.head or ""]
+  return A.hides_hair(worn, p) or item ~= nil and item.tall == true
 end
 
 -- Called at every accessory spot. worn: {head = id, eyes = id...}
@@ -243,8 +383,7 @@ function A.icon(D, item, p)
   D.push()
   D.translate(at[1], at[2] * (at[3] or 1))
   D.scale(at[3] or 1)
-  if item.id == "cans" then D.translate(0, -22) end
-  if item.id == "flower" then D.translate(-22, -16) end
+  if item.icon then D.translate(item.icon[1], item.icon[2]) end
   item.draw(D, p, ICON_FIT)
   D.pop()
 end

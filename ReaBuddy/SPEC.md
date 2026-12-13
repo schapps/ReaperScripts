@@ -97,9 +97,7 @@ A skin is one fur color, or a list of colors for each body part (ears, head, bod
 
 **Accessories** are built in four slots (see Shop). Ideas not built yet, including held items and backgrounds:
 
-- Head: beanie, party hat, fluffy mic windscreen, crown, flower
-- Face: round glasses, sunglasses, mustache
-- Neck: scarf, bow tie, bandana, cape
+- Face: mustache
 - Held: coffee mug, boom mic, field recorder, foley shoe
 - Background: studio, campsite, forest field recording, night sky
 
@@ -112,13 +110,13 @@ Built (`Lib/Shop.lua`, right-click > Shop and wardrobe). It's one window for buy
 | What | Price | Notes |
 |---|---|---|
 | Characters | 200 | The four bears are free, one per style plus the classic one |
-| Outfits | 40 to 150 | 14 pieces in four slots: head, glasses, neck, back. Any character can wear any of them |
+| Outfits | 40 to 150 | 22 pieces in four slots: head, glasses, neck, back. Any character can wear any of them |
 | Special skins | 150 | Midnight and Candy. One purchase unlocks it for every character |
 | Emotes | 40 to 120 | 10, of which Twirl and Wave are free |
 
 - Rainbow stays a level present and is never sold.
 - One emote is equipped at a time. Double-click does it, and so does Ctrl+click (Cmd on a Mac) when js_ReaScriptAPI is installed. A tooltip lists what clicks do.
-- A hat replaces a character's own hair or headwear.
+- A hat replaces a character's own hair or headwear. The flower, devil horns and angel halo don't, and they stay on while recording.
 - A day with five active hours earns roughly 300 points. These prices and the four free bears are agreed for now (2026-12-12), to adjust after using it for a while.
 
 ## Windows
@@ -126,7 +124,7 @@ Built (`Lib/Shop.lua`, right-click > Shop and wardrobe). It's one window for buy
 1. **Buddy**: the main window. Floats with no title bar and a transparent background by default, and can be docked. Scales with its size.
 2. **Wardrobe**: buddy preview on the left, slots and items on the right. Locked items appear as silhouettes with the level that unlocks them.
 3. **Stats**: friendship, time together, renders, recordings, days worked together. Framed as memories, not productivity scores.
-4. **Settings**: animal, name, color, break reminders, late nights and bedtime, reduced motion, start with REAPER, reset.
+4. **Settings** (`Lib/Settings.lua`, right-click > Settings): size, docking, docked background color (#282828 by default), break reminders, late nights and bedtime. Not built yet: name, reduced motion, start with REAPER, reset.
 
 Wardrobe, Stats and Settings use the shared `Common/ReaImGuiTheme.lua`.
 
@@ -259,7 +257,7 @@ Also built: one confetti party a minute at most, so a render queue gets short ch
 
 ### Phase 2: Working along with you (built)
 
-- **Recording**: puts on studio headphones and sits still, with no expressions. Shop hats come off until recording ends; the flower stays. If it's already wearing the shop headphones, it keeps them.
+- **Recording**: puts on studio headphones and sits still, with no expressions. Shop hats come off until recording ends; the flower, horns and halo stay. If it's already wearing the shop headphones, it keeps them.
 - **Recording finished**: takes them off and claps, with a star. Only after recordings over 5 seconds, the same rule as for points. After shorter ones it just takes the headphones off.
 - **Quick edits**: focused face, sleeves rolled up, and a sweat drop now and then. Its paws tap along with every edit. Starts at 20 edits in a minute and ends after 20 seconds without one. Tool props take priority.
 
@@ -273,13 +271,13 @@ Still open: whether 20 edits a minute feels right in normal use.
 - **Break reminder**: stretches and shows a teacup after 90 minutes of continuous work. Five minutes away from REAPER count as a break and restart the clock, even if the mouse is busy in another program. If you keep working, it shows again 90 minutes later. It waits for recording, playback, renders, bursts of edits and tools to end.
 - **Late nights**: an hour after bedtime it puts on a nightcap, which replaces shop headwear, and rubs its eyes every few minutes. An hour and a half after that it also nods off, catches itself with "!" and looks around innocently. Dances are very sleepy.
 - **Say goodnight**: in the menu at any hour. It pulls up a blanket, falls asleep, and the window closes after 5 seconds. A click keeps it up.
-- **Options**: break reminders, late nights and bedtime (9 pm to 2 am) are in the right-click menu until the settings window exists.
+- **Options**: break reminders, late nights and bedtime (9 pm to 2 am) are in the settings window.
 
 Timing is in `Lib/Rest.lua`, tested with a fake clock by `DevTools/ReaBuddy/test_rest.lua`. `DevTools/ReaBuddy/sheet resting` draws all of it on everyone. Asleep it redraws about a third as often as awake, and costs about the same with the Zzz.
 
 ## Next, in order
 
-1. Stats and settings windows, and a name for the buddy.
+1. A stats window, the rest of the settings, and a name for the buddy.
 2. More props for tools (see the ideas above) and more animals: pig, raccoon, owl.
 3. Release: README, screenshots, GIF, ReaPack package.
 

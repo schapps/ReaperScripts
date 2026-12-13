@@ -17,7 +17,7 @@ local TIP = {97, -84, 80, -112, 73, -86, 80, -90, 85, -79, 91, -88}
 
 return {
   name = "Punk fox",
-  W = 33, fit = {head = {0, 6, 1}}, height = 324, width = 290, ear_height = 92,
+  W = 33, fit = {head = {0, 6, 1}, halo = 16}, height = 324, width = 290, ear_height = 92,
   skins = {
     {id = "orange", name = "Orange", b = 0xFF5A2BFF, s = 0xCC3410FF, hi = 0xFF9A6EFF, h = 0x19D3E6FF, ac = 0xFFE22EFF, halo = 0xFFF04AFF, tee = 0xF4EFE2FF},
     {id = "silver", name = "Silver", b = 0x9AA3B5FF, h = 0xFF3D7FFF, ac = 0x8CF0E0FF, halo = 0x35D6FFFF, tee = 0xF4EFE2FF},

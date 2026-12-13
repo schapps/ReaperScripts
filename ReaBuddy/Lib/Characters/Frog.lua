@@ -27,7 +27,7 @@ return {
     for i = -1, 1 do D.ellipse(i * 11, -ry + 6 + math.abs(i) * 4, 6, 6, c.feet) end
     D.ellipse(0, 3, 9, 6, c.inner)
   end,
-  fit = {cap = {-4, -1, 0.5}, head = {0, 5, 0.6}, cans = 66, cans_arch = 62},
+  fit = {cap = {-4, -1, 0.5}, head = {0, 5, 0.6}, cans = 66, cans_arch = 62, halo = 20},
   hands = {peer = {-33, -33, 49, -126}},
   ear_hit = {33, -40, 21, 21},
   top = -182,

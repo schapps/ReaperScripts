@@ -1,0 +1,81 @@
+-- @noindex
+-- The settings window. Changes apply right away and are saved once the mouse lets go.
+--
+-- It has an ImGui context of its own: the buddy's ignores the keyboard, and typing a color
+-- needs it.
+
+local HOURS = {21, 22, 23, 0, 1, 2}   -- bedtimes to pick from
+local function clock(h) return ("%d %s"):format((h - 1) % 12 + 1, h >= 12 and "pm" or "am") end
+
+-- host: {
+--   prefs         {size, breaks, late, bedtime, dock_bg = 0xRRGGBB}, read and changed here
+--   save(key)     keeps one of them
+--   DOCK_BG       the default background
+--   docked()      whether it's docked now
+--   dock(on)
+-- }
+return function(ImGui, theme, host)
+  local S = {open = false}
+  local prefs = host.prefs
+  local ctx
+  local unsaved = {}
+
+  local function set(key, value) prefs[key] = value; unsaved[key] = true end
+  function S.flush()
+    for key in pairs(unsaved) do host.save(key); unsaved[key] = nil end
+  end
+
+  local function checkbox(label, key)
+    local changed, on = ImGui.Checkbox(ctx, label, prefs[key])
+    if changed then set(key, on) end
+  end
+
+  local function contents()
+    local docked = host.docked()
+    ImGui.PushItemWidth(ctx, 150)
+
+    ImGui.SeparatorText(ctx, "Window")
+    ImGui.BeginDisabled(ctx, docked)   -- docked, it fills the docker
+    local changed, size = ImGui.SliderDouble(ctx, "Size", prefs.size, 0.5, 2.5, "%.1fx")
+    if changed then set("size", size) end
+    ImGui.EndDisabled(ctx)
+    local toggled, on = ImGui.Checkbox(ctx, "Docked", docked)
+    if toggled then host.dock(on) end
+    local picked, color = ImGui.ColorEdit3(ctx, "Docked background", prefs.dock_bg, ImGui.ColorEditFlags_DisplayHex)
+    if picked then set("dock_bg", color & 0xFFFFFF) end
+    ImGui.SameLine(ctx)
+    ImGui.BeginDisabled(ctx, prefs.dock_bg == host.DOCK_BG)
+    if ImGui.Button(ctx, "Reset") then set("dock_bg", host.DOCK_BG) end
+    ImGui.EndDisabled(ctx)
+
+    ImGui.SeparatorText(ctx, "Breaks and late nights")
+    checkbox("Remind me to take breaks", "breaks")
+    checkbox("Gets sleepy late at night", "late")
+    ImGui.BeginDisabled(ctx, not prefs.late)
+    if ImGui.BeginCombo(ctx, "Bedtime", clock(prefs.bedtime)) then
+      for _, h in ipairs(HOURS) do
+        if ImGui.Selectable(ctx, clock(h), h == prefs.bedtime) then set("bedtime", h) end
+      end
+      ImGui.EndCombo(ctx)
+    end
+    ImGui.EndDisabled(ctx)
+
+    ImGui.PopItemWidth(ctx)
+    if next(unsaved) and not ImGui.IsAnyItemActive(ctx) then S.flush() end
+  end
+
+  function S.draw()
+    if not S.open then
+      if ctx then S.flush(); ctx = nil end   -- unused contexts are cleaned up by ReaImGui
+      return
+    end
+    ctx = ctx or ImGui.CreateContext("ReaBuddy Settings")
+    local cc, vc = theme.Push(ctx)
+    local visible, open = ImGui.Begin(ctx, "ReaBuddy Settings", true, ImGui.WindowFlags_NoCollapse | ImGui.WindowFlags_AlwaysAutoResize)
+    if visible then contents(); ImGui.End(ctx) end
+    theme.Pop(ctx, cc, vc)
+    S.open = open
+  end
+
+  return S
+end

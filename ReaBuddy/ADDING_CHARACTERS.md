@@ -24,7 +24,7 @@ All in `Lib/Characters/`.
 5. **Check the graphics over its head**: `HEIGHT=9500 DevTools/ReaBuddy/sheet expressions out.png`. They sit above `top`.
 6. **Check it working**: `HEIGHT=9500 DevTools/ReaBuddy/sheet working out.png`. Headphones shouldn't cross the eyes (`fit.cans`, `cans_y`, `cans_arch`), and paws should meet when clapping.
 7. **Check it resting**: `HEIGHT=9500 DevTools/ReaBuddy/sheet resting out.png`. The nightcap shouldn't cover an eye (`fit.cap`), and the blanket should cover the feet (`fit.blanket`).
-8. **Check it wearing things**: `HEIGHT=7000 DevTools/ReaBuddy/sheet outfits out.png`. Adjust with `fit`.
+8. **Check it wearing things**: `HEIGHT=22000 DevTools/ReaBuddy/sheet outfits out.png`. Adjust with `fit`.
 9. **Try it in REAPER**: `rt run ReaBuddy/ReaBuddy.lua`, then use the dev commands below.
 
 ### What to look for on the sheet
@@ -48,7 +48,7 @@ Add an entry to the species' `skins`; the first is the default. Natural colors a
 
 ## A new accessory
 
-Add an entry to `Lib/Accessories.lua`. Draw hats with the head below y = 0 and neckwear centered on y = 10, then check the outfits sheet, since it has to fit everyone.
+Add an entry to `Lib/Accessories.lua`. Draw hats with the head below y = 0 and neckwear centered on y = 10, add it to `OUTFITS` in `DevTools/ReaBuddy/sheet.lua`, then check the outfits sheet, since it has to fit everyone.
 
 ## A new emote
 
@@ -75,6 +75,7 @@ rt eval 'reaper.SetExtState("SPS_ReaBuddy", "dev", "char=gear_fox", false)'
 | `char=<id>`, `skin=<id>` | Switch, even if it's not unlocked (a skin must be) |
 | `friendship=<n>` | Set friendship and points, and forget everything unlocked |
 | `shop=<tab, item or buy/use>` | Open the shop, for example `shop=Outfits`, `shop=wear:cape`, `shop=buy` |
+| `settings`, `dock=-1`, `dockbg=334455` | Open the settings; dock it (`0` floats it again); try a docked background |
 | `activity=notes`, `search`, `gift` | Act as if that tool had focus; empty to stop |
 | an emote or clip, like `disco` or `yawn=0.5` | Play it, or freeze it partway |
 | `show=<expression>` | Show a graphic, like `show=star` |

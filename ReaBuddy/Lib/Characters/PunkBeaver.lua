@@ -14,7 +14,7 @@ local TOOTH_L, TOOTH_R = {-10, 1, 0, 1, 0, 17, -9, 16}, {0, 1, 10, 1, 9, 13, 5, 
 
 return {
   name = "Punk beaver",
-  W = 41, fit = {head = {0, 4, 1}}, height = 312, width = 292, ear_height = 78,
+  W = 41, fit = {head = {0, 4, 1}, halo = 14}, height = 312, width = 292, ear_height = 78,
   skins = {
     {id = "rust", name = "Rust", b = 0xB9582CFF, s = 0x83381AFF, hi = 0xF0A070FF, h = 0x2E6BFFFF, ac = 0xFFC62EFF, halo = 0xFF8A2EFF, tee = 0xF4EFE2FF},
     {id = "dark", name = "Dark", b = 0x6E5648FF, h = 0xD92A4AFF, ac = 0x9BE03CFF, halo = 0x9BE03CFF, tee = 0xF4EFE2FF},

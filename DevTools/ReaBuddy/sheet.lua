@@ -111,7 +111,7 @@ local function draw(pose_def, skin, accessories, show, at)
   if show then
     local e = Expressions.new()
     if show == "dots" or show == "zzz" then e:update(0, show); e:update(at or 1.3, show) else e:show(show); e:update(at or 0.6) end
-    e:draw(D, char, pose, c, c.hat)
+    e:draw(D, char, pose, c, Accessories.over_head(accessories or {}, pose))
   end
   local w2, top, bottom = char.width / 2, char.ground - char.height, char.ground
   local over = {}
@@ -135,10 +135,14 @@ if id == "outfits" then   -- everyone, wearing things
     {head = "beanie", eyes = "round_glasses", neck = "scarf"}, {head = "crown", neck = "medal", back = "cape"},
     {head = "party", eyes = "hearts", neck = "bowtie"}, {head = "cans", eyes = "shades"},
     {head = "flower", back = "wings"}, {head = "windscreen", eyes = "round_glasses"},
+    {head = "horns", neck = "spikes", back = "devil_wings"}, {head = "halo", eyes = "stars", back = "wings"},
+    {eyes = "pixel_shades", neck = "bandana", back = "butterfly"},
+    {head = "horns", back = "devil_wings", pose = 12}, {head = "halo", back = "butterfly", pose = 12},
+    {head = "halo", eyes = "stars", pose = 25},
   }
   for _, cid in ipairs(Characters.order) do
     char = Characters[cid]
-    for k, o in ipairs(OUTFITS) do put(k == 1 and char.name or "", (draw(POSES[k == 5 and 12 or 1], char.skins[1], o)), 1) end
+    for k, o in ipairs(OUTFITS) do put(k == 1 and char.name or "", (draw(POSES[o.pose or k == 5 and 12 or 1], char.skins[1], o)), 1) end
   end
   local f = assert(io.open(out_path, "w")); f:write(table.concat(html)); f:close()
   for _, p in ipairs(problems) do print("  ! " .. p) end
