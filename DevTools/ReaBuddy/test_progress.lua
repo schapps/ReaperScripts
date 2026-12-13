@@ -46,6 +46,24 @@ do -- milestones
   for _,m in ipairs(P.MILESTONES) do is('complete '..m.id,m.name~=nil and m.hint~=nil and m.thanks~=nil,true) end
   for _,e in ipairs{'','.bak'} do os.remove(path..e) end; r.dirty=true; r:save()
 end
+do -- loadouts
+  local path=os.tmpname(); os.remove(path); local q=P.new(path,0)
+  local look={char='punk_shark',skin='grey',emote='disco',worn={head='wizard',hand='wand'}}
+  is('nothing saved yet',q:find_loadout(look),nil)
+  local a=q:add_loadout(look,'Punk shark'); look.worn.head=nil   -- keeps its own copy
+  is('kept a copy',a.worn.head,'wizard'); is('different now',q:find_loadout(look),nil)
+  local b=q:add_loadout(look,'Punk shark'); is('numbered',b.name,'Punk shark 2')
+  local c=q:add_loadout({char='bear',skin='brown',emote='twirl',worn={}},'  a=b | c\nend=1 é  ')
+  is('cleaned name',c.name,'a=b | c end=1 é')
+  local z=P.new(path,0).data.loadouts; is('all reloaded',#z,3); is('order',z[2].name,'Punk shark 2'); is('odd name',z[3].name,c.name)
+  for i,l in ipairs{a,b,c} do is('same look '..i,P.look(z[i]),P.look(l)) end
+  q:change_loadout(a,nil,'   '); is('blank name ignored',a.name,'Punk shark'); q:change_loadout(a,nil,('é'):rep(60)); is('long name cut',utf8.len(a.name),40)
+  q:change_loadout(a,{char='fox',skin='red',emote='wave',worn={neck='scarf'}}); is('updated',a.char..a.worn.neck..tostring(a.worn.head),'foxscarfnil'); is('name kept',utf8.len(a.name),40)
+  q:remove_loadout(b); z=P.new(path,0).data.loadouts; is('removed',#z,2); is('the right one',z[1].char..z[2].char,'foxbear')
+  for i=1,12 do q:add_loadout(look,'n'..i) end; z=P.new(path,0).data.loadouts; is('order past ten',z[14].name,'n12')
+  q.read_only=true; is('not on a newer save',q:add_loadout(look,'x'),nil); is('unchanged',#q.data.loadouts,14)
+  for _,e in ipairs{'','.bak'} do os.remove(path..e) end
+end
 do -- every accessory is either sold or earned, with its own id
   local A=dofile(here..'../../ReaBuddy/Lib/Accessories.lua'); local seen,slots={},{}
   for _,s in ipairs(A.SLOTS) do slots[s]=true end

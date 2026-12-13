@@ -47,18 +47,44 @@ function P.level_at(friendship)
   return level, friendship, cost(level)
 end
 
+-- A loadout: {name, char, skin, emote, worn = {slot = accessory id}}. This is everything but
+-- its name as text, for the save file and for telling whether two are the same.
+function P.look(l)
+  local worn = {}
+  for slot, id in pairs(l.worn) do worn[#worn + 1] = slot .. ":" .. id end
+  table.sort(worn)
+  return table.concat({l.char, l.skin, l.emote, table.concat(worn, ",")}, "|")
+end
+
+local function read_loadout(text)
+  local char, skin, emote, worn, name = text:match("^([^|]*)|([^|]*)|([^|]*)|([^|]*)|(.*)$")
+  if not char then return end
+  local l = {name = name, char = char, skin = skin, emote = emote, worn = {}}
+  for slot, id in worn:gmatch("([%w_]+):([%w_]+)") do l.worn[slot] = id end
+  return l
+end
+
+local NAME_LENGTH = 40
+-- A name that's safe to save, or nil if there's nothing left of it
+local function clean(name)
+  name = name:gsub("%c", " "):match("^%s*(.-)%s*$")
+  if utf8.len(name) and utf8.len(name) > NAME_LENGTH then name = name:sub(1, utf8.offset(name, NAME_LENGTH + 1) - 1) end
+  return name ~= "" and name or nil
+end
+
 -- Save file: key=value lines, with a last line that proves it was written completely
 local function parse(path)
   local f = io.open(path, "r")
   if not f then return nil, false end
   local text = f:read("a"); f:close()
   if not text:find("\nend=1%s*$") then return nil, true end
-  local d = {unlocked = {}, today = {}, count = {}}
+  local d = {unlocked = {}, today = {}, count = {}, loadouts = {}}
   for key, val in text:gmatch("([%w_:%.]+)=([^\r\n]*)") do
     local group, name = key:match("^(%a+)%.(.+)$")
     if group == "unlocked" then d.unlocked[name] = true
     elseif group == "today" then d.today[name] = tonumber(val) or 0
     elseif group == "count" then d.count[name] = tonumber(val) or 0
+    elseif group == "loadout" then d.loadouts[#d.loadouts + 1] = read_loadout(val)   -- in order
     elseif key == "day" or key == "night" then d[key] = val
     else d[key] = tonumber(val) end
   end
@@ -73,7 +99,7 @@ function P.new(path, now)
     if exists then os.rename(path, path .. ".broken") end   -- keep it, never write over it
     d = parse(path .. ".bak")
   end
-  self.data = d or {version = VERSION, friendship = 0, points = 0, unlocked = {}, today = {}, count = {}}
+  self.data = d or {version = VERSION, friendship = 0, points = 0, unlocked = {}, today = {}, count = {}, loadouts = {}}
   -- Saved by a newer ReaBuddy: use it, but don't risk losing what this one can't read
   self.read_only = self.data.version > VERSION
   self.level = P.level_at(self.data.friendship)
@@ -89,6 +115,7 @@ function P:save()
   if d.first then out[#out + 1] = ("first=%d"):format(d.first) end
   if d.night then out[#out + 1] = "night=" .. d.night end
   for k in pairs(d.unlocked) do out[#out + 1] = "unlocked." .. k .. "=1" end
+  for i, l in ipairs(d.loadouts) do out[#out + 1] = ("loadout.%d=%s|%s"):format(i, P.look(l), l.name) end
   out[#out + 1] = "end=1\n"
   local f = io.open(self.path .. ".tmp", "w")
   if not f then return end
@@ -203,6 +230,50 @@ function P:buy(id, price)
   d.points = d.points - price
   self:unlock(id)
   return true
+end
+
+-- Loadouts. look: a loadout without a name. They're saved right away.
+function P:find_loadout(look)
+  local text = P.look(look)
+  for _, l in ipairs(self.data.loadouts) do if P.look(l) == text then return l end end
+end
+
+local function set_look(l, look)
+  l.char, l.skin, l.emote, l.worn = look.char, look.skin, look.emote, {}
+  for slot, id in pairs(look.worn) do l.worn[slot] = id end
+end
+
+-- name: gets a number if there's one already
+function P:add_loadout(look, name)
+  if self.read_only then return end
+  local list, taken, n = self.data.loadouts, {}, 1
+  for _, l in ipairs(list) do taken[l.name] = true end
+  local l = {name = clean(name) or "Loadout"}
+  local first = l.name
+  while taken[l.name] do n = n + 1; l.name = first .. " " .. n end
+  set_look(l, look)
+  list[#list + 1] = l
+  self.dirty = true
+  self:save()
+  return l
+end
+
+-- Either can be nil to leave it as it is
+function P:change_loadout(l, look, name)
+  if self.read_only then return end
+  if look then set_look(l, look) end
+  l.name = name and clean(name) or l.name
+  self.dirty = true
+  self:save()
+end
+
+function P:remove_loadout(l)
+  if self.read_only then return end
+  for i, other in ipairs(self.data.loadouts) do
+    if other == l then table.remove(self.data.loadouts, i) break end
+  end
+  self.dirty = true
+  self:save()
 end
 
 -- The level that gives something, for showing on locked items

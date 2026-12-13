@@ -23,6 +23,7 @@ it's just happy to see you.
 - **32 characters:** eight animals, each in four art styles
 - **Reacts to your session:** playback, recording, saving, rendering, fast editing and more
 - **A number of accessories for each slot** (head, glasses, neck, back and held) that fit every character, plus special skins and 10 emotes
+- **Loadouts:** save your favorite looks and switch between them
 - **Looks out for you:** break reminders, and a buddy that gets sleepy when it's late
 - **Stays out of the way:** no sound, no popups, no stealing focus, and no expressions while you record
 - **Never touches your project:** it only reads what's going on, so there are no undo points and nothing is saved in your RPP
@@ -62,6 +63,7 @@ buddy isn't out yet, it comes out too.
 | Item | What it does |
 | --- | --- |
 | **Shop and wardrobe...** | Spend points and change outfits. See [The shop](#the-shop) |
+| **Loadout** | Put on a look you saved. Shows up once you have one. See [Loadouts](#loadouts) |
 | **Buddy** | Switch between the characters you have |
 | **Skin** | Change its colors |
 | **Emote** | Pick what a double-click does |
@@ -258,6 +260,20 @@ right-click menu.
 <td align="center"><img src="images/emote-pirouette.gif" width="130" alt="Triple spin"><br><b>Triple spin</b><br>120</td>
 </tr>
 </table>
+
+### Loadouts
+
+Save your buddy's whole look, with its character, skin, outfit and emote, and switch back
+to it later.
+
+![The Loadouts tab of the shop, with seven saved looks and a pirate shark in the preview](images/shop-loadouts.png)
+
+- **Save:** open the **Loadouts** tab and click the card with the plus, then type a name.
+  It saves what your buddy is wearing now.
+- **Wear:** click a loadout to preview it, then click **Wear**. You can also right-click
+  your buddy and pick one under **Loadout**.
+- **Change:** **Update** replaces a loadout with what your buddy is wearing now. You can
+  also rename or delete it.
 
 ## Settings
 

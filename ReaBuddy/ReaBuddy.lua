@@ -40,7 +40,7 @@ local progress = Progress.new(data_dir .. "save.txt", reaper.time_precise())
 local TITLE = "ReaBuddy"
 
 -- NoKeyboard: the buddy never takes key presses, so REAPER's shortcuts keep working
--- after it's clicked.
+-- after it's clicked. The shop turns it off while a loadout is being named.
 local ctx = ImGui.CreateContext(TITLE, ImGui.ConfigFlags_NoKeyboard)
 
 local DOCK_BG  = 0x282828
@@ -214,13 +214,32 @@ local function draw_bubble(dl, dt, cx, bottom, left, right, scale)
   ImGui.DrawList_AddTextEx(dl, ImGui.GetFont(ctx), px, x0 + pad, y0 + pad * 0.7, ink, bubble.text)
 end
 
+-- Puts on a whole saved look, without anything that's not owned
+local function wear_loadout(l)
+  local id = owns_char(l.char) and l.char or char_id
+  for _, s in ipairs(Characters[id].skins) do
+    if s.id == l.skin and not locked(s) then set_ext("skin_" .. id, s.id) end
+  end
+  for _, slot in ipairs(Accessories.SLOTS) do
+    local item = l.worn[slot]
+    worn_items[slot] = item and shop.owned("wear:" .. item) and item or nil
+    set_ext("wear_" .. slot, worn_items[slot] or "")
+  end
+  if shop.owned("emote:" .. l.emote) then emote = l.emote; set_ext("emote", emote) end
+  choose(id)
+end
+
 shop = dofile(script_dir .. "Lib/Shop.lua")(ctx, ImGui, theme, {
   characters = Characters, accessories = Accessories, motion = Motion, progress = progress,
   newdraw = function() return dofile(script_dir .. "Lib/Draw.lua")(ImGui) end,
   now = function() return {char = char_id, skin = skin.id, worn = worn_items, emote = emote} end,
+  typing = function(on)
+    ImGui.SetConfigVar(ctx, ImGui.ConfigVar_Flags, on and ImGui.ConfigFlags_None or ImGui.ConfigFlags_NoKeyboard)
+  end,
   use = function(item)
     if item.kind == "char" then choose(item.id)
     elseif item.kind == "skin" then wear(item.id); set_ext("skin_" .. char_id, skin.id)
+    elseif item.kind == "loadout" then wear_loadout(item.look)
     elseif item.kind == "emote" then emote = item.id; set_ext("emote", emote); perform(emote)
     else
       worn_items[item.slot] = worn_items[item.slot] ~= item.id and item.id or nil
@@ -305,6 +324,14 @@ local function menu()
   ImGui.TextDisabled(ctx, ("%d of %d to level %d"):format(into, needs, level + 1))
   ImGui.Separator(ctx)
   if ImGui.MenuItem(ctx, "Shop and wardrobe...") then shop.show() end
+  local loadouts = progress.data.loadouts
+  if #loadouts > 0 and ImGui.BeginMenu(ctx, "Loadout") then
+    local now = Progress.look{char = char_id, skin = skin.id, emote = emote, worn = worn_items}
+    for i, l in ipairs(loadouts) do
+      if Characters[l.char] and ImGui.MenuItem(ctx, l.name .. "##" .. i, nil, Progress.look(l) == now) then wear_loadout(l) end
+    end
+    ImGui.EndMenu(ctx)
+  end
   if ImGui.BeginMenu(ctx, "Buddy") then
     for _, id in ipairs(Characters.order) do   -- the ones you have; the shop shows the rest
       if owns_char(id) and ImGui.MenuItem(ctx, Characters[id].name, nil, id == char_id) then choose(id) end

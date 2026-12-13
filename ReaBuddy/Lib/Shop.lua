@@ -1,7 +1,7 @@
 -- @noindex
 -- The shop, which is also the wardrobe: spend points on characters, outfits, special skins
 -- and emotes, and put on what you own. Clicking anything tries it on in the preview first,
--- whether or not it's been bought.
+-- whether or not it's been bought. Loadouts are whole looks, saved to switch between.
 --
 -- What's owned is worked out from an id in the save file: "char:gear_fox", "skin:midnight",
 -- "wear:beanie", "emote:disco". Free things are always owned.
@@ -15,6 +15,7 @@ local PREVIEW_W = 250
 --   characters, accessories, motion, progress, newdraw (a fresh Draw layer)
 --   now()       {char = id, skin = id, worn = {slot = id}, emote = id}: what's in use
 --   use(item)   puts it on, or takes it off if it's an outfit piece already worn
+--   typing(on)  lets the keyboard through, which is off otherwise
 --   bought(item)
 -- }
 return function(ctx, ImGui, theme, host)
@@ -22,7 +23,7 @@ return function(ctx, ImGui, theme, host)
   local S = {open = false}
 
   -- Everything there is ----------------------------------------------------------
-  local TABS = {"Characters", "Outfits", "Skins", "Emotes"}
+  local TABS = {"Characters", "Outfits", "Skins", "Emotes", "Loadouts"}
   local items, by_key = {Characters = {}, Outfits = {}, Emotes = {}}, {}
   local function add(tab, item)
     by_key[item.key] = item
@@ -59,6 +60,15 @@ return function(ctx, ImGui, theme, host)
     return skin_lists[id]
   end
 
+  local loadout_items, loadout_count = setmetatable({}, {__mode = "k"}), 0
+  local function loadout_item(l)   -- the same one every time
+    if not loadout_items[l] then
+      loadout_count = loadout_count + 1
+      loadout_items[l] = {key = "loadout:" .. loadout_count, kind = "loadout", look = l, price = 0}
+    end
+    return loadout_items[l]
+  end
+
   local function owned(item)
     if item.level or item.goal then return progress:has(item.key) end
     return item.price == 0 or progress:has(item.key)
@@ -71,13 +81,13 @@ return function(ctx, ImGui, theme, host)
   -- Pictures ---------------------------------------------------------------------
   -- Each card keeps its own drawing and only redraws when it moves or changes.
   local POSE = {}   -- one still pose per character and emote
-  local function still(char_id, emote, hold)
-    local key = char_id .. "/" .. (emote or "")
+  local function still(char_id, emote, hold, holding)
+    local key = char_id .. "/" .. (emote or "") .. (holding and "/holding" or "")
     if not POSE[key] then
       local b = Motion.new(Characters[char_id])
       b.next_blink, b.next_look, b.next_twitch = 1e9, 1e9, 1e9
       if emote then b.hold = hold; b:play(emote) end
-      for _ = 1, 48 do b:update(1 / 30, {}) end
+      for _ = 1, 48 do b:update(1 / 30, {holding = holding}) end
       POSE[key] = b.pose
     end
     return POSE[key]
@@ -88,7 +98,7 @@ return function(ctx, ImGui, theme, host)
     return char.skins[1]
   end
 
-  local pictures = {}
+  local pictures = {}   -- item key -> its drawing
   local palettes = setmetatable({}, {__mode = "k"})
   local function palette(D, char, skin)
     palettes[skin] = palettes[skin] or {}
@@ -101,7 +111,7 @@ return function(ctx, ImGui, theme, host)
     if not pic then pic = {D = host.newdraw()}; pictures[item.key] = pic end
     local D = pic.D
     local state = ("%.1f %.1f %s %s"):format(x, y, item.kind == "skin" and item.char or item.kind == "emote" and now.char or "",
-      item.kind == "emote" and now.skin or "")
+      item.kind == "emote" and now.skin or item.kind == "loadout" and progress.look(item.look) or "")
     if pic.state == state then D.replay(dl) return end
     pic.state = state
     D.begin(dl)
@@ -109,6 +119,15 @@ return function(ctx, ImGui, theme, host)
       D.translate(x + w / 2, y + h / 2)
       D.scale(h / 92)
       Accessories.icon(D, Accessories.by_id[item.id], Motion.REST)
+    elseif item.kind == "loadout" then
+      local l = item.look
+      local char = Characters[l.char]
+      local c = setmetatable({hat = Accessories.hides_hair(l.worn)}, {__index = palette(D, char, skin_by_id(char, l.skin))})
+      local pose = still(l.char, nil, nil, l.worn.hand ~= nil)
+      local scale = min(h / char.height, w / (char.width - 20))
+      D.translate(x + w / 2, y + h - char.ground * scale)
+      D.scale(scale)
+      char.draw(D, c, pose, true, function(spot) Accessories.draw(D, l.worn, spot, pose, char, c) end)
     else
       local id = item.kind == "char" and item.id or item.char or now.char
       local char = Characters[id]
@@ -126,11 +145,17 @@ return function(ctx, ImGui, theme, host)
   local want_tab, want_slot
   local D, model, model_char, last_t = host.newdraw(), nil, nil, nil
   local replay_in = 0
+  local naming            -- {item, text, ready}: a loadout's name being typed
+  local sure              -- clicked Delete once already
 
   local function tried_on(now)   -- what's in use, with the selected item on top
     local t = {char = now.char, skin = now.skin, worn = {}, emote = nil}
     for k, v in pairs(now.worn) do t.worn[k] = v end
     if not selected then return t end
+    if selected.kind == "loadout" then
+      local l = selected.look
+      return {char = l.char, skin = l.skin, worn = l.worn}
+    end
     if selected.kind == "char" and selected.id ~= now.char then t.char, t.skin = selected.id, nil
     elseif selected.kind == "skin" then t.skin = selected.id
     elseif selected.kind == "wear" then t.worn[selected.slot] = selected.id
@@ -142,12 +167,39 @@ return function(ctx, ImGui, theme, host)
     if item.kind == "char" then return now.char == item.id
     elseif item.kind == "skin" then return now.skin == item.id
     elseif item.kind == "wear" then return now.worn[item.slot] == item.id
+    elseif item.kind == "loadout" then return progress.look(item.look) == progress.look(now)
     else return now.emote == item.id end
   end
 
+  local function stop_naming(keep)
+    if not naming then return end
+    if keep then progress:change_loadout(naming.item.look, nil, naming.text) end
+    naming = nil
+    host.typing(false)
+  end
+
+  local function start_naming(item)
+    naming = {item = item, text = item.look.name}
+    host.typing(true)
+  end
+
   local function select(item)
-    selected = item
+    stop_naming(true)
+    selected, sure = item, false
     replay_in = 0
+  end
+
+  local function save_look(now)   -- or finds it, if it's been saved already
+    local l = progress:find_loadout(now)
+    if l then select(loadout_item(l)) return end
+    l = progress:add_loadout(now, Characters[now.char].name)
+    if l then select(loadout_item(l)); start_naming(selected) end
+  end
+
+  local function remove(item)
+    select(nil)
+    pictures[item.key] = nil
+    progress:remove_loadout(item.look)
   end
 
   local function buy(item)
@@ -162,9 +214,49 @@ return function(ctx, ImGui, theme, host)
     ImGui.TextColored(ctx, color, text)
   end
 
+  local function tip(text)
+    if ImGui.IsItemHovered(ctx, ImGui.HoveredFlags_ForTooltip) then ImGui.SetTooltip(ctx, text) end
+  end
+
+  local EMOTE_NAME = {}
+  for _, e in ipairs(Motion.EMOTES) do EMOTE_NAME[e.id] = e.name end
+
+  local function loadout_details(item, now, w)
+    local l, button_h = item.look, theme.PrimaryButtonHeight(ctx)
+    if naming then
+      ImGui.SetNextItemWidth(ctx, w)
+      if naming.ready == 1 then ImGui.SetKeyboardFocusHere(ctx) end   -- the keyboard is on by now
+      local _, text = ImGui.InputText(ctx, "##name", naming.text, ImGui.InputTextFlags_AutoSelectAll)
+      naming.text = text
+      naming.ready = (naming.ready or 0) + 1
+      if naming.ready > 1 and ImGui.IsItemDeactivated(ctx) then stop_naming(true) end   -- Esc puts the old text back first
+    else
+      centered(l.name, w, 0xF0F0F0FF)
+    end
+    local char = Characters[l.char]
+    centered(char.name .. ", " .. skin_by_id(char, l.skin).name, w, 0xA0A0A0FF)
+    if EMOTE_NAME[l.emote] then centered("Emote: " .. EMOTE_NAME[l.emote], w, 0xA0A0A0FF) end
+    local used = in_use(item, now)
+    ImGui.BeginDisabled(ctx, used)
+    if theme.PrimaryButton(ctx, used and "In use" or "Wear", w, button_h) then stop_naming(true); host.use(item) end
+    ImGui.EndDisabled(ctx)
+    local gap = ImGui.GetStyleVar(ctx, ImGui.StyleVar_ItemSpacing)
+    local third = (w - gap * 2) / 3
+    if ImGui.Button(ctx, "Rename", third) and not naming then start_naming(item) end
+    ImGui.SameLine(ctx)
+    ImGui.BeginDisabled(ctx, used)
+    if ImGui.Button(ctx, "Update", third) then progress:change_loadout(l, now); sure = false end
+    ImGui.EndDisabled(ctx)
+    tip("Replaces it with what your buddy is wearing now")
+    ImGui.SameLine(ctx)
+    if ImGui.Button(ctx, (sure and "Sure?" or "Delete") .. "###delete", third) then
+      if sure then remove(item) else sure = true end
+    end
+  end
+
   local function preview(now, dt)
     local w, h = ImGui.GetContentRegionAvail(ctx)
-    local foot = 118
+    local foot = selected and selected.kind == "loadout" and 172 or 118
     local x, y = ImGui.GetCursorScreenPos(ctx)
     local ph = max(120, h - foot)
     local t = tried_on(now)
@@ -195,6 +287,7 @@ return function(ctx, ImGui, theme, host)
       centered("Click something to try it on.", w, 0xA0A0A0FF)
       return
     end
+    if item.kind == "loadout" then loadout_details(item, now, w) return end
     centered(item.name, w, 0xF0F0F0FF)
     local button_h = theme.PrimaryButtonHeight(ctx)
     if not owned(item) then
@@ -224,6 +317,12 @@ return function(ctx, ImGui, theme, host)
     end
   end
 
+  local function fit(s, w)   -- cuts it short with dots
+    if ImGui.CalcTextSize(ctx, s) <= w then return s end
+    while s ~= "" and ImGui.CalcTextSize(ctx, s .. "...") > w do s = s:gsub("[^\128-\191][\128-\191]*$", "") end
+    return s .. "..."
+  end
+
   local function card(item, now)
     local x, y = ImGui.GetCursorScreenPos(ctx)
     if ImGui.InvisibleButton(ctx, item.key, CARD_W, CARD_H) then select(item) end
@@ -239,8 +338,9 @@ return function(ctx, ImGui, theme, host)
     end
     local line = ImGui.GetTextLineHeight(ctx)
     local ty = y + PIC_H + 4
-    text(item.name, ty, 0xE6E6E6FF)
-    if used then text("In use", ty + line + 2, theme.GetAccentColor())
+    text(fit(item.name or item.look.name, CARD_W - 12), ty, 0xE6E6E6FF)
+    if item.kind == "loadout" and not used then text(Characters[item.look.char].name, ty + line + 2, 0xA0A0A0FF)
+    elseif used then text("In use", ty + line + 2, theme.GetAccentColor())
     elseif mine then text("Yours", ty + line + 2, 0xA0A0A0FF)
     elseif item.goal then text(("%d of %d %s"):format(min(item.goal.goal, progress:progress(item.goal)), item.goal.goal, item.goal.unit), ty + line + 2, 0xA0A0A0FF)
     elseif item.level then text(("Level %d present"):format(item.level), ty + line + 2, 0xA0A0A0FF)
@@ -264,6 +364,38 @@ return function(ctx, ImGui, theme, host)
     ImGui.PopStyleVar(ctx)
   end
 
+  local function save_card(now)
+    local x, y = ImGui.GetCursorScreenPos(ctx)
+    if ImGui.InvisibleButton(ctx, "save", CARD_W, CARD_H) then save_look(now) end
+    local dl, hot = ImGui.GetWindowDrawList(ctx), ImGui.IsItemHovered(ctx)
+    local saved = progress:find_loadout(now) ~= nil
+    local color = saved and 0x707070FF or hot and 0xF0F0F0FF or 0xC0C0C0FF
+    ImGui.DrawList_AddRect(dl, x + 1, y + 1, x + CARD_W - 1, y + CARD_H - 1, color, 8, 0, 1.5)
+    local cx, cy = x + CARD_W / 2, y + PIC_H / 2 + 4
+    ImGui.DrawList_AddLine(dl, cx - 14, cy, cx + 14, cy, color, 3)
+    ImGui.DrawList_AddLine(dl, cx, cy - 14, cx, cy + 14, color, 3)
+    local line = ImGui.GetTextLineHeight(ctx)
+    for i, s in ipairs(saved and {"Already saved"} or {"Save what your", "buddy is wearing"}) do
+      ImGui.DrawList_AddText(dl, x + (CARD_W - ImGui.CalcTextSize(ctx, s)) / 2, y + PIC_H + 4 + (i - 1) * (line + 2), color, s)
+    end
+  end
+
+  local function loadouts(now)
+    ImGui.TextDisabled(ctx, "A loadout is a character with its skin, outfit and emote.")
+    local list = {}
+    for _, l in ipairs(progress.data.loadouts) do
+      if Characters[l.char] then list[#list + 1] = loadout_item(l) end
+    end
+    local cols = max(1, floor((ImGui.GetContentRegionAvail(ctx) + GAP) / (CARD_W + GAP)))
+    ImGui.PushStyleVar(ctx, ImGui.StyleVar_ItemSpacing, GAP, GAP)
+    save_card(now)
+    for i, item in ipairs(list) do
+      if i % cols > 0 then ImGui.SameLine(ctx) end
+      card(item, now)
+    end
+    ImGui.PopStyleVar(ctx)
+  end
+
   local function outfits(now)
     if not ImGui.BeginTabBar(ctx, "slots") then return end
     for _, slot in ipairs(Accessories.SLOTS) do
@@ -282,7 +414,11 @@ return function(ctx, ImGui, theme, host)
   function S.dev(what)
     if what == "buy" then if selected then buy(selected) end
     elseif what == "use" then if selected then host.use(selected) end
-    elseif items[what] or what == "Skins" then want_tab = what
+    elseif items[what] or what == "Skins" or what == "Loadouts" then want_tab = what
+    elseif what == "save" then save_look(host.now())
+    elseif what == "rename" then if selected then start_naming(selected) end
+    elseif what == "delete" then if selected then remove(selected) end
+    elseif what:match("^loadout:%d+$") then select(loadout_item(progress.data.loadouts[tonumber(what:match("%d+"))]))
     else
       local item = by_key[what]
       for _, s in ipairs(skins_of(host.now().char)) do if s.key == what then item = s end end
@@ -296,7 +432,7 @@ return function(ctx, ImGui, theme, host)
 
   function S.draw()
     if not S.open then
-      if model then model, pictures, selected = nil, {}, nil end   -- nothing kept while closed
+      if model then select(nil); model, pictures = nil, {} end   -- nothing kept while closed
       return
     end
     local t = reaper.time_precise()
@@ -324,13 +460,14 @@ return function(ctx, ImGui, theme, host)
         for _, name in ipairs(TABS) do
           local flags = want_tab == name and ImGui.TabItemFlags_SetSelected or 0
           if ImGui.BeginTabItem(ctx, name, nil, flags) then
-            if tab ~= name then tab, selected = name, nil end
+            if tab ~= name then tab = name; select(nil) end
             if name == "Outfits" then outfits(now)
             else
               if ImGui.BeginChild(ctx, "items") then
                 if name == "Skins" then
                   ImGui.TextDisabled(ctx, "Special skins work on every character.")
                   grid(skins_of(now.char), now)
+                elseif name == "Loadouts" then loadouts(now)
                 else grid(items[name], now) end
               end
               ImGui.EndChild(ctx)
