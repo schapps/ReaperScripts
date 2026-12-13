@@ -3,7 +3,7 @@
 
 return {
   name = "Robot shark",
-  W = 46, fit = {head = {-26, 0, 0.75}}, height = 318, width = 264,
+  W = 46, fit = {head = {0, 0, 0.95}}, height = 318, width = 264,
   skins = {
     {id = "blue",   name = "Blue",   case = 0x6C9CC0FF, shade = 0x4A7596FF, accent = 0xF0656AFF, glow = 0x9BF0FFFF},
     {id = "hammer", name = "Slate",  case = 0x9AA6AEFF, shade = 0x73808AFF, accent = 0xF3C14BFF, glow = 0xFFE3A3FF},
@@ -13,7 +13,7 @@ return {
   ear_height = 84,
   ear = function(D, c, p, side, turn)
     for i = 0, 2 do D.line({side * 54.5, -8 + i * 8, side * 58, -11 + i * 8}, c.dark, 2.4) end
-    if side < 0 then   -- one fin in the middle, leaning as it moves
+    if side < 0 and not c.hat then   -- one fin in the middle, leaning as it moves
       D.translate(4, -38)
       D.rotate((p.ear_l + p.ear_r) * 0.3 - p.ear_perk * 0.08)
       D.blob({-24, 4, -14, -16, 10, -44 - p.ear_perk * 4, 14, -40 - p.ear_perk * 4, 12, -18, 22, 4}, c.shade, c.shade, 2)

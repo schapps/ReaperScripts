@@ -11,7 +11,8 @@ return {
   },
   head = {0, -54, 30, -46, 53, -20, 61, 12, 42, 41, 0, 49, -42, 41, -61, 12, -53, -20, -30, -46},
   eyes = {27, -6}, muzzle = false, mouth = 0, mouth_width = 1.9,
-  behind = function(D, c, p)   -- fin
+  behind = function(D, c, p)   -- fin, folded down under a hat
+    if c.hat then return end
     D.push()
     D.translate(-p.face_x * 4, -44)
     D.rotate((p.ear_l + p.ear_r) * 0.3 - math.min(0, p.ear_perk) * 0.3)
@@ -41,7 +42,7 @@ return {
     D.ellipse(0, 0, 18, ry, c.feet, c.line, 2.6)
     D.ellipse(0, 2, 10, 7, c.inner)
   end,
-  fit = {head = {-20, 8, 0.75}},
+  fit = {head = {0, 2, 0.95}},
   ear_hit = {0, -66, 26, 28},
   width = 264, height = 302, ground = 26, top = -210,
 }

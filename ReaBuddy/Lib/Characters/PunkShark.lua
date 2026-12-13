@@ -8,7 +8,7 @@ local TAIL = {26, -30, 54, -26, 78, -56, 98, -84, 92, -48, 106, -10, 80, -14, 54
 
 return {
   name = "Punk shark",
-  W = 38, fit = {cap = {-30, 8, 0.68}, head = {-22, 14, 0.75}}, height = 336, width = 290, ear_height = 108,
+  W = 38, fit = {head = {0, 4, 0.95}}, height = 336, width = 290, ear_height = 108,
   skins = {
     {id = "blue", name = "Blue", b = 0x3C7DFFFF, s = 0x1F4FC4FF, hi = 0xA8CBFFFF, h = 0xFF3D5EFF, ac = 0xFF3D5EFF, halo = 0x3CF0D0FF, tee = 0xF4EFE2FF},
     {id = "grey", name = "Grey", b = 0x8494A6FF, h = 0xFFE22EFF, ac = 0xFFE22EFF, halo = 0xFF5A2BFF, tee = 0xF4EFE2FF},
@@ -17,6 +17,7 @@ return {
   },
   head = HEAD, eyes = {25, -10}, mouth = 22, mouth_width = 1.2,
   behind = function(D, c, p, P)
+    if c.hat then return end
     D.push()
     D.translate(2, -44); D.rotate((p.ear_l + p.ear_r) * 0.2 - p.ear_perk * 0.05); D.scale(1, 1 + p.puff * 0.12); D.translate(-2, 44)
     P.shape(FIN, c.h, 7)

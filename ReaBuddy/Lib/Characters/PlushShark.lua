@@ -16,7 +16,7 @@ return {
   eyes = {27, -2},
   muzzle = {33, 14, 21},
   mouth = -8, mouth_width = 2,
-  ear_pos = {0, -32},
+  ear_pos = {0, -32}, hat_hides_ears = true,
   ear = function(piece, oval, seed, side)   -- one fin, in the middle
     if side < 0 then return end
     return {fur = piece({-15, 8, -12, -10, -2, -25, 17, -38, 11, -18, 13, 8}, seed, 1)}
@@ -31,7 +31,7 @@ return {
       D.shape({i * 2.9 - 1.3, top, i * 2.9 + 1.3, top, i * 2.9, top + 4.6}, 0xFFFFFFFF, 0xA9B4BCFF, 0.7)
     end
   end,
-  fit = {head = {-20, 8, 0.65}, cans = 55},
+  fit = {head = {0, 3, 0.85}, cans = 55},
   extra = function(kit)
     local tail = kit.piece({-6, 8, 22, -4, 40, -24, 56, -50, 66, -46, 58, -20, 72, 4, 64, 12, 42, 2, 18, 16}, 44, 1)
     return {

@@ -12,6 +12,7 @@
 --                  stitched one, and what's in it
 --   cat_mouth, brows   a "w" mouth this wide, and thick eyebrows that always show
 --   ears_front     ears hang in front of the head
+--   hat_hides_ears  for a fin, which is in the middle where hats go
 --   dark_ears, pad_ears   ear color, for skins that don't set one
 --
 -- A skin is one fur color, or different ones per part: parts = {ears, head, body, arms,
@@ -420,7 +421,7 @@ return function(species)
     local function draw_ears()
     for side = -1, 1, 2 do
       local ear = ears[side]
-      if ear then
+      if ear and not (c.hat and species.hat_hides_ears) then
       D.push()
       D.translate(side * (species.ear_pos[1] - min(0, p.ear_perk) * 4) - p.face_x * 3,
                   species.ear_pos[2] - p.face_y * 2 - p.ear_perk * 5)
