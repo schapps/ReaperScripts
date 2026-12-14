@@ -73,10 +73,10 @@ A color can also be a finish from `Lib/Finish.lua`: metal, foil, a gradient over
 
 Add an entry to `Lib/Accessories.lua`; the comment at the top explains the options. Draw hats with the head below y = 0, neckwear centered on y = 10, and held things around the paw at 0,0.
 
-1. `HEIGHT=19000 DevTools/ReaBuddy/sheet items out.png` shows every accessory by itself and on one of each style.
+1. `HEIGHT=31000 DevTools/ReaBuddy/sheet items out.png` shows every accessory by itself and on one of each style.
 2. Add it to `OUTFITS` in `DevTools/ReaBuddy/sheet.lua` and check the outfits sheet, since it has to fit everyone.
 3. For something held, `HEIGHT=9600 DevTools/ReaBuddy/sheet held out.png` shows it in action.
-4. If it could just as well be another color, give it `colors = shades(...)`: its own color first, then up to five from `DYES`, and draw with `c.fill`, `c.edge` and so on. `HEIGHT=5000 DevTools/ReaBuddy/sheet colors out.png` shows them all.
+4. If it could just as well be another color, give it `colors = shades(...)`: its own color first, then up to five from `DYES`, and draw with `c.fill`, `c.edge` and so on. `HEIGHT=6500 DevTools/ReaBuddy/sheet colors out.png` shows them all.
 
 Without a price it has to be earned: add it to `MILESTONES` in `Lib/Progress.lua`. `lua DevTools/ReaBuddy/test_progress.lua` checks that everything is either sold or earned.
 

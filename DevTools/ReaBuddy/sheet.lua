@@ -159,6 +159,11 @@ if id == "outfits" then   -- everyone, wearing things
     {head = "sprout", neck = "lei", back = "balloons"}, {head = "beret", eyes = "vu_glasses", neck = "cable"},
     {head = "cone", neck = "pass", back = "backpack", hand = "boom"}, {eyes = "goggles", back = "jetpack", pose = 12},
     {head = "miner", eyes = "sleep_mask", back = "gold_reels"}, {head = "gold_cans", hand = "cake"},
+    {head = "boppers", neck = "locket", back = "cupid", hand = "roses"}, {head = "leprechaun", eyes = "clover_glasses", neck = "clover_beads", back = "rainbow", hand = "pot_of_gold"},
+    {head = "bunny_ears", hand = "egg_basket"}, {head = "star_hat", back = "fireworks", hand = "sparkler"},
+    {head = "witch", eyes = "bat_glasses", neck = "candy_corn", hand = "candy_pail"}, {head = "pumpkin", back = "ghost", hand = "lantern"},
+    {head = "turkey", neck = "leaves", back = "turkey_tail", hand = "pie"}, {head = "santa", eyes = "snow_glasses", back = "sack", hand = "candy_cane"},
+    {head = "antlers", neck = "lights", hand = "gingerbread"}, {head = "bunny_ears", back = "sack", hand = "dreidel", pose = 12},
   }
   for _, cid in ipairs(Characters.order) do
     char = Characters[cid]

@@ -329,6 +329,18 @@ grid("outfits", 880, 720, function()
   end
 end)
 
+grid("holidays", 880, 480, function()
+  local LOOKS = {
+    {"plush_pig", {head = "boppers", neck = "locket", back = "cupid", hand = "roses"}}, {"frog", {head = "leprechaun", neck = "clover_beads", back = "rainbow", hand = "pot_of_gold"}},
+    {"plush_dog", {head = "bunny_ears", hand = "egg_basket"}}, {"gear_bear", {head = "star_hat", back = "fireworks", hand = "sparkler"}},
+    {"punk_cat", {head = "witch", neck = "candy_corn", back = "ghost", hand = "candy_pail"}}, {"fox", {head = "turkey", neck = "leaves", back = "turkey_tail", hand = "pie"}},
+    {"gear_penguin", {eyes = "snow_glasses", neck = "scarf.blue", hand = "dreidel"}}, {"plush_bear", {head = "santa", neck = "lights", back = "sack", hand = "candy_cane"}},
+  }
+  for k, l in ipairs(LOOKS) do
+    still({char = l[1], worn = l[2]}):draw(110 + (k - 1) % 4 * 220, 215 + (k - 1) // 4 * 240, 0.74)
+  end
+end)
+
 -- rows: {{character, skin}, ...} each, centered
 local function skins(name, scale, tall, rows)
   grid(name, 880, #rows * tall + 8, function()

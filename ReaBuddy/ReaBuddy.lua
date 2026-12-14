@@ -1,6 +1,6 @@
 -- @description ReaBuddy
 -- @author Stephen Schappler
--- @version 0.3.0
+-- @version 0.4.0
 -- @about
 --   # ReaBuddy
 --
@@ -24,6 +24,7 @@
 --   [nomain] Lib/*.lua
 --   [nomain] Lib/Characters/*.lua
 -- @changelog
+--   12/14/26 v0.4.0 - Added 33 holiday accessories to the shop, from Valentine's Day to Christmas.
 --   12/14/26 v0.3.0 - Added a friendship level badge and progress bar, and icons in the menu and shop tabs.
 --   12/14/26 v0.2.0 - First release on ReaPack.
 

@@ -237,6 +237,14 @@ the VU meter glasses and field recorder follow your playback.
 
 <img src="images/wearing.gif" width="220" alt="A robot cat with a propeller cap, VU meter glasses, drumsticks and a jetpack">
 
+#### Holidays
+
+Each slot has a **Holidays** section at the end of its tab, with things for Valentine's
+Day, St. Patrick's Day, Easter, the Fourth of July, Halloween, Thanksgiving, Hanukkah,
+Christmas and New Year. They're there all year, so you can wear a Santa hat in July.
+
+![Eight characters dressed up for different holidays](images/holidays.png)
+
 #### Head
 
 ![The Head tab of the shop, with a plush fox trying on the wizard hat](images/shop-head.png)

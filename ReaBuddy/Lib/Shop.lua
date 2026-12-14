@@ -49,7 +49,7 @@ return function(ctx, ImGui, theme, host)
   end
   for _, a in ipairs(Accessories.list) do
     add("Outfits", {key = "wear:" .. a.id, kind = "wear", id = a.id, name = a.name, price = a.price or 0,
-      goal = progress.milestone("wear:" .. a.id), slot = a.slot, colors = a.colors})
+      goal = progress.milestone("wear:" .. a.id), slot = a.slot, colors = a.colors, group = a.holiday and "Holidays" or nil})
     local list = by_slot[a.slot]
     list[#list + 1] = by_key["wear:" .. a.id]
   end

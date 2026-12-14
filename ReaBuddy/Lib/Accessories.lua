@@ -16,7 +16,8 @@
 -- character's own hair and stays on for recording, and tall = true (only needed with small)
 -- puts expressions beside it instead of on top. cans = true marks headphones, which go around
 -- the head. turns = true keeps p.turn going, for things that spin. both = true is for something in each
--- paw, which scales itself by p.held.
+-- paw, which scales itself by p.held. holiday = true puts it with the others at the end of its tab
+-- in the shop.
 --
 -- Things whose color isn't the point of them come in several: colors = shades(its own first,
 -- then others), and draw gets the one to use as c. They're free with the item. Wearing one in
@@ -100,6 +101,15 @@ end
 local HORN = path(-9, 5, {-9, -15, 10, -30}, {7, -12, 10, 3}, {1, 9, -9, 5})
 local BAT = path(0, 0, {2, -30, 25, -46}, {50, -44, 69, -18}, {55, -18, 51, -1}, {39, -8, 31, 11}, {20, 1, 6, 18}, {0, 10, 0, 0})
 
+local HEART = {0, -4, 5, -9, 11, -5, 9, 2, 0, 10, -9, 2, -11, -5, -5, -9}
+local LEAF = {0, -5, 4, -3, 9, -7, 9, -1, 13, 1, 8, 5, 9, 10, 4, 9, 0, 15, -4, 9, -9, 10, -8, 5, -13, 1, -9, -1, -9, -7, -4, -3}
+local DREIDEL = {   -- nun, gimel, hei, shin
+  {{-4, -7, 3, -7, 3, 7, -5, 7}},
+  {{-3, -7, 3, -7, 3, 2, 5, 7}, {3, 2, -4, 7}},
+  {{-6, -7, 6, -7, 6, 7}, {-4, -2, -4, 7}},
+  {{-7, -7, -5, 6, 4, 6, 7, -7}, {0, -7, -1, 6}},
+}
+
 local function star(x, y, r, inner)
   local pts = {}
   for i = 0, 9 do
@@ -118,6 +128,15 @@ local function petals(x, y, r)
     pts[#pts + 1], pts[#pts + 2] = x + cos(a) * l, y + sin(a) * l
   end
   return pts
+end
+
+-- A four-leaf clover around 0,0, about 20 across to each side
+local function clover(D, size, fill, edge, lw)
+  for i = 0, 3 do
+    D.push(); D.rotate(i * pi / 2 + pi / 4); D.scale(size); D.translate(0, -10)
+    D.blob(HEART, fill, edge, lw or 1.6)
+    D.pop()
+  end
 end
 
 local function box(D, x, y, w, h, fill, stroke, lw)
@@ -914,6 +933,486 @@ A.list = {
     local w = p.breath * 0.8 - p.lean * 12
     D.blob({0, -38, -3.6, -42, w, -50, 3.6, -42}, 0xFFB03AFF)
     D.ellipse(0, -41, 1.6, 2.4, 0xFFF6C8FF)
+  end},
+
+  -- Holidays, in the order they come. They're last, so the shop has them together at the end of
+  -- each tab, and they're sold all year
+  {id = "boppers", name = "Heart boppers", slot = "head", price = 50, holiday = true, small = true, tall = true, icon = {0, 2},
+    colors = shades("red", "pink", "purple", "blue", "yellow", "white"), draw = function(D, p, fit, c)
+    D.curve(-27, 10, 0, -9, 27, 10, c.edge, 5)
+    D.curve(-27, 9.4, 0, -9.6, 27, 9.4, c.fill, 2.4)
+    for q = -1, 1, 2 do
+      local s = q * 5 - p.head_tilt * 22 - p.lean * 18 + p.breath * 0.8   -- they wobble on their springs
+      D.curve(q * 13, 1, q * 14, -14, q * 15 + s, -25, 0x8C959EFF, 2.2)
+      D.push(); D.translate(q * 15 + s, -33); D.rotate(q * 0.15 + s * 0.02); D.scale(1.05)
+      D.blob(HEART, c.fill, c.edge, 1.8)
+      D.curve(-6.5, -2.5, -6.5, -5.5, -4, -6, 0xFFFFFFB0, 2)
+      D.pop()
+    end
+  end},
+  {id = "leprechaun", name = "Lucky hat", slot = "head", price = 80, holiday = true, icon = {0, 4}, draw = function(D, p)
+    local G, E = 0x3F9A52FF, 0x1F5A30FF
+    D.shape({-23, -44, 23, -44, 21, 4, -21, 4}, G, E, 2)
+    D.line({-18, -39, -17, -14}, 0x74C47EFF, 3)
+    D.shape({-21.6, -10, 21.6, -10, 21.2, 1, -21.2, 1}, 0x24302AFF)
+    D.shape({-8, -12, 8, -12, 8, 3, -8, 3}, nil, 0xA87820FF, 5)
+    D.shape({-8, -12, 8, -12, 8, 3, -8, 3}, nil, GOLD, 3)
+    D.blob({-42, 1, -24, 1, 0, 3, 24, 1, 42, 1, 28, 11, 0, 13, -28, 11}, G, E, 2)
+    D.push(); D.translate(15, -17); D.rotate(0.25 - p.head_tilt * 0.5); clover(D, 0.75, 0x8EDB7CFF, E); D.pop()
+  end},
+  {id = "bunny_ears", name = "Bunny ears", slot = "head", price = 50, holiday = true, small = true, tall = true, icon = {0, 10, 0.9},
+    colors = shades("white", "pink", "brown", "black", "yellow", "purple"), draw = function(D, p, fit, c)
+    for q = -1, 1, 2 do
+      D.push()
+      D.translate(q * 13, 2)
+      D.rotate(q * 0.16 - p.head_tilt * 0.5 - p.lean * 0.5 + (q < 0 and p.ear_l or p.ear_r) * 0.4)
+      D.blob({-7, 3, -11, -20, -7, -44, 0, -52, 7, -44, 11, -20, 7, 3}, c.fill, c.edge, 1.8)
+      D.blob({-3.4, -3, -5.6, -21, -3.4, -38, 0, -43, 3.4, -38, 5.6, -21, 3.4, -3}, c.id == "pink" and 0xFFE0EAFF or 0xF7B6C8FF)
+      D.pop()
+    end
+    D.curve(-28, 10, 0, -9, 28, 10, c.edge, 6)
+    D.curve(-28, 9.6, 0, -9.4, 28, 9.6, c.fill, 3.4)
+  end},
+  {id = "star_hat", name = "Stars and stripes hat", slot = "head", price = 80, holiday = true, icon = {0, 4}, draw = function(D, p)
+    local W, E = 0xFBF8F0FF, 0x2A3A66FF
+    local function half(y) return 25 - (y + 46) * 0.08 end   -- a little wider at the top
+    D.shape({-half(-46), -46, half(-46), -46, half(4), 4, -half(4), 4}, W)
+    for i = -1, 1 do D.shape({i * 17 - 4.4, -46, i * 17 + 4.4, -46, i * 14.6 + 3.8, 4, i * 14.6 - 3.8, 4}, 0xD2414CFF) end
+    D.shape({-half(-46), -46, half(-46), -46, half(4), 4, -half(4), 4}, nil, E, 2)
+    D.shape({-half(-14), -14, half(-14), -14, half(2), 2, -half(2), 2}, 0x3A569EFF, E, 1.6)
+    for i = -1, 1 do D.shape(star(i * 14, -6, 5.4, 0.45), 0xFFFFFFFF, nil, nil, true) end
+    D.blob({-41, 1, -24, 2, 0, 4, 24, 2, 41, 1, 28, 11, 0, 13, -28, 11}, 0x3A569EFF, E, 2)
+  end},
+  {id = "witch", name = "Witch hat", slot = "head", price = 90, holiday = true, icon = {0, 4, 0.9},
+    colors = shades({id = "black", name = "Black", fill = 0x2B2733FF, edge = 0x6E6480FF, trim = 0xEC8A3CFF}, "purple", "green", "red", "blue", "orange"), draw = function(D, p, fit, c)
+    local s = p.head_tilt * 22 + p.lean * 18 - p.breath * 0.5
+    D.blob({-25, 5, -19, -14, -13, -33, -20 - s * 0.4, -46, -36 - s, -50, -18 - s * 0.6, -59, 0, -53, 10, -36, 18, -14, 25, 5}, c.fill, c.edge, 2)
+    D.curve(-13, -33, -6, -32, -2, -36, c.edge, 1.8)   -- creases
+    D.curve(13, -28, 7, -26, 3, -28, c.edge, 1.8)
+    D.shape({-21.5, -9, 21.5, -9, 24, 3, -24, 3}, c.trim)
+    D.shape({-6.5, -10, 6.5, -10, 6.5, 2, -6.5, 2}, nil, 0x7A5410FF, 4.6)
+    D.shape({-6.5, -10, 6.5, -10, 6.5, 2, -6.5, 2}, nil, 0xFFD95EFF, 2.8)
+    D.blob({-53, 5, -28, 0, 0, 3, 28, 0, 53, 5, 30, 13, 0, 15, -30, 13}, c.fill, c.edge, 2)
+  end},
+  {id = "pumpkin", name = "Jack-o'-lantern", slot = "head", price = 100, holiday = true, icon = {0, 2}, draw = function(D, p)
+    local O, E = 0xEE8630FF, 0xA04E12FF
+    D.shape({-4, -32, -6, -45, 3, -48, 4, -32}, 0x6E8F45FF, 0x40592AFF, 1.8)
+    D.curve(5, -36, 16, -46, 20, -36, 0x6E8F45FF, 2.4)
+    for q = -1, 1, 2 do D.ellipse(q * 21, -13, 15, 20, O, E, 1.8) end
+    for q = -1, 1, 2 do D.ellipse(q * 11, -14, 15, 22, 0xF5933CFF, E, 1.8) end
+    D.ellipse(0, -14, 11, 23, 0xFBA04AFF)
+    local glow = D.mix(0xFFC93CFF, 0xFFF6B8FF, max(0, min(1, 0.4 + p.breath * 0.25 + p.level * 0.6)))   -- the candle
+    for q = -1, 1, 2 do D.shape({q * 11 - 6, -15, q * 11, -26, q * 11 + 6, -15}, glow, 0x7A3508FF, 1.8) end
+    D.shape({-20, -10, -11, -6, -7, -9, -3, -5, 3, -5, 7, -9, 11, -6, 20, -10, 13, 2, 5, 5, 2, 1, -2, 1, -5, 5, -13, 2}, glow, 0x7A3508FF, 1.8, true)
+  end},
+  {id = "turkey", name = "Roast turkey", slot = "head", price = 90, holiday = true, icon = {0, -4}, draw = function(D, p)
+    local B, E = 0xC57A38FF, 0x74401AFF
+    D.ellipse(0, 4, 42, 7.5, 0xF3EFE4FF, 0xA9A294FF, 1.8)
+    for i = -3, 3 do D.ellipse(i * 11.5, 3 - abs(i) * 0.4, 7, 5, i % 2 == 0 and 0x7CB658FF or 0x97CB6CFF, 0x4C7F36FF, 1.2) end
+    D.blob({-28, 1, -30, -14, -18, -29, 0, -33, 18, -29, 30, -14, 28, 1, 0, 4}, B, E, 2)
+    D.curve(-14, -22, -4, -28, 8, -26, 0xE9AC68FF, 3.4)
+    for q = -1, 1, 2 do   -- drumsticks
+      D.push()
+      D.translate(q * 22, -6); D.rotate(q * (0.5 + p.head_tilt * 0.1 * q))
+      D.line({0, -14, 0, -31}, 0xA9A294FF, 7)
+      for k = -1, 1, 2 do D.ellipse(k * 3.2, -32, 4, 4, 0xFBF6EAFF, 0xA9A294FF, 1.4) end
+      D.line({0, -14, 0, -31}, 0xFBF6EAFF, 4.6)
+      D.blob({-5, -19, 5, -19, 11, -4, 8, 6, 0, 9, -8, 6, -11, -4}, 0xD28743FF, E, 1.8)
+      D.curve(-5, -3, -5, -9, -2, -13, 0xF0BA7AFF, 2.4)
+      D.pop()
+    end
+  end},
+  {id = "santa", name = "Santa hat", slot = "head", price = 80, holiday = true, icon = {-9, 0, 0.95},
+    colors = shades({id = "red", name = "Red", fill = 0xD23A42FF, edge = 0x8A2230FF}, "green", "blue", "purple", "pink", "black"), draw = function(D, p, fit, c)
+    local W, E = 0xFBF8F2FF, 0xB9B4AAFF
+    local s = -p.head_tilt * 26 - p.lean * 20 + p.breath * 0.6
+    D.blob({-30, 4, -26, -18, -10, -35, 13, -40, 34, -31, 46 + s * 0.6, -14, 50 + s, 3, 42 + s, 6, 35 + s * 0.5, -6, 27, -13, 30, 4, 0, 1}, c.fill, c.edge, 1.8)
+    D.curve(28, -13, 23, -21, 14, -24, c.edge, 1.8)
+    for _, b in ipairs({{-29, 4}, {29, 4}, {-15, 1}, {15, 1}, {0, 0}}) do D.ellipse(b[1], b[2], 10, 8.5, W, E, 1.6) end
+    for i = -3, 2 do D.ellipse(i * 10 + 5, 2 + abs(i + 0.5) * 0.5, 7.5, 6.5, W) end
+    D.ellipse(47 + s, 10, 9, 9, W, E, 1.6)
+  end},
+  {id = "antlers", name = "Reindeer antlers", slot = "head", price = 60, holiday = true, small = true, tall = true, icon = {0, 6}, draw = function(D, p)
+    for q = -1, 1, 2 do
+      D.push()
+      D.translate(q * 15, 4); D.scale(q, 1); D.rotate(0.12)
+      for pass = 1, 2 do
+        local col, w = pass == 1 and 0x5F3C1EFF or 0xB5824EFF, pass == 1 and 9 or 5.6
+        D.curve(0, 2, 1, -20, 13, -42, col, w)
+        D.curve(2, -14, 14, -16, 19, -26, col, w * 0.9)
+        D.curve(5, -25, -4, -30, -4, -41, col, w * 0.9)
+      end
+      D.pop()
+    end
+    D.curve(-27, 10, 0, -9, 27, 10, 0x8A2230FF, 6)
+    D.curve(-27, 9.6, 0, -9.4, 27, 9.6, 0xD23A42FF, 3.4)
+    for q = -1, 1, 2 do   -- bells
+      D.ellipse(q * 15, 4.5, 5.4, 5.4, GOLD, 0x9A6E16FF, 1.5)
+      D.ellipse(q * 15, 6.5, 1.5, 1.5, 0x5A3F10FF)
+    end
+  end},
+
+  {id = "clover_glasses", name = "Clover glasses", slot = "eyes", price = 70, holiday = true, draw = function(D, p, fit)
+    local gap, r = fit.eyes[1], fit.eyes[2]
+    glasses(D, gap, r, 0x2E7D42FF, 3.5)
+    for q = -1, 1, 2 do
+      D.push(); D.translate(q * gap, r * 0.12); D.scale(min(r * 1.35, gap * 0.98) / 20)
+      D.curve(0, 4, 1, 14, q * 6, 21, 0x2E7D42FF, 5)
+      clover(D, 1, 0x56B765D0, 0x2E7D42FF, 3)
+      D.line({-8, -11, -4, -15}, 0xFFFFFFA0, 2.6)
+      D.pop()
+    end
+  end},
+  {id = "bat_glasses", name = "Bat glasses", slot = "eyes", price = 70, holiday = true,
+    colors = shades({id = "black", name = "Black", fill = 0x2B2733FF, edge = 0x7A6C94FF, light = 0xB48CF0FF}, "purple", "orange", "green", "red", "pink"), draw = function(D, p, fit, c)
+    local gap, r = fit.eyes[1], fit.eyes[2]
+    local w = gap + r * 1.75
+    for q = -1, 1, 2 do   -- a wing around each eye
+      D.push(); D.scale(q, 1)
+      D.shape({0, -r * 0.5, gap * 0.5, -r * 0.8, gap, -r * 1.2, gap + r * 0.9, -r * 1.35, w, -r * 1.75, w - r * 0.1, -r * 0.3, gap + r * 1.1, r * 0.75, gap + r * 0.55, r * 0.95,
+        gap, r * 1.3, gap - r * 0.5, r * 0.95, gap * 0.35, r * 0.6, 0, r * 0.7}, c.fill, nil, nil, true)
+      D.line({0, -r * 0.5, gap * 0.5, -r * 0.8, gap, -r * 1.2, gap + r * 0.9, -r * 1.35, w, -r * 1.75, w - r * 0.1, -r * 0.3, gap + r * 1.1, r * 0.75, gap + r * 0.55, r * 0.95,
+        gap, r * 1.3, gap - r * 0.5, r * 0.95, gap * 0.35, r * 0.6, 0, r * 0.7}, c.edge, 1.8)
+      D.pop()
+      D.ellipse(q * gap, -r * 0.05, r * 0.82, r * 0.82, 0x15131AFF, c.light, 2.2)
+      D.line({q * gap - r * 0.42, r * 0.1, q * gap - r * 0.05, -r * 0.45}, 0xFFFFFF70, 2.6)
+      D.shape({q * 5 - 3, -r * 0.5, q * 5 + q, -r * 0.5 - 8, q * 5 + 3, -r * 0.5}, c.fill, c.edge, 1.4)   -- its ears
+    end
+  end},
+  {id = "snow_glasses", name = "Snowflake glasses", slot = "eyes", price = 80, holiday = true, draw = function(D, p, fit)
+    local gap, r = fit.eyes[1], fit.eyes[2]
+    glasses(D, gap, r, 0x5FA9DCFF, 3.5)
+    for q = -1, 1, 2 do
+      D.push(); D.translate(q * gap, 0); D.scale(min(r * 1.45, gap * 0.98) / 20)
+      for pass = 1, 2 do   -- an edge first, so it shows on white faces
+        local col, w = pass == 1 and 0x4B93C8FF or 0xE9F7FFFF, pass == 1 and 6 or 3
+        for i = 0, 5 do
+          local a = i * pi / 3 + pi / 6
+          local x, y = cos(a), sin(a)
+          D.line({x * 10, y * 10, x * 20, y * 20}, col, w)
+          for k = -1, 1, 2 do D.line({x * 14, y * 14, x * 14 + cos(a + k * 0.9) * 6, y * 14 + sin(a + k * 0.9) * 6}, col, w * 0.9) end
+        end
+      end
+      D.ellipse(0, 0, 12, 12, 0xBFE6FA60, 0x4B93C8FF, 4.6)
+      D.ellipse(0, 0, 12, 12, nil, 0xE9F7FFFF, 2.2)
+      D.line({-6, 0, -2, -6}, 0xFFFFFFB0, 2.4)
+      D.pop()
+    end
+  end},
+
+  {id = "locket", name = "Heart locket", slot = "neck", price = 80, holiday = true, icon = {0, -4}, draw = function(D, p)
+    for pass = 1, 2 do D.curve(-30, 0, 0, 26, 30, 0, pass == 1 and 0x9A6E16FF or 0xF7D470FF, pass == 1 and 4 or 2) end
+    D.translate(0, 13)
+    D.rotate(-p.lean - p.head_tilt * 0.6)
+    D.ellipse(0, 1, 3.4, 3.4, nil, 0xB9872AFF, 2)
+    D.translate(0, 15); D.scale(1.45)
+    D.blob(HEART, GOLD, 0x9A6E16FF, 1.5)
+    D.push(); D.scale(0.58); D.translate(0, 0.5); D.blob(HEART, 0xE0446CFF, 0x9A2A4AFF, 1.8); D.pop()
+    D.curve(-8, -2.5, -8, -6, -5, -7, 0xFFF6D0FF, 1.6)
+  end},
+  {id = "clover_beads", name = "Lucky beads", slot = "neck", price = 50, holiday = true, icon = {0, -8}, draw = function(D, p)
+    for i = -6, 6 do
+      local x, y = i * 5.3, 17 - i * i * 0.45
+      D.ellipse(x, y, 3.8, 3.8, i % 2 == 0 and 0x4FB564FF or 0xF3C14BFF, i % 2 == 0 and 0x24663AFF or 0x9A6E16FF, 1.2)
+      D.ellipse(x - 1.2, y - 1.3, 1.1, 1.1, 0xFFFFFFC0)
+    end
+    D.translate(0, 29)
+    D.rotate(-p.lean - p.head_tilt * 0.6)
+    D.ellipse(0, 0, 13, 13, GOLD, 0x9A6E16FF, 1.8)
+    D.translate(0, 1); clover(D, 0.5, 0x3F9A52FF, 0x1F5A30FF, 2)
+  end},
+  {id = "candy_corn", name = "Candy corn necklace", slot = "neck", price = 50, holiday = true, draw = function(D, p)
+    D.curve(-32, -1, 0, 20, 32, -1, 0x4A3A58FF, 2.6)
+    for _, i in ipairs({-2, 2, -1, 1, 0}) do
+      D.push()
+      D.translate(i * 12.6, 9 - i * i * 1.9)
+      D.rotate(-i * 0.22 - p.lean * 0.8 - p.head_tilt * 0.4)
+      D.blob({-3, 1, 0, -1, 3, 1, 7.5, 14, 5.5, 18, 0, 19, -5.5, 18, -7.5, 14}, 0xF58A2EFF, 0xA8561AFF, 1.6)   -- point up
+      D.shape({-3.2, 1.6, 0, -0.4, 3.2, 1.6, 4.6, 6, -4.6, 6}, 0xFFF8E8FF)
+      D.blob({-6.6, 13, 6.6, 13, 5, 17.2, 0, 18.2, -5, 17.2}, 0xFFD34AFF)
+      D.pop()
+    end
+  end},
+  {id = "leaves", name = "Autumn leaves", slot = "neck", price = 60, holiday = true, draw = function(D, p)
+    local COLORS = {{0xD9582FFF, 0x86301AFF}, {0xEFA638FF, 0x96611AFF}, {0xB93A35FF, 0x6E1E22FF}, {0xC98A3CFF, 0x75481AFF}}
+    D.curve(-33, -1, 0, 26, 33, -1, 0x6B4A2AFF, 4)
+    for _, i in ipairs({-3, 3, -2, 2, -1, 1, 0}) do
+      local c = COLORS[i % 4 + 1]
+      D.push()
+      D.translate(i * 10.6, 11 - i * i * 1.5); D.rotate(-i * 0.28 - p.lean * 0.6 + (i % 2 == 0 and 0.15 or -0.15))
+      D.shape(LEAF, c[1], c[2], 1.4, true)
+      D.line({0, -3, 0, 12}, c[2], 1.4)
+      for q = -1, 1, 2 do D.line({0, 6, q * 5, 2}, c[2], 1.1) end
+      D.pop()
+    end
+    for q = -1, 1, 2 do D.ellipse(q * 5, 6, 3, 3, 0xD2333FFF, 0x7E1A2AFF, 1.2) end
+  end},
+  {id = "lights", name = "String lights", slot = "neck", price = 80, holiday = true, turns = true, draw = function(D, p)
+    local COLORS = {0xFF5148FF, 0xFFD23CFF, 0x4FD870FF, 0x4FA8FFFF, 0xFF74C4FF}
+    D.curve(-32, 0, 0, 19, 32, 0, 0x2C6B3CFF, 4)
+    D.curve(-32, 3, 0, 14, 32, 3, 0x2C6B3CFF, 2.4)
+    for i = -3, 3 do
+      local col = COLORS[(i + 3) % 5 + 1]
+      local on = 0.5 + 0.5 * sin(p.turn * 3 + i * 2.1)   -- they take turns, faster with the music
+      D.push()
+      D.translate(i * 9.6, 10 - i * i * 0.95); D.rotate(-i * 0.2 - p.lean * 0.5)
+      D.ellipse(0, 9, 10, 11, D.alpha(col, 0.1 + 0.28 * on))
+      box(D, -2.6, -1, 5.2, 5, 0x2C6B3CFF)
+      D.blob({-3.6, 4, 3.6, 4, 4.8, 9, 0, 16, -4.8, 9}, D.mix(D.mix(col, 0x2A2430FF, 0.4), col, on), 0x2A243090, 1.2)
+      D.ellipse(-1.4, 8, 1.2, 2, D.alpha(0xFFFFFFFF, 0.35 + 0.6 * on))
+      D.pop()
+    end
+  end},
+
+  {id = "cupid", name = "Cupid's bow", slot = "back", price = 110, holiday = true, icon = {0, 34, 0.85}, draw = function(D, p)
+    D.translate(0, -78)
+    D.rotate(0.85 - p.lean * 0.4)
+    D.line({-86, 4, 0, 34, 86, 4}, 0xF4ECE0FF, 1.8)   -- the string, pulled back
+    for pass = 1, 2 do
+      local col, w = pass == 1 and 0x9A2A4AFF or 0xF27A9EFF, pass == 1 and 10 or 6.4
+      D.curve(-86, 4, -62, -44, 0, -44, col, w)
+      D.curve(0, -44, 62, -44, 86, 4, col, w)
+    end
+    for q = -1, 1, 2 do D.ellipse(q * 86, 4, 5, 5, GOLD, 0x9A6E16FF, 1.6) end
+    D.line({0, 78, 0, -98}, 0x75481AFF, 6.5)
+    D.line({0, 78, 0, -98}, 0xE0B070FF, 3.6)
+    for i = 0, 2 do for q = -1, 1, 2 do D.shape({0, 62 + i * 9, q * 11, 70 + i * 9, q * 11, 77 + i * 9, 0, 69 + i * 9}, 0xFFFFFFFF, 0xD08AA0FF, 1.2) end end
+    D.translate(0, -104); D.rotate(pi); D.scale(1.6, 2.1)   -- point first
+    D.blob(HEART, 0xE0446CFF, 0x8A2040FF, 1.4)
+  end},
+  {id = "rainbow", name = "Rainbow", slot = "back", price = 140, holiday = true, icon = {0, 46, 0.72}, draw = function(D, p)
+    local COLORS = {0xF0605AFF, 0xF79A45FF, 0xFBD64FFF, 0x6CC46AFF, 0x55A6E8FF, 0x9A74DCFF}
+    for i, col in ipairs(COLORS) do
+      local rx, ry, pts = 98 - i * 7, 168 - i * 7, {}
+      for k = 0, 24 do
+        local a = pi + k / 24 * pi
+        pts[#pts + 1], pts[#pts + 2] = cos(a) * rx, -14 + sin(a) * ry
+      end
+      D.line(pts, col, 7.6)
+    end
+    for q = -1, 1, 2 do   -- a cloud at each end
+      local y = p.breath * 0.8 * q
+      for pass = 1, 2 do
+        for _, b in ipairs({{58, -10, 13}, {89, -9, 11}, {74, -18, 17}, {76, -6, 15}}) do
+          D.ellipse(q * b[1], b[2] + y, b[3], b[3] * 0.85, 0xFFFFFFFF, pass == 1 and 0xB4C6D8FF or nil, 3.4)
+        end
+      end
+    end
+  end},
+  {id = "fireworks", name = "Fireworks", slot = "back", price = 150, holiday = true, turns = true, icon = {0, 64, 0.85}, draw = function(D, p)
+    for k, b in ipairs({{-74, -146, 0xFF6A5EFF, 0xFFD9A0FF}, {72, -160, 0xFFD34AFF, 0xFFF6D0FF}, {77, -90, 0x5FB4FFFF, 0xDDF2FFFF}, {-77, -70, 0xC48BFFFF, 0xF2E2FFFF}}) do
+      local t = (p.turn * 3 / (2 * pi) + k * 0.31) % 1   -- each bursts when its turn comes
+      local r, fade = 6 + 22 * t ^ 0.5, 1 - t ^ 3
+      for i = 0, 9 do
+        local a = i * pi / 5 + k
+        local x, y, drop = cos(a), sin(a), t * t * 7
+        D.line({b[1] + x * r * (0.3 + 0.4 * t), b[2] + y * r * (0.3 + 0.4 * t) + drop * 0.5, b[1] + x * r, b[2] + y * r + drop}, D.alpha(b[3], fade), 3.4)
+        D.ellipse(b[1] + x * (r + 3), b[2] + y * (r + 3) + drop, 2.3, 2.3, D.alpha(b[4], fade))
+      end
+      if t < 0.3 then D.ellipse(b[1], b[2], 8, 8, D.alpha(0xFFFFFFFF, 0.8 - t * 2.6)) end
+    end
+  end},
+  {id = "ghost", name = "Little ghost", slot = "back", price = 120, holiday = true, icon = {-78, 110, 1.6}, draw = function(D, p)
+    local s = -p.lean * 60 - p.head_tilt * 14
+    D.translate(80 + s, -140 - p.breath * 3)   -- it floats along
+    D.rotate(0.1 - p.lean * 0.6)
+    D.blob({-18, 22, -20, 0, -15, -19, 0, -27, 15, -19, 20, 0, 21, 22, 14, 30, 8, 23, 1, 31, -6, 23, -13, 30}, 0xF8F7FFF4, 0xA9A3CCFF, 2)
+    for q = -1, 1, 2 do
+      D.ellipse(q * 7 + p.face_x * 2 - 1, -7 + p.face_y * 2, 3, 4.2, 0x3A3350FF)
+      D.ellipse(q * 7 + p.face_x * 2 - 2, -9 + p.face_y * 2, 1, 1.3, 0xFFFFFFFF)
+      D.ellipse(q * 12 - 1, 0, 3.4, 2.2, 0xF7B6C8FF)
+      D.curve(q * 19, 5, q * 26, 3, q * 25, -4 - p.breath, 0xA9A3CCFF, 7)
+      D.curve(q * 18, 5, q * 26, 3, q * 25, -4 - p.breath, 0xF8F7FFFF, 4)
+    end
+    D.ellipse(-1 + p.face_x * 2, 2 + p.face_y, 2.8, 3 + p.level * 2.5, 0x3A3350FF)
+  end},
+  {id = "turkey_tail", name = "Turkey tail", slot = "back", price = 110, holiday = true, icon = {0, 46, 0.78}, draw = function(D, p)
+    local COLORS = {{0xD9582FFF, 0x86301AFF}, {0xEFA638FF, 0x96611AFF}, {0xA0592FFF, 0x5A2E18FF}}
+    local spread = 0.27 + p.breath * 0.004 + min(0.03, p.level * 0.04)
+    for _, i in ipairs({-5, 5, -4, 4, -3, 3, -2, 2, -1, 1, 0}) do
+      local c = COLORS[abs(i) % 3 + 1]
+      D.push()
+      D.translate(0, -52); D.rotate(i * spread - p.lean * 0.3)
+      local l = 102 + (5 - abs(i)) * 5
+      D.blob({-6, -20, -15, -l + 24, -11, -l + 5, 0, -l, 11, -l + 5, 15, -l + 24, 6, -20}, c[1], c[2], 2)
+      D.blob({-5, -l + 25, -7, -l + 14, 0, -l + 7, 7, -l + 14, 5, -l + 25, 0, -l + 31}, 0xFBE6BCFF)
+      D.line({0, -20, 0, -l + 18}, c[2], 1.8)
+      D.pop()
+    end
+  end},
+  {id = "sack", name = "Sack of presents", slot = "back", price = 130, holiday = true, icon = {-54, 22, 1.05}, draw = function(D, p)
+    D.translate(-4, -p.breath * 0.4)
+    local function gift(x, y, r, w, h, fill, edge, bow)
+      D.push(); D.translate(x, y); D.rotate(r - p.lean * 0.3)
+      box(D, -w, -h, w * 2, h * 2, fill, edge, 1.8)
+      D.line({0, -h, 0, h}, bow, 5)
+      D.line({-w, 0, w, 0}, bow, 5)
+      for q = -1, 1, 2 do D.blob({0, -h, q * 5, -h - 9, q * 12, -h - 8, q * 9, -h - 1}, bow, edge, 1.4) end
+      D.pop()
+    end
+    gift(64, -124, -0.25, 14, 14, 0x4FA862FF, 0x245A36FF, 0xFFE08AFF)
+    gift(90, -112, 0.35, 12, 13, 0x5C9BE0FF, 0x2A4F85FF, 0xFFFFFFFF)
+    D.blob({50, -104, 72, -110, 100, -98, 98, -88, 106, -60, 102, -24, 74, -4, 20, -2, -10, -30, 14, -70}, 0xC9404CFF, 0x7E2230FF, 2.2)
+    D.curve(62, -84, 82, -70, 84, -34, 0x8F2635FF, 2.4)
+    D.curve(88, -82, 98, -62, 94, -34, 0x8F2635FF, 2.4)
+    D.curve(50, -97, 74, -95, 100, -89, 0xA87820FF, 7.5)   -- tied with a rope
+    D.curve(50, -97, 74, -95, 100, -89, 0xF3D37AFF, 4.6)
+  end},
+
+  {id = "lantern", name = "Paper lantern", slot = "hand", price = 60, holiday = true, icon = {-10, 9},
+    colors = shades({id = "red", name = "Red", fill = 0xE2403AFF, edge = 0x8E1E22FF}, "orange", "yellow", "pink", "blue", "purple"), draw = function(D, p, fit, c)
+    D.line({-5, 16, 9, -52, 23, -56}, 0x5F3C1EFF, 5)
+    D.line({-5, 16, 9, -52, 23, -56}, 0xA06C40FF, 2.6)
+    D.translate(22, -55)
+    D.rotate(-p.lean * 1.2 - p.head_tilt * 0.6 - sin(p.hand_ry * 0.05) * 0.1)   -- hangs from the tip
+    D.line({0, 0, 0, 9}, 0x5F3C1EFF, 1.6)
+    D.ellipse(0, 23, 23, 20, D.alpha(0xFFD27AFF, 0.16 + p.breath * 0.04 + p.level * 0.2))
+    D.ellipse(0, 23, 16, 13.5, c.fill, c.edge, 1.8)
+    D.ellipse(0, 23, 8.5, 12.4, D.alpha(0xFFF0B0FF, 0.4 + p.level * 0.4))
+    for q = -1, 1, 2 do D.curve(q * 5, 10.6, q * 12, 23, q * 5, 35.4, D.alpha(c.edge, 0.55), 1.3) end
+    for _, y in ipairs({8, 35}) do box(D, -6.5, y, 13, 3.6, GOLD, 0x9A6E16FF, 1.2) end
+    for i = -1, 1 do D.line({i * 2.6, 39, i * 3.6, 51}, GOLD, 2) end
+  end},
+  {id = "roses", name = "Roses", slot = "hand", price = 60, holiday = true, icon = {0, 6},
+    colors = shades("red", "pink", "white", "yellow", "orange", "purple"), draw = function(D, p, fit, c)
+    D.rotate(0.12 - p.lean * 0.4)
+    for _, l in ipairs({{-20, -33, -0.9}, {20, -33, 0.9}, {-9, -47, -0.3}, {10, -47, 0.35}}) do
+      D.push(); D.translate(l[1], l[2]); D.rotate(l[3]); D.blob({0, 8, -6, -2, 0, -13, 6, -2}, 0x5FA65AFF, 0x32633AFF, 1.4); D.pop()
+    end
+    D.blob({-24, -29, 0, -35, 24, -29, 7, 8, 10, 18, 0, 15, -10, 18, -7, 8}, 0xF8F0E2FF, 0xB9AD93FF, 1.6)
+    for _, f in ipairs({{0, -45, 9.5}, {-13, -35, 9.5}, {13, -35, 9.5}, {0, -29, 10}}) do
+      D.ellipse(f[1], f[2], f[3], f[3], c.fill, c.edge, 1.6)
+      D.curve(f[1] - 5, f[2] + 1, f[1] - 2, f[2] + 7, f[1] + 5, f[2] + 2, c.edge, 1.5)
+      D.curve(f[1] - 3, f[2] - 2, f[1] + 1, f[2] - 7, f[1] + 4, f[2] - 1, c.edge, 1.5)
+      D.curve(f[1] - 1, f[2] + 1, f[1] + 1, f[2] + 2, f[1] + 2, f[2] - 1, c.edge, 1.3)
+    end
+    D.shape({-13, -15, 24, -29, 7, 8, -7, 8}, 0xFFF9EEFF, 0xB9AD93FF, 1.4)
+    for q = -1, 1, 2 do D.blob({0, 5, q * 10, -1, q * 15, 4, q * 10, 11}, c.id == "white" and 0x8DB4F0FF or c.light, c.edge, 1.4) end
+  end},
+  {id = "pot_of_gold", name = "Pot of gold", slot = "hand", price = 90, holiday = true, icon = {0, -2}, draw = function(D, p)
+    D.translate(0, -10)
+    for _, b in ipairs({{-11, -26}, {11, -26}, {0, -28}, {-6, -32}, {6, -32}, {0, -36}}) do
+      D.ellipse(b[1], b[2], 7, 5.6, 0xFFD95EFF, 0x9A6E16FF, 1.4)
+      D.ellipse(b[1], b[2] - 0.4, 3.6, 2.6, nil, 0xC9962FFF, 1.1)
+    end
+    D.blob({-17, -22, 17, -22, 23, -8, 18, 6, 8, 10, -8, 10, -18, 6, -23, -8}, 0x3A3F49FF, 0x7D8791FF, 1.8)
+    D.curve(-17, -10, -17, 0, -10, 5, 0x6E7683FF, 2.6)
+    D.blob({-21, -26, 0, -23.5, 21, -26, 21, -19, 0, -16.5, -21, -19}, 0x4C525EFF, 0x7D8791FF, 1.6)
+    local k = 0.7 + p.breath * 0.16 + p.level * 0.5
+    for _, s in ipairs({{-18, -40, 5}, {17, -42, 4.4}, {4, -47, 3.6}}) do D.shape(star(s[1], s[2], s[3] * k, 0.35), 0xFFF6C8FF, nil, nil, true) end
+  end},
+  {id = "egg_basket", name = "Egg basket", slot = "hand", price = 60, holiday = true, icon = {0, -21, 0.95}, draw = function(D, p)
+    D.rotate(-p.lean * 0.8); D.scale(0.9)   -- hangs from the paw
+    D.curve(-18, 22, 0, -24, 18, 22, 0x75481AFF, 6)
+    D.curve(-18, 22, 0, -24, 18, 22, 0xD9A564FF, 3.4)
+    for _, e in ipairs({{-11, 17, -0.25, 0xF59AB8FF, 0xFFFFFFFF}, {11, 17, 0.25, 0x86C8F0FF, 0xFFE28AFF}, {0, 14, 0, 0xFFE07AFF, 0x9A74DCFF}}) do
+      D.push(); D.translate(e[1], e[2]); D.rotate(e[3])
+      D.blob({0, -13, 7, -5, 8.5, 4, 0, 11, -8.5, 4, -7, -5}, e[4], 0x6E5A6AFF, 1.4)
+      D.line({-7, -3.5, -3.5, -0.5, 0, -3.5, 3.5, -0.5, 7, -3.5}, e[5], 2)
+      D.pop()
+    end
+    D.shape({-21, 20, 21, 20, 16, 43, -16, 43}, 0xD9A564FF, 0x75481AFF, 1.8)
+    for i = 0, 1 do D.line({-18.6 + i * 1.6, 28 + i * 7, 18.6 - i * 1.6, 28 + i * 7}, 0xA87238FF, 1.8) end
+    for i = -2, 2 do D.line({i * 7.4, 21, i * 6, 42}, 0xA87238FF, 1.6) end
+    D.line({-22.5, 20, 22.5, 20}, 0x75481AFF, 7)
+    D.line({-21.5, 20, 21.5, 20}, 0xECC389FF, 4)
+  end},
+  {id = "sparkler", name = "Sparkler", slot = "hand", price = 70, holiday = true, turns = true, icon = {-7, 8, 0.95}, draw = function(D, p)
+    D.rotate(0.28 - p.lean * 0.5)
+    D.line({0, 18, 0, -44}, 0x59626BFF, 3.6)
+    D.line({0, 18, 0, -20}, 0xB4BCC4FF, 1.8)
+    D.translate(0, -44)
+    D.ellipse(0, 0, 18, 18, 0xFFD27A30)
+    for i = 0, 13 do   -- sparks that jump around
+      local a = i * pi / 7 + sin(p.turn * 5 + i * 2.4) * 0.2
+      local l = 12 + 7 * sin(p.turn * 9 + i * 4.1) + (i % 2) * 4
+      D.line({cos(a) * 4, sin(a) * 4, cos(a) * l, sin(a) * l}, i % 2 == 0 and 0xFFD95EFF or 0xFFF3C0FF, 2)
+      if i % 3 == 0 then D.shape(star(cos(a) * (l + 5), sin(a) * (l + 5), 4, 0.35), i % 2 == 0 and 0xFFB347FF or 0xFFF3C0FF, nil, nil, true) end
+    end
+    D.ellipse(0, 0, 5, 5, 0xFFFFFFFF)
+  end},
+  {id = "candy_pail", name = "Candy pail", slot = "hand", price = 60, holiday = true, icon = {0, -21, 0.95}, draw = function(D, p)
+    D.rotate(-p.lean * 0.8); D.scale(0.9)   -- hangs from the paw
+    D.curve(-17, 20, 0, -22, 17, 20, 0x2B2733FF, 4)
+    D.push(); D.translate(-9, 13); D.rotate(-0.35)   -- lollipop
+    D.line({0, 10, 0, -2}, 0xF8F5ECFF, 2.6); D.ellipse(0, -5, 7, 7, 0xE85D8CFF, 0x8F2A52FF, 1.4); D.ellipse(0, -5, 3.4, 3.4, nil, 0xFFD0E0FF, 1.6)
+    D.pop()
+    D.push(); D.translate(8, 14); D.rotate(0.4)   -- a wrapped one
+    for q = -1, 1, 2 do D.shape({q * 5, 0, q * 12, -5, q * 12, 5}, 0x8E68C8FF, 0x4A3080FF, 1.2) end
+    D.ellipse(0, 0, 6.4, 5.4, 0xA98AE0FF, 0x4A3080FF, 1.4)
+    D.pop()
+    D.blob({-19, 18, 0, 20, 19, 18, 22, 31, 15, 43, 0, 45, -15, 43, -22, 31}, 0xEE8630FF, 0xA04E12FF, 1.8)
+    for q = -1, 1, 2 do
+      D.curve(q * 10, 21, q * 15, 31, q * 9, 42, 0xC8661CFF, 1.6)
+      D.shape({q * 7 - 4, 29, q * 7, 22.5, q * 7 + 4, 29}, 0x2B2733FF)
+    end
+    D.shape({-12, 32, -5, 34, -2, 32, 2, 32, 5, 34, 12, 32, 7, 39, 0, 41, -7, 39}, 0x2B2733FF, nil, nil, true)
+  end},
+  {id = "pie", name = "Pumpkin pie", slot = "hand", price = 50, holiday = true, icon = {0, -8}, draw = function(D, p)
+    D.translate(0, -9)
+    D.ellipse(0, 1, 25, 5.5, 0xF6F3EAFF, 0xA9B0B8FF, 1.6)
+    D.shape({-20, -12, 15, -15, 15, 0, -18, -1}, 0xD9772CFF, 0x8E4A1AFF, 1.6)   -- the cut side
+    D.shape({-20, -12, 4, -22, 18, -20, 15, -15}, 0xEE9040FF, 0x8E4A1AFF, 1.6)
+    D.line({-18, -2, 15, -1}, 0xE8BC78FF, 3.6)
+    D.blob({13, -19, 18, -24, 24, -19, 22, -8, 20, 1, 14, 1, 14, -9}, 0xE8BC78FF, 0x93602AFF, 1.7)   -- crust
+    D.blob({-11, -15, -10, -22, -3, -25, 0, -32, 4, -25, 9, -21, 8, -15, -2, -13}, 0xFFFDF6FF, 0xC9BFA8FF, 1.5)
+    D.curve(-6, -18, 0, -17, 5, -20, 0xC9BFA8FF, 1.4)
+  end},
+  {id = "dreidel", name = "Dreidel", slot = "hand", price = 50, holiday = true, turns = true, icon = {0, 10}, draw = function(D, p)
+    D.translate(0, -12)
+    D.rotate(0.06 * sin(p.turn * 2) - p.lean * 0.3)
+    D.line({0, -32, 0, -46}, 0x284A85FF, 6.5)
+    D.line({0, -33, 0, -45}, 0xF3D37AFF, 3.4)
+    -- A square block turning: one whole side in front, and some of the next one
+    local at = p.turn * 3 / (pi / 2)
+    local n = at // 1
+    local a = (at - n) * pi / 2
+    local r, left, right = 17, -sin(a), cos(a)
+    local function side(x0, x1, k, shade)
+      x0, x1 = x0 * r, x1 * r
+      if x1 - x0 < 0.6 then return end
+      D.shape({x0, -33, x1, -33, x1, -10, 0, 8, x0, -10}, shade, nil, nil, true)
+      D.push(); D.translate((x0 + x1) / 2, -21); D.scale((x1 - x0) / 22, 1)
+      for _, l in ipairs(DREIDEL[(k % 4 + 1) // 1]) do D.line(l, 0xFFE9A0FF, 2.8) end
+      D.pop()
+    end
+    if right > -left then side(-right, left, n - 1, 0x3767AEFF) else side(right, -left, n + 1, 0x3767AEFF) end
+    side(left, right, n, 0x4A7FD0FF)
+    local w = max(right, -left) * r
+    D.shape({-w, -33, w, -33, w, -10, 0, 8, -w, -10}, nil, 0x284A85FF, 2)
+  end},
+  {id = "candy_cane", name = "Candy cane", slot = "hand", price = 40, holiday = true, icon = {-9, 5, 0.9},
+    colors = shades("red", "green", "blue", "pink", "purple", "orange"), draw = function(D, p, fit, c)
+    D.rotate(0.12 - p.lean * 0.4)
+    local pts = {0, 18, 0, 6, 0, -6, 0, -18, 0, -30, 0, -42}
+    for i = 1, 8 do local a = pi + i / 8 * pi * 1.08; pts[#pts + 1], pts[#pts + 2] = 11 + cos(a) * 11, -42 + sin(a) * 11 end
+    local n = #pts
+    for pass = 1, 2 do
+      local col, w = pass == 1 and c.edge or 0xFFFBF4FF, pass == 1 and 11.5 or 8.4
+      D.ellipse(pts[1], pts[2], w / 2, w / 2, col); D.ellipse(pts[n - 1], pts[n], w / 2, w / 2, col)
+      D.line(pts, col, w)
+    end
+    for i = 0, 4 do D.shape({-4.2, 13 - i * 12, 4.2, 8 - i * 12, 4.2, 13 - i * 12, -4.2, 18 - i * 12}, c.fill) end
+    for i = 0, 2 do   -- stripes around the bend
+      local a = pi * (1.14 + i * 0.36)
+      D.shape({11 + cos(a) * 15.2, -42 + sin(a) * 15.2, 11 + cos(a + 0.34) * 15.2, -42 + sin(a + 0.34) * 15.2, 11 + cos(a + 0.62) * 6.8, -42 + sin(a + 0.62) * 6.8, 11 + cos(a + 0.2) * 6.8, -42 + sin(a + 0.2) * 6.8}, c.fill)
+    end
+    D.line({-2, 14, -2, -38}, 0xFFFFFF80, 1.6)
+  end},
+  {id = "gingerbread", name = "Gingerbread cookie", slot = "hand", price = 40, holiday = true, icon = {0, 8}, draw = function(D, p)
+    D.rotate(0.1 - p.lean * 0.4)
+    D.translate(0, -6)
+    local B, E = 0xC07C40FF, 0x6E4220FF
+    D.blob({-6, -30, 6, -30, 21, -30, 23, -21, 9, -18, 10, -8, 16, 8, 8, 13, 0, 0, -8, 13, -16, 8, -10, -8, -9, -18, -23, -21, -21, -30}, B, E, 1.8)
+    D.ellipse(0, -40, 13, 12.5, B, E, 1.8)
+    D.ellipse(0, -31, 6, 4, B)
+    for q = -1, 1, 2 do
+      D.ellipse(q * 4.6, -42, 1.8, 2.1, 0x3A2418FF)
+      D.line({q * 17.5, -29, q * 16, -25.5, q * 18.5, -22}, 0xFFF8ECFF, 2)
+      D.line({q * 7, 7, q * 10, 4, q * 13.5, 4.5}, 0xFFF8ECFF, 2)
+    end
+    D.curve(-5, -37, 0, -32.5, 5, -37, 0xFFF8ECFF, 2)
+    for i, col in ipairs({0xE0584FFF, 0x5FA65AFF}) do D.ellipse(0, -28 + i * 8, 2.5, 2.5, col, 0xFFF8ECFF, 1) end
   end},
 }
 
