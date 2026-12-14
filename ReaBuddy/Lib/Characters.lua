@@ -32,7 +32,7 @@
 -- Also "front" without moving: after the body and legs, before the lowered arms, for things
 -- it holds in front of itself.
 
--- Skins sold in the shop, for every character. Buying one unlocks it for all of them, so
+-- The first skins sold in the shop, for every character; the rest are in Skins.lua. Buying one unlocks it for all of them, so
 -- each family needs the same ids.
 local SHOP_SKINS = {
   ["RoundBody.lua"] = {
@@ -54,12 +54,31 @@ local SHOP_SKINS = {
 }
 
 return function(dir)
+  local Finish = dofile(dir .. "Finish.lua")
+  local Skins = dofile(dir .. "Skins.lua")(Finish)
   local function family(file)
     local build = dofile(dir .. "Characters/" .. file)
     return function(species)
+      local animal = species:gsub("%.lua$", ""):gsub("^Plush", ""):gsub("^Gear", ""):gsub("^Punk", ""):lower()
       species = dofile(dir .. "Characters/" .. species)
-      for _, s in ipairs(SHOP_SKINS[file]) do species.skins[#species.skins + 1] = s end
-      return build(species)
+      local own, special = Skins.of(file, animal)
+      local skins = {}
+      for _, s in ipairs(species.skins) do   -- the ones that come with it, then the special ones
+        if s.special then table.move(own, 1, #own, #skins + 1, skins); own = {} end
+        skins[#skins + 1] = s
+      end
+      for _, list in ipairs({SHOP_SKINS[file], special}) do table.move(list, 1, #list, #skins + 1, skins) end
+      species.skins = skins
+
+      local char = build(species)
+      local draw = char.draw
+      function char.draw(D, c, p, ...)   -- finishes work on the character, and on nothing else
+        D.finish, Finish.shine = Finish, p.face_x + p.head_tilt * 2
+        D.stand(p.x, p.y)
+        draw(D, c, p, ...)
+        D.finish = nil
+      end
+      return char
     end
   end
   local round, plush, gear = family("RoundBody.lua"), family("Plush.lua"), family("Gearhead.lua")

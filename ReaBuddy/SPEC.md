@@ -92,10 +92,10 @@ Going from level *n* to *n+1* costs `60 + 30 × (n − 1)` points. Level 2 takes
 
 **Skins** change a character's colors, separately from what it wears, so any accessory goes with any skin. Each character has its own list and remembers which one is on.
 
-- **Natural colors are free** from the start: brown and grey (both built for the plush bear), dark brown, cream, panda.
-- **Special skins are earned** through friendship: rainbow and other playful ones. The wardrobe shows them as silhouettes until then, like accessories.
+- **Natural colors and looks made for one animal are free** from the start: panda, calico, tiger shark, watermelon penguin. Built: 49 looks, each in all four styles (`Lib/Skins.lua`).
+- **Special skins are earned or bought**, and fit every character: rainbow is a level present and the rest are in the shop. Some are more than flat colors: metal, gradients over the whole figure, and patterns (`Lib/Finish.lua`).
 
-A skin is one fur color, or a list of colors for each body part (ears, head, body, arms, legs). Built: rainbow, marked `special`; it can be picked freely until friendship exists. Panda can use the same setup, plus eye patches. Earning a special skin unlocks it for every character that has it.
+A skin is one fur color, or a list of colors for each body part (ears, head, body, arms, legs). Getting a special skin unlocks it for every character.
 
 **Accessories** are built in five slots (see Shop). Ideas not built yet:
 
@@ -114,7 +114,7 @@ Built (`Lib/Shop.lua`, right-click > Shop and wardrobe). It's one window for buy
 |---|---|---|
 | Characters | 200 | The four bears are free, one per style plus the classic one |
 | Outfits | 30 to 150 | 67 pieces in five slots, each with its own tab: head, glasses, neck, back, held. Any character can wear any of them. Four are earned instead (see Milestones) |
-| Special skins | 150 | Midnight and Candy. One purchase unlocks it for every character |
+| Special skins | 150 to 500 | 12, from Midnight to Gold. One purchase unlocks it for every character |
 | Emotes | 40 to 120 | 10, of which Twirl and Wave are free |
 
 - **Loadouts** are whole looks (character, skin, outfit, emote) with a name, kept in the save file and free. They're saved from what's in use, so everything in them is owned; anything that isn't, after a lost save for example, is left off when putting one on. Also in the right-click menu. The shop takes key presses only while a name is being typed.

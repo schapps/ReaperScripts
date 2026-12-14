@@ -329,14 +329,26 @@ grid("outfits", 880, 720, function()
   end
 end)
 
-grid("skins", 880, 4 * 215 + 8, function()
-  for row, id in ipairs({"rabbit", "plush_cat", "gear_fox", "punk_bear"}) do
-    local skins = Characters[id].skins
-    for k, s in ipairs(skins) do
-      local x, y = 440 + (k - (#skins + 1) / 2) * 146, row * 215 - 28
-      still({char = id, skin = s.id}):draw(x, y, 0.58)
-      label(x, y + 26, s.name, 13)
+-- rows: {{character, skin}, ...} each, centered
+local function skins(name, scale, tall, rows)
+  grid(name, 880, #rows * tall + 8, function()
+    for row, list in ipairs(rows) do
+      for k, l in ipairs(list) do
+        local x, y = 440 + (k - (#list + 1) / 2) * 880 / #rows[1], row * tall - 28
+        local b = still({char = l[1], skin = l[2]})
+        assert(b.skin.id == l[2], l[1] .. " has no skin " .. l[2])
+        b:draw(x, y, scale)
+        label(x, y + 26, b.skin.name, 13)
+      end
     end
-  end
-end)
+  end)
+end
+skins("skins-special", 0.68, 240, {
+  {{"fox", "gold"}, {"gear_cat", "chrome"}, {"plush_rabbit", "rosegold"}, {"punk_owl", "holo"}, {"axolotl", "galaxy"}},
+  {{"gear_frog", "aurora"}, {"plush_dog", "sunset"}, {"koala", "patchwork"}, {"punk_bear", "sundae"}},
+  {{"plush_pig", "cow"}, {"punk_shark", "candy"}, {"otter", "midnight"}, {"plush_redpanda", "rainbow"}}})
+skins("skins", 0.68, 240, {
+  {{"bear", "panda"}, {"plush_cat", "calico"}, {"gear_shark", "tiger"}, {"punk_fox", "ember"}, {"dog", "dalmatian"}},
+  {{"plush_rabbit", "strawberry"}, {"frog", "dart"}, {"punk_redpanda", "matcha"}, {"gear_beaver", "lumberjack"}, {"penguin", "watermelon"}},
+  {{"plush_owl", "barn"}, {"pig", "porcelain"}, {"punk_raccoon", "blueberry"}, {"gear_axolotl", "lagoon"}, {"plush_koala", "eucalyptus"}}})
 manifest:close()

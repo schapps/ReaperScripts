@@ -145,10 +145,10 @@ return function(species)
     local rx, ry = (q < 0 and 13 or 15) * s, (q < 0 and 14 or 17) * s
     local open = p.eye_open
     if p.eye_happy > 0.5 then
-      D.shape({-13 * s, 5 * s, 0, -9 * s, 13 * s, 5 * s, 12 * s, 10 * s, 0, -2 * s, -12 * s, 10 * s}, species.masked and PAPER or INK, nil, nil, true)
+      D.shape({-13 * s, 5 * s, 0, -9 * s, 13 * s, 5 * s, 12 * s, 10 * s, 0, -2 * s, -12 * s, 10 * s}, (species.masked or c.patch) and PAPER or INK, nil, nil, true)
       return
     elseif open < 0.2 then
-      D.curve(-rx, 1, 0, ry * 0.5, rx, 1, species.masked and PAPER or INK, 6 * s)
+      D.curve(-rx, 1, 0, ry * 0.5, rx, 1, (species.masked or c.patch) and PAPER or INK, 6 * s)
       return
     end
     local wide = max(0, min(1, (open - 1.02) / 0.15))
@@ -218,7 +218,7 @@ return function(species)
     species.behind(D, c, p, P)
     P.shape(species.head, c.b, 7)
     if P.fine then
-      D.shape(species.shade, c.s, nil, nil, true)
+      D.shape(species.shade, c.shade, nil, nil, true)
       local fx, fy = p.face_x * 6, p.face_y * 4
       D.line({-44, -16, -40, -24, -34, -29}, c.hi, 4.5)
       D.ellipse(-46, -8, 2.6, 2.6, c.hi)
@@ -226,6 +226,9 @@ return function(species)
       D.translate(fx, fy)
       species.face(D, c, p, P)
       local ex, ey = species.eyes[1], species.eyes[2]
+      if c.patch then
+        for q = -1, 1, 2 do D.push(); D.translate(q * (ex + 2), ey + 3); D.rotate(q * 0.5); D.shape({-6, -24, 10, -22, 20, -6, 18, 14, 4, 26, -12, 22, -20, 4, -18, -14}, c.patch); D.pop() end
+      end
       for q = -1, 1, 2 do
         D.push()
         D.translate(q * ex, ey)
@@ -350,15 +353,16 @@ return function(species)
   hands.cans = {-fit.cans, HEAD_Y - 44 + fit.cans_y, fit.cans, HEAD_Y - 44 + fit.cans_y}   -- on headphones
 
   local function colors(D2, s)
+    local dark = s.s or D2.mix(s.b, 0x2A1040FF, 0.32)
     local mask = s.mask or D2.mix(s.b, 0x1A1030FF, 0.72)
     return {
-      b = s.b, s = s.s or D2.mix(s.b, 0x2A1040FF, 0.32), hi = s.hi or D2.mix(s.b, 0xFFFFFFFF, 0.5),
+      b = s.b, s = dark, shade = s.finished and 0x2A104040 or dark, patch = s.patch, ring = s.ring, hi = s.hi or D2.mix(s.b, 0xFFFFFFFF, 0.5),
       h = s.h, ac = s.ac, halo = s.halo, tee = s.tee or s.ac, jeans = s.jeans or 0x3C4A7AFF, boots = s.boots or 0x2B2538FF,
       ear = s.ear or D2.mix(s.b, 0x2A1040FF, 0.5), paw = s.paw or s.b,
       thumb = {s.paw or s.b, INK, 5},
       nose = s.nose, bands = s.bands, light = s.light or PAPER,
       fur = s.b, face = PAPER, mask = mask, eye = s.eye or PAPER,
-      lid = species.light_face and (s.light or PAPER) or species.masked and mask or nil,
+      lid = species.light_face and (s.light or PAPER) or species.masked and mask or s.patch,
       big_eye = function(D3, c3, p3) D, c, p = D3, c3, p3; D.ellipse(0, 0, 18, 18, c.b); eye(1, 1.05) end,
     }
   end

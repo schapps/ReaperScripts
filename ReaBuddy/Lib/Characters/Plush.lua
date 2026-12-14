@@ -347,13 +347,20 @@ return function(species)
   local function draw_face(D, c, p)
     local fx, fy = p.face_x * 6, p.face_y * 4
     local blush = max(0, p.blush - 0.35)   -- only when petted
+    if c.patch then   -- dark felt around the eyes
+      for side = -1, 1, 2 do
+        D.push(); D.translate(side * (species.eyes[1] + 1.5) + fx * 0.7, species.eyes[2] + 2 + fy * 0.7); D.rotate(side * 0.5)
+        D.ellipse(0, 0, 11.5, 14.5, c.patch)
+        D.pop()
+      end
+    end
     for side = -1, 1, 2 do
       local x, y = side * species.eyes[1] + fx, species.eyes[2] + fy
       if blush > 0.02 then D.ellipse(x + side * 11, y + 12, 8.5, 5.5, D.alpha(0xFF7F86FF, blush)) end
       draw_eye(D, c, p, x, y, side)
       if species.brows then
         local by = y - 12 - 5 * p.brow
-        D.curve(x - side * 5, by + 1.5 - p.brow + p.focus * 2, x, by - 2.6 + p.focus * 3, x + side * 6.5, by - 0.5 + p.brow * 2 + p.focus * 1.5, THREAD, 4)
+        D.curve(x - side * 5, by + 1.5 - p.brow + p.focus * 2, x, by - 2.6 + p.focus * 3, x + side * 6.5, by - 0.5 + p.brow * 2 + p.focus * 1.5, c.brow, 4)
       elseif p.focus > 0.05 then
         D.curve(x - side * 6.5, y - 11, x, y - 13.5, x + side * 7, y - 11.5, D.alpha(THREAD, p.focus), 2.8)
       elseif p.brow > 0.05 then
@@ -482,17 +489,19 @@ return function(species)
     if not parts.ears then
       if species.dark_ears then c.ears = D.mix(fur, shade, 0.3) elseif species.pad_ears then c.ears = skin.pad end
     end
-    if skin.parts then
+    if skin.parts or skin.finished then
       -- Shading that works over any of the colors
       c.mark, c.dark = D.alpha(glow, 0.34), D.alpha(shade, 0.12)
       c.edge, c.socket = D.alpha(shade, 0.26), D.alpha(shade, 0.22)
       local h = parts.head
-      if h then c.face = h[floor(#h / 2) + 1] end   -- the band the eyes are in, for eyelids
+      if h and not species.light_face then c.face = h[floor(#h / 2) + 1] end   -- the band the eyes are in, for eyelids
     end
     local tummy = skin.tummy or light
     c.tummy, c.tummy_mark, c.tummy_dark = tummy, D.mix(tummy, glow, 0.3), D.mix(tummy, shade, 0.17)
     if species.light_face then c.face, c.socket = light, D.mix(light, shade, 0.22) end
     c.mask, c.closed = skin.mask or D.mix(fur, shade, 0.6), THREAD
+    c.brow, c.ring = skin.brow or THREAD, skin.ring
+    if skin.patch then c.patch, c.face, c.socket, c.closed = skin.patch, skin.patch, D.mix(skin.patch, 0xFFFFFFFF, 0.5), light end
     if species.masked then c.face, c.socket, c.closed = c.mask, D.mix(c.mask, 0xFFFFFFFF, 0.5), light end
     return c
   end

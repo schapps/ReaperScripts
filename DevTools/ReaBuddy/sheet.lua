@@ -50,7 +50,8 @@ local Props = dofile(lib .. "Props.lua")
 Motion.EASEL, Motion.ITEM, Motion.GLASS, Motion.FLAG = Props.EASEL, Props.ITEM, Props.GLASS, Props.FLAG   -- for the paws to line up with
 local Accessories = dofile(lib .. "Accessories.lua")
 local Expressions = dofile(lib .. "Expressions.lua")
-local lineup = id == "timer" or id == "props" or id == "lineup" or id == "outfits" or id == "held" or id == "items" or id == "expressions" or id == "working" or id == "resting"
+local dressed = id:match("^skins_(.+)")   -- an animal
+local lineup = dressed or id == "finishes" or id == "timer" or id == "props" or id == "lineup" or id == "outfits" or id == "held" or id == "items" or id == "expressions" or id == "working" or id == "resting"
 local char = assert(Characters[lineup and Characters.order[1] or id], "no character called " .. id)
 
 -- Poses ----------------------------------------------------------------------
@@ -161,6 +162,38 @@ if id == "outfits" then   -- everyone, wearing things
   end
   local f = assert(io.open(out_path, "w")); f:write(table.concat(html)); f:close()
   for _, p in ipairs(problems) do print("  ! " .. p) end
+  return
+end
+if id == "finishes" then   -- everyone, moving about in the skins that aren't flat colors
+  local TRY = {{5, "gold"}, {3, "chrome"}, {4, "galaxy"}, {15, "holo"}, {12, "patchwork"}, {6, "sunset"}, {32, "cow"}, {33, "rosegold"}, {16, "aurora"}, {2, false}}   -- false: the last of its own
+  for n, cid in ipairs(Characters.order) do
+    char = Characters[cid]
+    html[#html + 1] = "<div>"
+    for _, t in ipairs(TRY) do
+      local skin
+      for _, s in ipairs(char.skins) do if s.id == t[2] or not t[2] and not s.special then skin = s end end
+      put(skin.name .. ", " .. POSES[t[1]][1]:lower(), (draw(POSES[t[1]], skin)), 0.58)
+    end
+    html[#html + 1] = "</div>"
+  end
+  local f = assert(io.open(out_path, "w")); f:write(table.concat(html)); f:close()
+  for _, p in ipairs(problems) do print("  ! " .. p) end
+  return
+end
+if dressed then   -- one animal in all its skins, in every style
+  local most = {0, 0}
+  for _, style in ipairs({"", "plush_", "gear_", "punk_"}) do
+    char = assert(Characters[style .. dressed], "no animal called " .. dressed)
+    html[#html + 1] = "<div>"
+    for _, s in ipairs(char.skins) do
+      local body, n, k = draw(POSES[1], s)
+      put(s.name, body, 0.65)
+      if k > most[1] then most = {k, n, char.name .. ", " .. s.name} end
+    end
+    html[#html + 1] = "</div>"
+  end
+  local f = assert(io.open(out_path, "w")); f:write(table.concat(html)); f:close()
+  print(("%s: at most %d points in %d calls (%s)"):format(dressed, most[1], most[2], most[3]))
   return
 end
 if id == "held" then   -- everyone, doing things with something in the paw

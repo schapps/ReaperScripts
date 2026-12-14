@@ -47,8 +47,16 @@ The sheet prints the drawing calls. Up to about 165 calls and 2300 points is fin
 
 Add an entry to the species' `skins`; the first is the default. Natural colors are free. `special = true` means it has to be unlocked:
 
-- With a `price`, it's sold in the shop. These are in `SHOP_SKINS` in `Characters.lua` and need a version for every family, because one purchase unlocks it for every character.
+- With a `price`, it's sold in the shop. One purchase unlocks it for every character, so they all need it.
 - Without a price, it's a level present, listed in `REWARDS` in `Progress.lua`.
+
+To add a look in all four styles at once, use `Lib/Skins.lua` instead: `LOOKS` is for one animal and `SPECIAL` is for everyone. You give it colors by what they're for, and it fills in each style's own names. The comment at the top lists them.
+
+A color can also be a finish from `Lib/Finish.lua`: metal, foil, a gradient over the whole figure, or a pattern of marks. Each band or mark is another drawing call, and Softies cost the most because of their scalloped edges. Keep new ones under about 2 ms a frame on `plush_redpanda`.
+
+- `HEIGHT=2900 DevTools/ReaBuddy/sheet skins_fox out.png` shows one animal in every skin and style.
+- `HEIGHT=15500 DevTools/ReaBuddy/sheet finishes out.png` shows everyone moving about in the finishes.
+- `lua DevTools/ReaBuddy/test_skins.lua` checks that ids are unique and everyone has the special ones.
 
 ## A new accessory
 

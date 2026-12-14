@@ -81,7 +81,14 @@ return function(ImGui)
   end
 
   -- Closed shape. fill/stroke may be nil.
+  -- A fill can be one of the finishes in Finish.lua, while D.finish is set.
   function D.shape(pts, fill, stroke, w, concave)
+    local finish = fill and D.finish and D.finish.list[fill]
+    if finish then
+      D.finish.fill(D, finish, pts, concave, m)
+      if not stroke then return end
+      fill = nil
+    end
     local arr = emit(pts)
     if fill then
       if concave then put(ImGui.DrawList_AddConcavePolyFilled, arr, fill)
@@ -146,6 +153,17 @@ return function(ImGui)
     D.shape(pts, fill, stroke, w, true)
   end
 
+  -- Where the figure stands, for finishes that span all of it.
+  function D.stand(x, y) D.finish.stand(m, x, y) end
+
+  -- Thick line that can have a finish
+  local function thick(pts, col, w)
+    local finish = D.finish and D.finish.list[col]
+    if finish then D.finish.stroke(D, finish, pts, w, m)
+    else put(ImGui.DrawList_AddPolyline, emit(pts), col, 0, width(w)) end
+  end
+  local function cap(x, y, r, col) D.ellipse(x, y, r, r, D.finish and D.finish.cap(col) or col) end
+
   -- Open line through points, with flat ends. The cheapest stroke, for small marks.
   function D.line(pts, col, w)
     put(ImGui.DrawList_AddPolyline, emit(pts), col, 0, width(w))
@@ -168,9 +186,9 @@ return function(ImGui)
       pts[#pts + 1] = u * u * x0 + 2 * u * t * cx + t * t * x1
       pts[#pts + 1] = u * u * y0 + 2 * u * t * cy + t * t * y1
     end
-    put(ImGui.DrawList_AddPolyline, emit(pts), col, 0, width(w))
-    D.ellipse(x0, y0, w / 2, w / 2, col)
-    D.ellipse(x1, y1, w / 2, w / 2, col)
+    cap(x0, y0, w / 2, col)
+    cap(x1, y1, w / 2, col)
+    thick(pts, col, w)
   end
 
   -- A cat's "w" mouth, w wide to each side. It opens into a grin when smiling a lot (smile
@@ -200,9 +218,9 @@ return function(ImGui)
         pts[#pts + 1] = u * u * y0 + 2 * u * t * cy + t * t * y1
       end
       local rr, col = r + (pass == 1 and half or -half), pass == 1 and stroke or fill
-      put(ImGui.DrawList_AddPolyline, emit(pts), col, 0, width(rr * 2))
-      D.ellipse(x1, y1, rr, rr, col)
-      if pass == 2 then D.ellipse(x0, y0, rr, rr, col) end
+      cap(x1, y1, rr, col)
+      if pass == 2 then cap(x0, y0, rr, col) end
+      thick(pts, col, rr * 2)
     end
   end
 

@@ -141,6 +141,9 @@ return function(species)
   local function draw_face(D, c, p)
     local fx, fy = p.face_x * 9, p.face_y * 6
     local blush = max(0, p.blush - 0.35)
+    if c.patch then   -- rings of it show faintly around the eyes
+      for side = -1, 1, 2 do D.ellipse(side * 22 + fx * 0.7, -8 + fy * 0.7, 18, 20, D.alpha(c.glow, 0.2)) end
+    end
     for side = -1, 1, 2 do
       D.push()
       D.translate(side * 21 + fx, -9 + fy)
@@ -253,6 +256,7 @@ return function(species)
       ear = skin.ear or D.mix(skin.case, 0x2A2430FF, 0.4),
       case = skin.case, shade = shade, accent = skin.accent,
       thumb = {skin.accent, DARK, 2},
+      patch = skin.patch,
       glow = skin.glow, hot = skin.hot or 0xFF7B4FFF, light = skin.light or 0xF6F1E6FF, bands = skin.bands,
       dark = DARK, hose = HOSE, rib = RIB,
       face = SCREEN,

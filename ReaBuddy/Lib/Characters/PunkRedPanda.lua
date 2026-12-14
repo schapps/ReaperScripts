@@ -83,7 +83,7 @@ return {
       for i = 0, 3 do
         local x0, y0 = at(0.40 + i * 0.155)
         local x1, y1 = at(0.47 + i * 0.155)
-        D.line({x0, y0, x1, y1}, c.bands and c.bands[i + 1] or c.light, 28)
+        D.line({x0, y0, x1, y1}, c.ring or c.bands and c.bands[i + 1] or c.light, 28)
       end
       D.ellipse(X2, Y2 - 3, 10, 9, P.INK)
     end

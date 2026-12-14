@@ -62,6 +62,18 @@ local function draw_face(D, species, c, p)
   local fx, fy = p.face_x * 9, p.face_y * 6
 
   local eyes = species.eyes
+  if c.patch then   -- dark fur around the eyes, with a pale rim so they stand out
+    for side = -1, 1, 2 do
+      D.push(); D.translate(side * (eyes[1] + 2) + fx * 0.6, eyes[2] + 3 + fy * 0.6); D.rotate(side * 0.5)
+      D.ellipse(0, 0, 14, 18, c.patch)
+      D.pop()
+      local open = p.eye_open * (1 - p.eye_happy)
+      if open >= 0.14 then
+        local grow = 1 + max(0, open - 1) * 0.6
+        D.ellipse_cut(side * eyes[1] + fx, eyes[2] + fy, 8.6 * grow, 10.6 * grow, eyes[2] + fy + (open < 0.95 and -9 + 18 * (1 - open) * 0.92 or -17), D.mix(c.patch, 0xFFFFFFFF, 0.55))
+      end
+    end
+  end
   if species.markings then
     D.push(); D.translate(fx, fy); species.markings(D, c, p); D.pop()
   end
@@ -75,7 +87,7 @@ local function draw_face(D, species, c, p)
     draw_eye(D, c, p, x, y, side)
     if species.brows then
       local by = y - 14 - 5 * p.brow
-      D.curve(x - side * 5.5, by + 1.5 - p.brow + p.focus * 2, x, by - 3 + p.focus * 3, x + side * 7, by - 1 + p.brow * 2 + p.focus * 1.5, EYE, 4.6)
+      D.curve(x - side * 5.5, by + 1.5 - p.brow + p.focus * 2, x, by - 3 + p.focus * 3, x + side * 7, by - 1 + p.brow * 2 + p.focus * 1.5, c.brow, 4.6)
     elseif p.focus > 0.05 then
       D.curve(x - side * 7, y - 15.5, x, y - 18, x + side * 8, y - 16, D.alpha(c.line, p.focus), 3.2)
     elseif p.brow > 0.05 and not species.no_brows then
@@ -257,14 +269,15 @@ local function colors(D, skin, species)
     thumb = {skin.sock or skin.arms or fur, skin.line or D.mix(fur, 0x2A1420FF, 0.62), 2.6},
     fur   = fur,
     ears  = skin.ears or species.dark_ears and D.mix(fur, 0x3A2030FF, 0.3) or species.accent_ears and skin.accent or fur,
-    accent = skin.accent or fur, head = skin.head or species.light_head and D.mix(fur, light, 0.62) or fur, body = skin.body or fur,
+    accent = skin.accent or fur, head = skin.head or species.light_head and not skin.finished and D.mix(fur, light, 0.62) or fur, body = skin.body or fur,
     arms  = skin.arms or fur, feet = skin.sock or skin.feet or species.accent_feet and skin.accent or fur, tail = skin.tail or fur,
     sock  = skin.sock,
     dark  = D.mix(fur, 0x3A2030FF, 0.16),
     light = light, belly = skin.belly or light,
     line  = skin.line or D.mix(fur, 0x2A1420FF, 0.62),
     inner = skin.inner or D.mix(fur, 0xFFB3A7FF, 0.62),
-    mask = skin.mask or D.mix(fur, 0x2A1420FF, 0.55), closed = species.masked and light or EYE,
+    mask = skin.mask or D.mix(fur, 0x2A1420FF, 0.55), closed = (species.masked or skin.patch) and light or EYE,
+    patch = skin.patch, brow = skin.brow or EYE,
   }
 end
 

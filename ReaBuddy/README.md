@@ -22,7 +22,7 @@ it's just happy to see you.
 
 - **64 characters:** sixteen animals, each in four art styles
 - **Reacts to your session:** playback, recording, saving, rendering, fast editing and more
-- **A number of accessories for each slot** (head, glasses, neck, back and held) that fit every character, plus special skins and 10 emotes
+- **A number of accessories for each slot** (head, glasses, neck, back and held) that fit every character, plus 13 special skins and 10 emotes
 - **Loadouts:** save your favorite looks and switch between them
 - **Focus timer:** rounds of work and breaks, with an hourglass next to your buddy
 - **Looks out for you:** break reminders, and a buddy that gets sleepy when it's late
@@ -261,14 +261,25 @@ along you are:
 
 ### Skins
 
-Each character has two or three natural colors for free, and three special skins:
+Each character has five to seven skins for free. Some are natural colors, and others are
+made for that animal, like a panda, a calico cat, a tiger shark or a strawberry rabbit.
 
-- **Rainbow** is the level 3 present.
-- **Midnight** and **Candy** cost 150 points each.
+![Fifteen characters in some of their free skins](images/skins.png)
 
-A special skin unlocks for all 64 characters at once.
+There are also 13 special skins. Each one unlocks for all 64 characters at once. The shine
+on the metal ones moves as your buddy looks around.
 
-![A rabbit, a plush cat, a robot fox and a punk bear in all of their skins](images/skins.png)
+| Skin | Points |
+| --- | --- |
+| **Rainbow** | Free, as the level 3 present |
+| **Midnight**, **Candy** | 150 |
+| **Cow**, **Ice cream** | 200 |
+| **Patchwork**, **Sunset**, **Aurora** | 250 |
+| **Galaxy** | 300 |
+| **Holographic**, **Rose gold**, **Chrome** | 400 |
+| **Gold** | 500 |
+
+![The 13 special skins on different characters](images/skins-special.png)
 
 ### Emotes
 

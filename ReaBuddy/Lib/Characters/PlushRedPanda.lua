@@ -42,7 +42,7 @@ return {
         D.translate(32, -16)
         D.rotate(0.1 + p.head_tilt * 0.6 - p.lean * 0.6 + p.breath * 0.01)
         if not rings or rings.c ~= c then
-          local pale = D.mix(c.fur, c.light, 0.6)
+          local pale = c.ring or D.mix(c.fur, c.light, 0.6)
           rings = {c = c, c.tummy, pale, c.fur, pale, c.fur, pale, c.fur}
         end
         kit.draw(D, tail, p.puff, rings, c.mark, c.dark)
