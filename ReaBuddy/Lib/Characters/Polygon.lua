@@ -21,6 +21,7 @@
 --   belly = {width, height}, chest(t, c)   painted on it
 --   sole(t, c)       instead of paw pads
 --   flippers         flat arms
+--   shell(m, c)      more shapes on the body, like a shell on its back
 --   tail(c)          points for Mesh:tube, from the body out; tail_paint(t, c) its pattern
 --   tail_end(m, c)   more shapes on the tail
 --   ear_hit = {x, y, width, height}, fit, hands, width, height, top_y
@@ -71,6 +72,7 @@ return function(s, dir, finishes)
     local function face(p, front) return front and FACE or BACK, 0.5 + p[1] / 144, 0.5 - p[2] / 144 end
     on(BODY, 0)
     m:loft({{92, 0, 0}, {90, 18, 16}, {82, 31, 27}, {50, 44, 38, 2}, {22, 45, 38, 2}, {5, 30, 28}, {0, 0, 0}}, 10, body)
+    if s.shell then s.shell(m, c) end
     for q = -1, 1, 2 do   -- around the ankle
       on(q < 0 and FOOT_L or FOOT_R, 14)
       m:ball(0, 0, 0, 18, 15, 10, nil, function(p, front)

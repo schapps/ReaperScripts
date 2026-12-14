@@ -20,7 +20,7 @@ it's just happy to see you.
 
 ## Features
 
-- **80 characters:** sixteen animals, each in five art styles
+- **85 characters:** seventeen animals, each in five art styles
 - **Reacts to your session:** playback, recording, saving, rendering, fast editing and more
 - **A number of accessories for each slot** (head, glasses, neck, back and held) that fit every character, plus 13 special skins and 10 emotes
 - **Loadouts:** save your favorite looks and switch between them
@@ -158,33 +158,33 @@ Every animal comes in five styles. The five bears are free, and the others cost
 
 Round and soft, with big eyes.
 
-![Classic bear, fox, rabbit, frog, beaver, shark, cat, beagle, sea otter, red panda, penguin, axolotl, owl, pig, koala and raccoon](images/style-classic.png)
+![Classic bear, fox, rabbit, frog, beaver, shark, cat, beagle, sea otter, red panda, penguin, axolotl, owl, pig, koala, raccoon and turtle](images/style-classic.png)
 
 ### Polygons
 
 Low-poly 3D, like a PlayStation 1 game, with big pixels. What they wear and hold is
 pixelated to match.
 
-![Low-poly bear, fox, rabbit, frog, beaver, shark, cat, beagle, sea otter, red panda, penguin, axolotl, owl, pig, koala and raccoon](images/style-polygons.png)
+![Low-poly bear, fox, rabbit, frog, beaver, shark, cat, beagle, sea otter, red panda, penguin, axolotl, owl, pig, koala, raccoon and turtle](images/style-polygons.png)
 
 ### Softies
 
 Plush toys with stitched seams and fabric paws.
 
-![Plush bear, fox, rabbit, frog, beaver, shark, cat, beagle, sea otter, red panda, penguin, axolotl, owl, pig, koala and raccoon](images/style-softies.png)
+![Plush bear, fox, rabbit, frog, beaver, shark, cat, beagle, sea otter, red panda, penguin, axolotl, owl, pig, koala, raccoon and turtle](images/style-softies.png)
 
 ### Gearheads
 
 Robots built from studio gear, with a screen for a face. Look for the knobs,
 faders, meters and reels.
 
-![Robot bear, fox, rabbit, frog, beaver, shark, cat, beagle, sea otter, red panda, penguin, axolotl, owl, pig, koala and raccoon](images/style-gearheads.png)
+![Robot bear, fox, rabbit, frog, beaver, shark, cat, beagle, sea otter, red panda, penguin, axolotl, owl, pig, koala, raccoon and turtle](images/style-gearheads.png)
 
 ### Punks
 
 Street art with thick ink, loud outfits and a neon outline that pulses with playback.
 
-![Punk bear, fox, rabbit, frog, beaver, shark, cat, beagle, sea otter, red panda, penguin, axolotl, owl, pig, koala and raccoon](images/style-punks.png)
+![Punk bear, fox, rabbit, frog, beaver, shark, cat, beagle, sea otter, red panda, penguin, axolotl, owl, pig, koala, raccoon and turtle](images/style-punks.png)
 
 ## Friendship and points
 
@@ -287,7 +287,7 @@ made for that animal, like a panda, a calico cat, a tiger shark or a strawberry 
 
 ![Fifteen characters in some of their free skins](images/skins.png)
 
-There are also 13 special skins. Each one unlocks for all 80 characters at once. The shine
+There are also 13 special skins. Each one unlocks for all 85 characters at once. The shine
 on the metal ones moves as your buddy looks around.
 
 | Skin | Points |

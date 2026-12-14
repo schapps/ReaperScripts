@@ -12,7 +12,7 @@ from PIL import Image
 here = os.path.dirname(os.path.abspath(__file__))
 root = os.path.join(here, "..", "..")
 rt = os.path.join(here, "..", "ReaperBridge", "rt")
-ANIMALS = "bear fox rabbit frog beaver shark cat dog otter redpanda penguin axolotl owl pig koala raccoon".split()
+ANIMALS = "bear fox rabbit frog beaver shark cat dog otter redpanda penguin axolotl owl pig koala raccoon turtle".split()
 
 def lua(code):
     return subprocess.run([rt, "eval", code], check=True, capture_output=True, text=True).stdout.strip()

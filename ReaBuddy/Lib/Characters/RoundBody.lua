@@ -20,6 +20,7 @@
 --   chest(D, c, p)   on the belly
 --   masked           the eyes are on a dark mask (c.mask), so closed ones are drawn light
 --   tail(D, c, p)    behind the body; tail_pos is where it turns
+--   shell(D, c, p)   behind the body, in front of the tail; doesn't turn
 --   foot(D, c)       instead of paw pads
 --   no_brows, no_shine   leave out the eyebrows or the highlight on the forehead
 --   fit, hands, width, height, ground, top, ear_hit = {x, y, width, height}
@@ -212,6 +213,7 @@ local function draw(D, species, c, p, with_shadow, attach)
     species.tail(D, c, p)
     D.pop()
   end
+  if species.shell then species.shell(D, c, p) end
 
   -- Body
   local b = p.breath

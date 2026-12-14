@@ -17,7 +17,7 @@ A small animal that lives in a REAPER window, reacts to what you're doing, and c
 
 ## Buddies
 
-The bears are free from the start and the rest are bought with points (see Shop). The user picks one, names it, and chooses a skin. Switching animals keeps friendship and accessories. Built: bear, fox, rabbit, frog, beaver, shark, cat, dog, sea otter, red panda, penguin, axolotl, owl, pig, koala, raccoon.
+The bears are free from the start and the rest are bought with points (see Shop). The user picks one, names it, and chooses a skin. Switching animals keeps friendship and accessories. Built: bear, fox, rabbit, frog, beaver, shark, cat, dog, sea otter, red panda, penguin, axolotl, owl, pig, koala, raccoon, turtle.
 
 Characters come in **families**, each with its own art style and cast:
 
@@ -224,7 +224,7 @@ The buddy joins in with what you're doing: in The Last Renamer it takes out a no
 
 ## Cast
 
-Each of the five styles (Classic, Softies, Gearheads, Punks, Polygons) has the same sixteen animals: bear, fox, rabbit, frog, beaver, shark, cat, dog (a beagle), sea otter, red panda, penguin, axolotl, owl, pig, koala and raccoon. That's 80 characters. The cat is inspired by Toro Inoue, but must stay its own design: it has its own tail, paws, outfits and name. `ADDING_CHARACTERS.md` is the guide for adding more.
+Each of the five styles (Classic, Softies, Gearheads, Punks, Polygons) has the same seventeen animals: bear, fox, rabbit, frog, beaver, shark, cat, dog (a beagle), sea otter, red panda, penguin, axolotl, owl, pig, koala, raccoon and turtle. That's 85 characters. The cat is inspired by Toro Inoue, but must stay its own design: it has its own tail, paws, outfits and name. `ADDING_CHARACTERS.md` is the guide for adding more.
 
 ## Development phases
 

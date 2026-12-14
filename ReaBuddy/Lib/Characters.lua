@@ -93,11 +93,11 @@ return function(dir)
   local polygon = family("Polygon.lua")
 
   return {
-    order = {"bear", "fox", "rabbit", "frog", "beaver", "shark", "cat", "dog", "otter", "redpanda", "penguin", "axolotl", "owl", "pig", "koala", "raccoon",
-      "poly_bear", "poly_fox", "poly_rabbit", "poly_frog", "poly_beaver", "poly_shark", "poly_cat", "poly_dog", "poly_otter", "poly_redpanda", "poly_penguin", "poly_axolotl", "poly_owl", "poly_pig", "poly_koala", "poly_raccoon",
-      "plush_bear", "plush_fox", "plush_rabbit", "plush_frog", "plush_beaver", "plush_shark", "plush_cat", "plush_dog", "plush_otter", "plush_redpanda", "plush_penguin", "plush_axolotl", "plush_owl", "plush_pig", "plush_koala", "plush_raccoon",
-      "gear_bear", "gear_fox", "gear_rabbit", "gear_frog", "gear_beaver", "gear_shark", "gear_cat", "gear_dog", "gear_otter", "gear_redpanda", "gear_penguin", "gear_axolotl", "gear_owl", "gear_pig", "gear_koala", "gear_raccoon",
-      "punk_bear", "punk_fox", "punk_rabbit", "punk_frog", "punk_beaver", "punk_shark", "punk_cat", "punk_dog", "punk_otter", "punk_redpanda", "punk_penguin", "punk_axolotl", "punk_owl", "punk_pig", "punk_koala", "punk_raccoon"},   -- in the menu
+    order = {"bear", "fox", "rabbit", "frog", "beaver", "shark", "cat", "dog", "otter", "redpanda", "penguin", "axolotl", "owl", "pig", "koala", "raccoon", "turtle",
+      "poly_bear", "poly_fox", "poly_rabbit", "poly_frog", "poly_beaver", "poly_shark", "poly_cat", "poly_dog", "poly_otter", "poly_redpanda", "poly_penguin", "poly_axolotl", "poly_owl", "poly_pig", "poly_koala", "poly_raccoon", "poly_turtle",
+      "plush_bear", "plush_fox", "plush_rabbit", "plush_frog", "plush_beaver", "plush_shark", "plush_cat", "plush_dog", "plush_otter", "plush_redpanda", "plush_penguin", "plush_axolotl", "plush_owl", "plush_pig", "plush_koala", "plush_raccoon", "plush_turtle",
+      "gear_bear", "gear_fox", "gear_rabbit", "gear_frog", "gear_beaver", "gear_shark", "gear_cat", "gear_dog", "gear_otter", "gear_redpanda", "gear_penguin", "gear_axolotl", "gear_owl", "gear_pig", "gear_koala", "gear_raccoon", "gear_turtle",
+      "punk_bear", "punk_fox", "punk_rabbit", "punk_frog", "punk_beaver", "punk_shark", "punk_cat", "punk_dog", "punk_otter", "punk_redpanda", "punk_penguin", "punk_axolotl", "punk_owl", "punk_pig", "punk_koala", "punk_raccoon", "punk_turtle"},   -- in the menu
     free = {bear = true, plush_bear = true, gear_bear = true, punk_bear = true, poly_bear = true},   -- the rest are in the shop
     price = 200,
     bear = round("Bear.lua"),
@@ -116,6 +116,7 @@ return function(dir)
     pig = round("Pig.lua"),
     koala = round("Koala.lua"),
     raccoon = round("Raccoon.lua"),
+    turtle = round("Turtle.lua"),
     plush_bear = plush("PlushBear.lua"),
     plush_fox = plush("PlushFox.lua"),
     plush_rabbit = plush("PlushRabbit.lua"),
@@ -132,6 +133,7 @@ return function(dir)
     plush_pig = plush("PlushPig.lua"),
     plush_koala = plush("PlushKoala.lua"),
     plush_raccoon = plush("PlushRaccoon.lua"),
+    plush_turtle = plush("PlushTurtle.lua"),
     gear_bear = gear("GearBear.lua"),
     gear_fox = gear("GearFox.lua"),
     gear_rabbit = gear("GearRabbit.lua"),
@@ -148,6 +150,7 @@ return function(dir)
     gear_pig = gear("GearPig.lua"),
     gear_koala = gear("GearKoala.lua"),
     gear_raccoon = gear("GearRaccoon.lua"),
+    gear_turtle = gear("GearTurtle.lua"),
     punk_bear = punk("PunkBear.lua"),
     punk_fox = punk("PunkFox.lua"),
     punk_rabbit = punk("PunkRabbit.lua"),
@@ -164,6 +167,7 @@ return function(dir)
     punk_pig = punk("PunkPig.lua"),
     punk_koala = punk("PunkKoala.lua"),
     punk_raccoon = punk("PunkRaccoon.lua"),
+    punk_turtle = punk("PunkTurtle.lua"),
     poly_bear = polygon("PolygonBear.lua"),
     poly_fox = polygon("PolygonFox.lua"),
     poly_rabbit = polygon("PolygonRabbit.lua"),
@@ -180,5 +184,6 @@ return function(dir)
     poly_pig = polygon("PolygonPig.lua"),
     poly_koala = polygon("PolygonKoala.lua"),
     poly_raccoon = polygon("PolygonRaccoon.lua"),
+    poly_turtle = polygon("PolygonTurtle.lua"),
   }
 end

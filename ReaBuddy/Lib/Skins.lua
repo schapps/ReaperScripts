@@ -219,6 +219,11 @@ return function(F)
       {id = "blonde", name = "Blonde", fur = 0xF3E8D2FF, light = 0xFFFFFFFF, mask = 0xBD9B74FF, sock = 0xBD9B74FF, line = 0x75593EFF, inner = 0xF3C9B4FF, accent = 0xE88A5AFF, glow = 0xFFEAC0FF, punk = {h = 0xFF5FA2FF, ac = 0x35D6FFFF, halo = 0xFF8FC0FF, tee = 0x35305AFF}},
       {id = "blueberry", name = "Blueberry", fur = 0x8FA0DAFF, light = 0xF2F3FFFF, mask = 0x3F3F86FF, sock = 0x3F3F86FF, line = 0x28285CFF, inner = 0xC8C6F2FF, accent = 0xE87AB0FF, glow = 0xDCDCFFFF, punk = {h = 0xFF4FA3FF, ac = 0xFFD23EFF, halo = 0x6B8CFFFF, tee = 0x2A2560FF}},
     },
+    turtle = {   -- body: the shell
+      {id = "sea", name = "Sea", fur = 0x8CC6B6FF, body = 0x3F7F76FF, light = 0xF4F1D4FF, line = 0x1E4642FF, inner = 0xCBE8DCFF, accent = 0xF2C46AFF, glow = 0xC8FFF0FF, punk = {h = 0x35E6F0FF, ac = 0xFFD23EFF, halo = 0x35E6F0FF, tee = 0x1F5FA8FF}},
+      {id = "painted", name = "Painted", fur = 0x5F6456FF, body = 0x3D4339FF, light = 0xF7B046FF, line = 0x1E2119FF, inner = 0xE9C680FF, accent = 0xE8563AFF, glow = 0xFFE0A0FF, punk = {h = 0xFF4A2BFF, ac = 0xFFD23EFF, halo = 0xFF8A2EFF, tee = 0x2E2238FF}},
+      {id = "tortoise", name = "Tortoise", fur = 0xCDB68CFF, body = F.pattern{0x8E6236FF, spots(0xD9A653FF, FEW, 0.7)}, light = 0xF2E2B8FF, line = 0x4A3220FF, inner = 0xE8D4AAFF, accent = 0xD9A653FF, glow = 0xFFE6B4FF, punk = {h = 0xFFC62EFF, ac = 0x8CB83CFF, halo = 0xFFC62EFF, tee = 0x5A3A22FF}},
+    },
   }
 
   -- Into each style --------------------------------------------------------------
