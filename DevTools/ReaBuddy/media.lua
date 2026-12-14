@@ -36,7 +36,7 @@ local D = dofile(lib .. "Draw.lua")(ImGui)
 local Characters = dofile(lib .. "Characters.lua")(lib)
 local Motion = dofile(lib .. "Motion.lua")
 local Props = dofile(lib .. "Props.lua")
-Motion.EASEL, Motion.ITEM = Props.EASEL, Props.ITEM   -- for the paws to line up with
+Motion.EASEL, Motion.ITEM, Motion.GLASS, Motion.FLAG = Props.EASEL, Props.ITEM, Props.GLASS, Props.FLAG   -- for the paws to line up with
 local Accessories = dofile(lib .. "Accessories.lua")
 local Expressions = dofile(lib .. "Expressions.lua")
 local Brain = dofile(lib .. "Brain.lua")
@@ -82,10 +82,11 @@ function Buddy:at(t, when) return t >= when and t - self.dt < when end
 
 function Buddy:step(t, dt)
   self.dt, self.now = dt, self.now + dt
-  local e, i = {clock = 1e6, greeted = 1e6, clip = self.motion.clip}, {db = -150}
+  local e, i = {clock = 1e6, greeted = 1e6, clip = self.motion.clip, flags = #self.motion.flags}, {db = -150}
   if self.script then self.script(t, self, e, i) end
   local act = self.brain:update(self.now, e)
   if act.stop then self.motion.clip = nil; self.expressions.id = nil end
+  if act.plant then self.motion:plant(act.plant) end
   if act.clip then self.motion:play(act.clip) end
   if act.show then self.expressions:show(act.show) end
   if act.confetti then self:throw_confetti() end
@@ -119,6 +120,7 @@ function Buddy:draw(x, y, scale)
     Props.thumb(D, spot, p, c)
     Props.blanket(D, spot, p, self.c)
   end)
+  Props.scene(D, p, self.motion.flags, c)
   for _, b in ipairs(self.confetti) do
     D.push()
     D.translate(b.x, b.y)
@@ -227,6 +229,15 @@ moment("searching", 6.4, {char = "fox", script = function(t, b, e) e.tool = t > 
 moment("boxing", 5.6, {char = "plush_redpanda", script = function(t, b, e) e.tool = t > 0.3 and t < 4.9 and "box" or nil end})
 moment("painting", 9, {char = "penguin", script = function(t, b, e) e.tool = t > 0.3 and t < 8.3 and "paint" or nil end})
 moment("splitting", 6, {char = "otter", script = function(t, b, e) e.tool = t > 0.3 and t < 5.3 and "split" or nil end})
+moment("focus", 9.6, {char = "bear", script = function(t, b, e, i)   -- a very short round, and the break
+  if b:at(t, 0.4) or b:at(t, 7) then b.motion:flip() end
+  if b:at(t, 4.4) then e.bell = "focus" end
+  e.settling = t > 0.4 and t < 4.1
+  i.glass = t > 0.2 and t < 9.1 and {sand = t < 4.4 and math.max(0, t - 1.5) / 2.9 or t < 7 and 1 or math.max(0, t - 8) / 5, calm = t > 6.8} or nil
+end})
+moment("markers", 8.6, {char = "cat", room = 30, script = function(t, b, e)
+  if b:at(t, 0.4) or b:at(t, 2.8) then e.marked = "marker" elseif b:at(t, 2.2) then e.marked = "region" end
+end})
 moment("dozing", 8.4, {char = "plush_cat", script = function(t, b, e) e.asleep = t > 0.2 and t < 5; e.woke = b:at(t, 5) end})
 moment("break", 7.2, {char = "gear_bear", script = function(t, b, e) e.due = b:at(t, 0.5) end})
 moment("late", 8, {char = "plush_rabbit", script = function(t, b, e, i)

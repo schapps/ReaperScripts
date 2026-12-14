@@ -47,10 +47,10 @@ local D = dofile(lib .. "Draw.lua")(ImGui)
 local Characters = dofile(lib .. "Characters.lua")(lib)
 local Motion = dofile(lib .. "Motion.lua")
 local Props = dofile(lib .. "Props.lua")
-Motion.EASEL, Motion.ITEM = Props.EASEL, Props.ITEM   -- for the paws to line up with
+Motion.EASEL, Motion.ITEM, Motion.GLASS, Motion.FLAG = Props.EASEL, Props.ITEM, Props.GLASS, Props.FLAG   -- for the paws to line up with
 local Accessories = dofile(lib .. "Accessories.lua")
 local Expressions = dofile(lib .. "Expressions.lua")
-local lineup = id == "props" or id == "lineup" or id == "outfits" or id == "held" or id == "items" or id == "expressions" or id == "working" or id == "resting"
+local lineup = id == "timer" or id == "props" or id == "lineup" or id == "outfits" or id == "held" or id == "items" or id == "expressions" or id == "working" or id == "resting"
 local char = assert(Characters[lineup and Characters.order[1] or id], "no character called " .. id)
 
 -- Poses ----------------------------------------------------------------------
@@ -74,6 +74,10 @@ local POSES = {
   {"Nods off", clip = "nodoff", hold = 0.62, i = {sleepy = 0.85, cap = true}}, {"Catches itself", clip = "nodoff", hold = 0.72, i = {sleepy = 0.85, cap = true}}, {"Wide awake, honest", clip = "nodoff", hold = 0.82, i = {sleepy = 0.85, cap = true}},
   {"Sleepy dance", clip = "proud", hold = 0.12, i = {sleepy = 0.85, cap = true}}, {"Tucked in", secs = 3, i = {tuck = true}},
   {"Glass lowered", secs = 11, i = {activity = "search"}}, {"Present", secs = 2, i = {activity = "gift"}},
+  {"Round starts", clip = "flip", hold = 0.5, i = {glass = {sand = 0}}}, {"Focus", secs = 2, i = {glass = {sand = 0.5}}},
+  {"Paused", secs = 2, i = {glass = {sand = 0.3, paused = true}}}, {"On a break", secs = 2, i = {glass = {sand = 0.7, calm = true}}},
+  {"Flag up", clip = "plant", hold = 0.35, plant = {"marker"}}, {"Planted", clip = "plant", hold = 0.6, plant = {"marker"}},
+  {"Region", clip = "plant", hold = 0.6, plant = {"region"}}, {"Three flags", secs = 2.4, plant = {"marker", "region", "marker"}},
   {"Box", secs = 2, i = {activity = "box"}}, {"Painting", secs = 4.4, i = {activity = "paint"}}, {"Snipping", secs = 2.2, i = {activity = "split"}},
 }
 for _, e in ipairs(Motion.EMOTES or {}) do
@@ -89,6 +93,7 @@ local function draw(pose_def, skin, accessories, show, at)
   local i = {}
   for k, v in pairs(pose_def.i or {}) do i[k] = v end
   i.holding, i.turning = (accessories or {}).hand ~= nil, Accessories.turns(accessories or {})
+  for _, kind in ipairs(pose_def.plant or {}) do b:plant(kind) end
   if pose_def.clip then b.hold = pose_def.hold; b:play(pose_def.clip) end
   local pose
   local secs = pose_def.secs or math.max(1.6, Motion.length(pose_def.clip) * (pose_def.hold or 0) + 0.4)
@@ -111,6 +116,7 @@ local function draw(pose_def, skin, accessories, show, at)
     Props.blanket(D, spot, pose, char)
     Accessories.draw(D, accessories or {}, spot, pose, char, c)
   end)
+  Props.scene(D, pose, b.flags, c)
   if show then
     local e = Expressions.new()
     if show == "dots" or show == "zzz" then e:update(0, show); e:update(at or 1.3, show) else e:show(show); e:update(at or 0.6) end
@@ -196,6 +202,19 @@ if id == "expressions" then   -- everyone, with every graphic over their head
     char = Characters[cid]
     for k, e in ipairs(Expressions.IDS) do put(k == 1 and char.name or e, (draw(POSES[1], char.skins[1], nil, e, e == "sparkles" and 0.9 or nil)), 0.6) end
     put("with a hat", (draw(POSES[1], char.skins[1], HAT, "star")), 0.6)
+  end
+  local f = assert(io.open(out_path, "w")); f:write(table.concat(html)); f:close()
+  for _, p in ipairs(problems) do print("  ! " .. p) end
+  return
+end
+if id == "timer" then   -- everyone, with the hourglass and flags
+  local pose = {}
+  for _, p in ipairs(POSES) do pose[p[1]] = p end
+  for _, cid in ipairs(Characters.order) do
+    char = Characters[cid]
+    for k, o in ipairs({{"Round starts"}, {"Focus"}, {"Focus", {back = "wings", hand = "mug"}}, {"Paused"}, {"On a break", nil}, {"Flag up"}, {"Planted"}, {"Region"}, {"Three flags"}, {"Three flags", {back = "cape", hand = "boom"}}}) do
+      put(k == 1 and char.name or o[1], (draw(pose[o[1]], char.skins[1], o[2])), 0.6)
+    end
   end
   local f = assert(io.open(out_path, "w")); f:write(table.concat(html)); f:close()
   for _, p in ipairs(problems) do print("  ! " .. p) end

@@ -8,7 +8,8 @@ local HOURS = {21, 22, 23, 0, 1, 2}   -- bedtimes to pick from
 local function clock(h) return ("%d %s"):format((h - 1) % 12 + 1, h >= 12 and "pm" or "am") end
 
 -- host: {
---   prefs         {size, breaks, late, bedtime, dock_bg = 0xRRGGBB}, read and changed here
+--   prefs         {size, breaks, late, bedtime, focus, short_break, long_break (minutes),
+--                 dock_bg = 0xRRGGBB}, read and changed here
 --   save(key)     keeps one of them
 --   DOCK_BG       the default background
 --   docked()      whether it's docked now
@@ -30,6 +31,11 @@ return function(ImGui, theme, host)
     if changed then set(key, on) end
   end
 
+  local function minutes(label, key, least, most)
+    local changed, n = ImGui.SliderInt(ctx, label, math.floor(prefs[key]), least, most, "%d min", ImGui.SliderFlags_AlwaysClamp)
+    if changed then set(key, n) end
+  end
+
   local function contents()
     local docked = host.docked()
     ImGui.PushItemWidth(ctx, 150)
@@ -47,6 +53,12 @@ return function(ImGui, theme, host)
     ImGui.BeginDisabled(ctx, prefs.dock_bg == host.DOCK_BG)
     if ImGui.Button(ctx, "Reset") then set("dock_bg", host.DOCK_BG) end
     ImGui.EndDisabled(ctx)
+
+    ImGui.SeparatorText(ctx, "Focus timer")
+    minutes("Focus", "focus", 5, 90)
+    minutes("Break", "short_break", 1, 30)
+    minutes("Long break", "long_break", 1, 60)
+    if ImGui.IsItemHovered(ctx) then ImGui.SetTooltip(ctx, "After every 4th round") end
 
     ImGui.SeparatorText(ctx, "Breaks and late nights")
     checkbox("Remind me to take breaks", "breaks")

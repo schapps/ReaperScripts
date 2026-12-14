@@ -7,7 +7,7 @@ local B = {}
 B.__index = B
 
 -- Most important first. Recording comes before everything and allows nothing.
-local LEVEL, RENDER, GREET, SAVE, CUE, BREAK, LATE = 3, 4, 5, 6, 7, 8, 9
+local LEVEL, BELL, RENDER, GREET, SAVE, CUE, BREAK, LATE = 3, 3.5, 4, 5, 6, 7, 8, 9
 
 local GREET_EVERY = 3600      -- seconds, so restarting the script doesn't repeat it
 local THUMBS_EVERY = 600      -- other saves get a nod
@@ -30,12 +30,17 @@ function B.new() return setmetatable({until_t = -1, rank = 99, edits = {}}, B) e
 --   rendering, rendered   rendered: seconds it took, on the frame it finished
 --   recorded           seconds it recorded, on the frame it stopped
 --   saved, edited      on the frame it happened
+--   marked             "marker" or "region", on the frame one was added
+--   flags              how many flags for those are still up
+--   bell               the focus timer ran out: "focus" or "break", until that's been announced
+--   settling           just started a round
 --   tool               activity for the focused tool, from Watch.lua
 --   clip               what it's playing now
 --   asleep, woke, due, stage   see Rest.lua. busy: playing, recording or rendering
 -- }
--- Returns what to start this frame: {clip, show, confetti, greeted, level, rested, stop}. stop
--- means drop whatever reaction is still going; rested, that the break reminder was shown. Afterward: activity, for Motion, and hold, an
+-- Returns what to start this frame: {clip, show, confetti, greeted, level, rested, bell, plant, stop}. stop
+-- means drop whatever reaction is still going; rested, that the break reminder was shown; bell,
+-- to announce it; plant, the flag to put up. Afterward: activity, for Motion, and hold, an
 -- expression that stays for as long as it's set.
 function B:update(now, i)
   local out = {}
@@ -56,6 +61,11 @@ function B:update(now, i)
   -- Good news waits for a quiet moment
   if self.level_waiting and now >= self.until_t and react(LEVEL, 2) then
     out.level, self.level_waiting = true, nil
+  end
+
+  -- So does the focus timer
+  if i.bell and not i.asleep and now >= self.until_t and react(BELL, i.bell == "focus" and 2.8 or 2.2) then
+    out.bell, out.clip = i.bell, i.bell == "focus" and "stretch" or "wave"
   end
 
   if i.rendering then self.render_t = self.render_t or now else self.render_t = nil end
@@ -83,6 +93,11 @@ function B:update(now, i)
     elseif react(SAVE, 0.7) then out.clip = "nod" end
   end
 
+  if i.marked and not i.asleep then   -- one is planted, and the next few join it by themselves
+    if (i.flags or 0) > 0 then out.plant = not blocked and i.marked or nil
+    elseif react(CUE, 1.5) then out.plant, out.clip = i.marked, "plant" end
+  end
+
   if i.clip == "startle" and self.clip ~= "startle" and react(CUE, 1) then out.show = "surprise" end
   self.clip = i.clip
 
@@ -96,7 +111,7 @@ function B:update(now, i)
 
   -- What it's doing in the meantime
   local watching = self.render_t and now - self.render_t >= WATCH_AFTER
-  self.activity = i.present and "gift" or watching and "await" or i.tool or self.focused and "focus" or nil
+  self.activity = i.present and "gift" or watching and "await" or i.tool or self.focused and "focus" or i.settling and "notes" or nil
   if i.recording or i.asleep then self.activity = nil end
   if self.activity == "focus" and not blocked and now >= self.sweat_t then
     self.sweat_t = now + SWEAT_EVERY

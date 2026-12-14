@@ -15,7 +15,7 @@ it's just happy to see you.
 
 **Contents:** [Features](#features) · [Installation](#installation) ·
 [Getting started](#getting-started) · [What it reacts to](#what-it-reacts-to) ·
-[Characters](#characters) · [Friendship and points](#friendship-and-points) ·
+[Focus timer](#focus-timer) · [Characters](#characters) · [Friendship and points](#friendship-and-points) ·
 [The shop](#the-shop) · [Settings](#settings) · [FAQ](#faq) · [For developers](#for-developers)
 
 ## Features
@@ -24,6 +24,7 @@ it's just happy to see you.
 - **Reacts to your session:** playback, recording, saving, rendering, fast editing and more
 - **A number of accessories for each slot** (head, glasses, neck, back and held) that fit every character, plus special skins and 10 emotes
 - **Loadouts:** save your favorite looks and switch between them
+- **Focus timer:** rounds of work and breaks, with an hourglass next to your buddy
 - **Looks out for you:** break reminders, and a buddy that gets sleepy when it's late
 - **Stays out of the way:** no sound, no popups, no stealing focus, and no expressions while you record
 - **Never touches your project:** it only reads what's going on, so there are no undo points and nothing is saved in your RPP
@@ -67,6 +68,7 @@ buddy isn't out yet, it comes out too.
 | **Buddy** | Switch between the characters you have |
 | **Skin** | Change its colors |
 | **Emote** | Pick what a double-click does |
+| **Focus timer** | Start, pause or stop a round. See [Focus timer](#focus-timer) |
 | **Dock** | Dock it, or float it again |
 | **Settings...** | See [Settings](#settings) |
 | **Say goodnight** | Tucks it in, then closes the window |
@@ -100,11 +102,11 @@ Your buddy never speaks. It uses its body and small graphics over its head.
 <tr>
 <td align="center"><img src="images/painting.gif" width="220" alt="A penguin painting a rainbow on an easel"><br><b>Coloring</b><br>Paints a rainbow in rodilab's Color palette</td>
 <td align="center"><img src="images/splitting.gif" width="220" alt="An otter cutting an item up with scissors"><br><b>Splitting</b><br>Snips up an item in REAPER's Dynamic split items window</td>
-<td></td>
+<td align="center"><img src="images/markers.gif" width="220" alt="A cat planting a red flag, with two more popping up next to it"><br><b>Adding markers and regions</b><br>Plants a flag, red for a marker and blue for a region</td>
 </tr>
 </table>
 
-The last five need js_ReaScriptAPI, and only happen while that window has focus.
+Renaming, searching, subprojects, coloring and splitting need js_ReaScriptAPI, and only happen while that window has focus.
 
 ### Rest and late nights
 
@@ -122,6 +124,27 @@ The last five need js_ReaScriptAPI, and only happen while that window has focus.
 - Stepping away from REAPER for five minutes counts as a break and restarts the 90 minutes.
 - Bedtime is 11 pm unless you change it. Late nights end at 5 am.
 - Listening to a long playback, recording or rendering never puts it to sleep.
+
+## Focus timer
+
+Work in rounds with breaks in between, also known as the Pomodoro technique. Right-click
+your buddy and choose **Focus timer > Start round 1**.
+
+<img src="images/focus.gif" width="220" alt="A bear turning over an hourglass, taking notes, then stretching when the sand runs out">
+
+1. Your buddy turns over an hourglass and gets down to work with you for **25 minutes**.
+2. When the sand runs out it stretches, and a **5 minute break** starts. Every fourth break
+   is **15 minutes**.
+3. After the break it waves. The next round starts when you say so, and the hourglass is put
+   away if you don't start one within 10 minutes.
+
+Point at the hourglass to see the time left, or click it to pause, skip ahead, stop or start the
+next round. While paused, it lies on its side. Change the lengths in [Settings](#settings).
+
+- If a round ends while you're recording, your buddy waits until you stop to tell you, and
+  the break starts then.
+- The 90 minute break reminder is off while the timer is in use.
+- Closing ReaBuddy stops the timer.
 
 ## Characters
 
@@ -292,6 +315,7 @@ Right-click your buddy and choose **Settings...** Changes apply right away.
 | **Size** | From half size to 2.5x when floating. When docked, your buddy fills the docker |
 | **Docked** | Docks it, or floats it again |
 | **Docked background** | The color behind your buddy when docked. Type a hex value or click the swatch. **Reset** goes back to `#282828` |
+| **Focus**, **Break**, **Long break** | How long each part of the [focus timer](#focus-timer) is. The long break comes after every fourth round |
 | **Remind me to take breaks** | Turns the break reminder on or off |
 | **Gets sleepy late at night** | Turns late nights on or off |
 | **Bedtime** | When late nights start, from 9 pm to 2 am |

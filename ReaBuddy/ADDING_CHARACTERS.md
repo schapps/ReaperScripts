@@ -33,6 +33,7 @@ All in `Lib/Characters/`.
 - Petted, yawn, cheer: are the paws where they should be, and is the face still visible?
 - Magnifying glass: is it over the eye? If not, set `hands = {peer = {...}}`.
 - Box, easel and scissors (`sheet props`): do the paws line up, and does the easel stay inside the canvas?
+- Hourglass and flags (`HEIGHT=8900 DevTools/ReaBuddy/sheet timer out.png`): does the paw reach them, and do they stay inside the canvas?
 - Startled and swung: does anything come apart or cross over, like long ears?
 - Skins: does the face still read on the darkest and lightest?
 

@@ -1,5 +1,5 @@
 -- @noindex
--- Watches REAPER for things worth reacting to: saves, edits, recordings and renders.
+-- Watches REAPER for things worth reacting to: saves, edits, new markers, recordings and renders.
 -- (Which tool has focus is Watch.lua's job.)
 
 local S = {}
@@ -23,7 +23,7 @@ end
 function S.new() return setmetatable({rendering = false, next_check = 0}, S) end
 
 -- Call every frame. Returns what just happened: {saved = true, edited = true, rendered = seconds
--- it took, recorded = seconds}.
+-- it took, recorded = seconds, marked = "marker" or "region"}.
 -- Afterward: rendering, and play, which is GetPlayState without a render's "playing".
 function S:update(now)
   local e = {}
@@ -59,7 +59,7 @@ function S:update(now)
   if now >= self.next_check then
     self.next_check = now + CHECK
     -- Saving makes a project clean without changing it. Another tab, or an edit, starts over.
-    local p = reaper.EnumProjects(-1)
+    local p, path = reaper.EnumProjects(-1)
     local dirty, change = reaper.IsProjectDirty(p) ~= 0, reaper.GetProjectStateChangeCount(p)
     local same = p == self.tab
     if same and change == self.change and self.dirty and not dirty then e.saved = true end
@@ -67,6 +67,13 @@ function S:update(now)
     local moving = same and change ~= self.change
     if moving and not self.moving and not self:only_selected(p) then e.edited = true end
     self.moving = moving
+    -- More markers than before, which scripts can add without changing the count above.
+    -- Opening a project into this tab brings its own.
+    local _, markers, regions = reaper.CountProjectMarkers(p)
+    if same and path == self.path then
+      e.marked = regions > self.regions and "region" or markers > self.markers and "marker" or nil
+    end
+    self.path, self.markers, self.regions = path, markers, regions
     self.tab, self.change, self.dirty = p, change, dirty
   end
   return e

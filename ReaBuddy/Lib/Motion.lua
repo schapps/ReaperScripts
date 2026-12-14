@@ -43,6 +43,11 @@ M.REST = {
   held = 1,                -- how far out the held accessory is: put away while the paw is busy
   turn = 0,                -- keeps turning, for propellers and keys
   prop = 0, ink = 0,       -- how far out the prop is, and lines written (see Props.lua)
+  glass = 0, sand = 1,     -- the hourglass: how far out it is, and how much has run through
+  calm = 0,                -- its sand is the color for work at 0, for a break at 1
+  flip = 0, tip = 0,       -- being turned over, 0..1; lying on its side while paused
+  flag1 = 0, flag2 = 0, flag3 = 0,   -- flags for new markers and regions: how far out they are
+  flag_up = 0, flag_grip = 0,        -- the first one is still in the air; the paw is on it
 }
 
 -- Moves the hands from where they are toward one of the character's named spots.
@@ -68,14 +73,21 @@ local SPRING = {
   face_x = {10, 1}, face_y = {10, 1}, puff = {16, 0.5}, prop = {17, 0.5}, peer = {16, 1}, thumb = {22, 0.6},
   cans = {15, 0.75}, sleeves = {12, 0.6}, focus = {14, 1},
   doze = {6, 1}, cap = {11, 0.6}, blanket = {8, 0.75},
+  glass = {15, 0.6}, calm = {8, 1}, tip = {11, 0.5},
+  flag1 = {19, 0.5}, flag2 = {19, 0.5}, flag3 = {19, 0.5}, flag_up = {15, 0.7},
   held = {18, 0.6}, feet_swing = {9, 0.25}, hand_lx = {13, 0.7}, hand_ly = {13, 0.7}, hand_rx = {13, 0.7}, hand_ry = {13, 0.7},
 }
 -- Driven directly by their clips
-local DIRECT = {y = true, spin = true, breath = true, ink = true, level = true, roll = true, turn = true}
+local DIRECT = {y = true, spin = true, breath = true, ink = true, level = true, roll = true, turn = true,
+  sand = true, flip = true, flag_grip = true}
 
 local CLIPS = {yawn = 3.6, hop = 0.62, startle = 0.75, twirl = 0.8, land = 0.5, cheer = 1.5,
   thumbs = 1.9, nod = 0.7, proud = 3.4, clap = 2.6,
-  stretch = 2.8, rub = 2.4, nodoff = 6.4}
+  stretch = 2.8, rub = 2.4, nodoff = 6.4,
+  flip = 1.3, plant = 1.5}
+local FLIPPED = 0.75       -- how far into the clip the hourglass is the right way up again
+local FLAGS_FOR = 5        -- seconds the flags stay up after the last new one
+M.MOST_FLAGS = 3
 local CLAP_AFTER = 0.55    -- taking the headphones off comes first
 local CLAPPING = {45, 0.9}  -- springs for hands, or they couldn't keep up
 
@@ -85,7 +97,7 @@ local STARTLE = {peak = -6, rise = 30, after = 1.5, cooldown = 90}
 
 -- Clips that can be done with something in the right paw. For the rest it's put away first.
 local KEEPS_HELD = {twirl = true, hop = true, startle = true, land = true, cheer = true, nod = true, proud = true,
-  nodoff = true, disco = true, headbang = true, pirouette = true}
+  flip = true, nodoff = true, disco = true, headbang = true, pirouette = true}
 
 -- Emotes: dances and poses to pick from in the shop. t: seconds since it started, n: 0..1
 -- through it. They only set pose numbers, so every character can do all of them.
@@ -186,7 +198,7 @@ for _, e in ipairs(M.EMOTES) do
 end
 
 -- Where things are in Props.lua, for the paws to line up with. Set by whoever loads both.
-M.EASEL, M.ITEM = nil, nil
+M.EASEL, M.ITEM, M.GLASS, M.FLAG = nil, nil, nil, nil
 
 -- What it does along with you. n: seconds since it started. Each is lively for a few
 -- seconds and then mostly just holds its prop, so it's a joke and not a distraction.
@@ -347,6 +359,7 @@ function M.new(character)
   self:set_character(character)
   for k, v in pairs(self.rest) do self.pose[k], self.vel[k] = v, 0 end
   self.clip, self.clip_t = nil, 0
+  self.flipping = false
   self.next_blink, self.blink_t = 2, nil
   self.next_look, self.look_x, self.look_y = 3, 0, 0
   self.next_twitch, self.next_yawn = 5, 20
@@ -354,6 +367,7 @@ function M.new(character)
   self.perk, self.startle_cool, self.was_dragging = 0, 0, false
   self.level = 0
   self.turn, self.turn_v = 0, 0
+  self.flags, self.flag_t, self.sand = {}, 0, 1
   self.prop, self.busy_t, self.ink, self.jot, self.next_note = nil, 0, 0, 0, 0
   return self
 end
@@ -371,6 +385,18 @@ end
 
 function M.length(clip) return CLIPS[clip] or 0 end
 
+-- Turns the hourglass over, as soon as its paws are free
+function M:flip() self.flipping = true end
+
+-- Puts up a flag for a new "marker" or "region". The first is planted by hand, and more pop up
+-- next to it. With no room left they just bounce.
+function M:plant(kind)
+  self.flag_t = 0
+  if #self.flags == 0 then self:play("plant") end
+  if #self.flags < M.MOST_FLAGS then self.flags[#self.flags + 1] = kind
+  else for k = 1, #self.flags do self.vel["flag" .. k] = self.vel["flag" .. k] + 5 end end
+end
+
 function M:petted() self.pet = 1.6 end
 
 -- dt: seconds. i: {
@@ -382,6 +408,8 @@ function M:petted() self.pet = 1.6 end
 --   asleep             nobody's there
 --   cap, tuck          wears a nightcap; tucked in for the night
 --   holding, turning   wears something in its paw; something that spins
+--   glass              the hourglass is out: {sand = 0..1 run through, calm = it's a break, paused,
+--                      ready = waiting for the next round}, or nil
 --   activity           what the buddy is doing along with you, like "notes" (see ACTS), or nil
 -- }
 function M:update(dt, i)
@@ -504,6 +532,27 @@ function M:update(dt, i)
   end
   q.ink = self.ink
 
+  -- The hourglass. Until it's been turned over, all of its sand is still at the bottom.
+  local g = i.glass
+  if g then
+    if self.flipping and (i.recording or asleep) then self.flipping = false end
+    if self.flipping and not busy and self.pet <= 0 and self.pose.glass > 0.9 then self.flipping = false; self:play("flip") end
+    local turned = not self.flipping and not (self.clip == "flip" and self.clip_t < FLIPPED * CLIPS.flip)
+    self.sand, self.glass_t = turned and g.sand or 1, (self.glass_t or 0) + dt
+    q.glass, q.calm, q.tip = 1, g.calm and 1 or 0, g.paused and 1 or 0
+    local k = self.glass_t % 15
+    if g.ready and k < 0.7 and not i.recording and not asleep then q.tip = sin(k * 18) * 0.22 end   -- over here
+  else self.flipping, q.calm = false, self.pose.calm end
+  q.sand = self.sand
+
+  -- Flags for markers stay up for a bit
+  self.flag_t = self.flag_t + dt
+  if #self.flags > 0 then
+    local out = self.flag_t < FLAGS_FOR and not i.recording
+    for k = 1, #self.flags do q["flag" .. k] = out and 1 or 0 end
+    if not out and self.pose.flag1 < 0.03 then self.flags = {} end
+  end
+
   -- Headphones for recording, put on and taken off with both hands
   local recording = i.recording or false
   if recording ~= (self.was_recording or false) then self.was_recording, self.cans_t = recording, 0 end
@@ -621,6 +670,23 @@ function M:update(dt, i)
         q.eye_open, q.smile, q.ear_perk = 1, 1, 0.3
         q.face_x, q.face_y, q.head_tilt = k < 0.8 and 0.9 or -0.5, -0.45, k < 0.8 and 0.07 or -0.05
       end
+    elseif self.clip == "flip" then   -- turns the hourglass over
+      local e, turn = envelope(n, 0, 0.22, 0.78, 1), smooth((n - 0.25) / (FLIPPED - 0.25))
+      local a, G = turn * pi, M.GLASS
+      q.flip = n < FLIPPED and turn or 0
+      hands(q, {G.x + 13 + 5 * sin(a), G.y - cos(a) * 13, q.hand_rx, q.hand_ry}, e)
+      q.face_x, q.face_y, q.head_tilt = -0.8 * e, 0.5 * e, -0.06 * e
+      q.lean, q.smile, q.eye_happy = -0.04 * e, 0.8, 0
+    elseif self.clip == "plant" then   -- up with the flag, then into the ground with it
+      local F, down = M.FLAG, n > 0.42
+      local e = envelope(n, 0, 0.14, 0.66, 0.9)
+      q.flag_up, q.flag_grip = down and 0 or 1, n < 0.72 and 1 or 0
+      if n < 0.14 then q.flag1 = 0 end   -- not before the paw is there
+      hands(q, {self.spots.rest[1], self.spots.rest[2], F.x, F.grip - (down and 0 or F.lift)}, e)
+      q.face_x, q.face_y = 0.7 * e, down and 0.4 or -0.3
+      q.squash = down and 0.09 * (1 - n) or -0.04
+      q.smile, q.ear_perk, q.brow = 1, 0.6, down and 0 or 0.6
+      if n > 0.6 then q.eye_happy = 1 end
     elseif self.clip == "nod" then
       q.head_y, q.face_y = q.head_y + sin(n * pi) * 8, sin(n * pi) * 0.9
       q.smile = 0.9
@@ -702,7 +768,7 @@ function M:update(dt, i)
   end
   self.pose.eye_open = clamp(self.pose.eye_open, 0, 1.3)
   self.pose.eye_happy = clamp(self.pose.eye_happy, 0, 1)
-  self.pose.prop, self.pose.held = max(0, self.pose.prop), max(0, self.pose.held)
+  for _, k in ipairs({"prop", "held", "glass", "flag1", "flag2", "flag3"}) do self.pose[k] = max(0, self.pose[k]) end
   self.pose.mouth_open = max(0, self.pose.mouth_open)
   return self.pose
 end
@@ -713,6 +779,7 @@ local REACH = {
   eye_open = 10, eye_happy = 14, brow = 8, mouth_open = 20, smile = 5, blush = 6, tear = 4,
   ear_perk = 8, ear_l = 22, ear_r = 22, feet_drop = 40, feet_swing = 45, puff = 6,
   peer = 40, prop = 45, thumb = 20, cans = 45, sleeves = 30, focus = 10, doze = 25, held = 60, turn = 12, cap = 50, blanket = 70, ink = 30, level = 25, roll = 8,
+  glass = 60, sand = 40, calm = 20, flip = 90, tip = 50, flag1 = 70, flag2 = 70, flag3 = 70, flag_up = 45, flag_grip = 20,
 }
 
 -- How far, in units, the buddy has visibly moved between two poses.

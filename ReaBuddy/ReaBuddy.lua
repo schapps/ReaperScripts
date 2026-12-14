@@ -20,7 +20,7 @@ local D       = dofile(script_dir .. "Lib/Draw.lua")(ImGui)
 local Characters = dofile(script_dir .. "Lib/Characters.lua")(script_dir .. "Lib/")
 local Motion  = dofile(script_dir .. "Lib/Motion.lua")
 local Props   = dofile(script_dir .. "Lib/Props.lua")
-Motion.EASEL, Motion.ITEM = Props.EASEL, Props.ITEM   -- for the paws to line up with
+Motion.EASEL, Motion.ITEM, Motion.GLASS, Motion.FLAG = Props.EASEL, Props.ITEM, Props.GLASS, Props.FLAG   -- for the paws to line up with
 local Accessories = dofile(script_dir .. "Lib/Accessories.lua")
 local Progress = dofile(script_dir .. "Lib/Progress.lua")
 local X       = dofile(script_dir .. "Lib/Draw.lua")(ImGui)   -- a layer of its own for effects, so they don't redraw the buddy
@@ -29,6 +29,7 @@ local session = dofile(script_dir .. "Lib/Session.lua").new()
 local brain   = dofile(script_dir .. "Lib/Brain.lua").new()
 local Rest    = dofile(script_dir .. "Lib/Rest.lua")
 local rest    = Rest.new()
+local Timer   = dofile(script_dir .. "Lib/Timer.lua")
 
 local EXT = "SPS_ReaBuddy"
 local function get_num(key, default) return tonumber(reaper.GetExtState(EXT, key)) or default end
@@ -52,7 +53,11 @@ local prefs    = {            -- what the settings window changes
   late    = get_num("late", 1) == 1,        -- gets sleepy at night
   bedtime = get_num("bedtime", Rest.BEDTIME),
   dock_bg = math.floor(get_num("dock_bg", DOCK_BG)) & 0xFFFFFF,
+  focus   = get_num("focus", Timer.FOCUS),   -- minutes
+  short_break = get_num("short_break", Timer.SHORT),
+  long_break  = get_num("long_break", Timer.LONG),
 }
+local timer   = Timer.new(prefs)
 local goodnight               -- when it was tucked in; closes soon after
 local dock     = get_num("dock", 0)
 local set_dock = dock ~= 0 and dock or nil
@@ -202,10 +207,10 @@ local function draw_bubble(dl, dt, cx, bottom, left, right, scale)
   bubble.t = bubble.t + dt
   if bubble.t > bubble.length then bubble = nil return end
   local fade = math.max(0, math.min(1, bubble.t * 6, (bubble.length - bubble.t) * 3))
-  local font = ImGui.GetFontSize(ctx)
   local px = math.max(11, 13 * math.min(scale, 1.6))
+  ImGui.PushFont(ctx, nil, px)
   local tw, th = ImGui.CalcTextSize(ctx, bubble.text)
-  tw, th = tw * px / font, th * px / font
+  ImGui.PopFont(ctx)
   local pad = px * 0.6
   local x0 = math.max(left + 2, math.min(right - tw - pad * 2 - 2, cx - tw / 2 - pad))
   local y0 = bottom - th - pad * 1.4
@@ -277,6 +282,12 @@ local function attach(spot)
   end
 end
 
+local function start_round() timer:start(os.time()); buddy:flip() end
+local function next_phase()   -- on to the break, or ready for the next round
+  timer:next(os.time())
+  if timer.phase == "break" then buddy:flip(); rest:reminded(os.time()) end
+end
+
 -- Test hook: the bridge sets this to try things without a mouse.
 local function dev_commands()
   local cmd = reaper.GetExtState(EXT, "dev")
@@ -310,13 +321,33 @@ local function dev_commands()
   elseif key == "nomouse" then dev_nomouse = val == "1"
   elseif key == "idle" then rest.there_t, rest.worked_t = os.time() - tonumber(val), os.time() - tonumber(val)
   elseif key == "worked" then rest.start_t = os.time() - tonumber(val) * 60   -- minutes
+  elseif key == "timer" then   -- start, pause, next, stop, or seconds left
+    if val == "start" then start_round() elseif val == "next" then next_phase()
+    elseif tonumber(val) then timer.from = os.time() - timer.length + tonumber(val)
+    else timer[val](timer, os.time()) end
   elseif key == "goodnight" then goodnight = reaper.time_precise()
   elseif key == "show" then expressions:show(val)
-  elseif key == "event" then dev_event = val   -- saved, rendered (over 5 s), short (render), recorded, edited (lots), opened, level
+  elseif key == "event" then dev_event = val   -- saved, rendered (over 5 s), short (render), recorded, edited (lots), opened, level, marker, region
   elseif key == "recording" then dev_recording = val == "1"
   elseif key == "spots" then show_spots = not show_spots
   elseif key == "quit" then running = false
   else buddy.hold = tonumber(val); buddy:play(key) end   -- e.g. yawn, or yawn=0.5 to freeze halfway
+end
+
+local function timer_menu()
+  local now = os.time()
+  if timer.phase ~= "off" then ImGui.TextDisabled(ctx, timer:status(now)) end
+  if not timer:running() then
+    if ImGui.MenuItem(ctx, ("Start round %d (%d min)"):format(timer.round + 1, prefs.focus)) then start_round() end
+  elseif not timer.due then
+    if ImGui.MenuItem(ctx, timer.paused and "Resume" or "Pause") then timer:pause(now) end
+    if timer.phase == "focus" then
+      if ImGui.MenuItem(ctx, "Skip to the break") then next_phase() end
+    elseif ImGui.MenuItem(ctx, ("Start round %d"):format(timer.round + 1)) then start_round() end
+  end
+  if timer.phase ~= "off" and ImGui.MenuItem(ctx, "Stop") then timer:stop() end
+  ImGui.Separator(ctx)
+  if ImGui.MenuItem(ctx, "Change lengths...") then settings.open = true end
 end
 
 local function menu()
@@ -355,6 +386,7 @@ local function menu()
     end
     ImGui.EndMenu(ctx)
   end
+  if ImGui.BeginMenu(ctx, "Focus timer") then timer_menu(); ImGui.EndMenu(ctx) end
   if ImGui.MenuItem(ctx, "Dock", nil, docked) then
     set_dock = docked and 0 or -1
   end
@@ -419,8 +451,20 @@ local function frame(dt)
   local ux, uy = (mx - gx) / scale, (my - gy) / scale   -- cursor in buddy units
 
   -- Mouse
-  over = char.hit(buddy.pose, ux, uy)
+  local G = Props.GLASS
+  local on_glass = not press and buddy.pose.glass > 0.5 and math.abs(ux - G.x) < G.reach and math.abs(uy - G.y) < G.tall
+  over = on_glass and "glass" or char.hit(buddy.pose, ux, uy)
   local hovered = over and ImGui.IsWindowHovered(ctx)
+  if hovered and on_glass then
+    ImGui.SetMouseCursor(ctx, ImGui.MouseCursor_Hand)
+    if ImGui.IsMouseClicked(ctx, 0) or ImGui.IsMouseClicked(ctx, 1) then ImGui.OpenPopup(ctx, "timer")
+    elseif timer.phase ~= "off" and not menu_open then
+      local cc, vc = theme.Push(ctx)
+      ImGui.SetTooltip(ctx, timer:status(os.time()) .. "\nClick: timer menu")
+      theme.Pop(ctx, cc, vc)
+    end
+    hovered = false   -- the rest is for the buddy itself
+  end
   if hovered and ImGui.IsMouseClicked(ctx, 0) then press = {x = mx, y = my, emote = cmd_down()} end
   if press and not ImGui.IsMouseDown(ctx, 0) then
     if not grab then
@@ -470,6 +514,7 @@ local function frame(dt)
   elseif dev_event == "recorded" then event.recorded = 30
   elseif dev_event == "edited" then event.edited = true; for _ = 1, 19 do brain:update(now, {edited = true}) end
   elseif dev_event == "opened" then opened = true; set_ext("greeted", 0)
+  elseif dev_event == "marker" or dev_event == "region" then event.marked = dev_event
   elseif dev_event == "level" then progress.leveled = progress.level end
   dev_event = nil
 
@@ -478,8 +523,10 @@ local function frame(dt)
   local woke = rest:update(os.time(), {
     mouse = dev_nomouse and 0 or mouse_x * 100000 + mouse_y, change = reaper.GetProjectStateChangeCount(0), cursor = reaper.GetCursorPosition(),
     busy = busy, away = reaper.JS_Window_GetForeground ~= nil and not (reaper.JS_Window_GetForeground() or reaper.JS_Window_GetFocus()),
-    hour = hour, bedtime = prefs.late and prefs.bedtime or nil, breaks = prefs.breaks,
+    hour = hour, bedtime = prefs.late and prefs.bedtime or nil,
+    breaks = prefs.breaks and timer.phase == "off",   -- the timer has its own
   })
+  timer:update(os.time(), rest.asleep)
   if goodnight and now - goodnight > 5 then running = false end
 
   -- How to react to all that
@@ -489,7 +536,8 @@ local function frame(dt)
     recording = recording, hands = grab ~= nil or now < hands_until or goodnight ~= nil,
     leveled = progress.leveled ~= nil, present = present ~= nil,
     rendering = session.rendering, rendered = event.rendered, saved = event.saved,
-    recorded = event.recorded, edited = event.edited,
+    recorded = event.recorded, edited = event.edited, marked = event.marked, flags = #buddy.flags,
+    bell = timer.due and timer.phase or nil, settling = timer:settling(os.time()),
     tool = watch.update(now), clip = buddy.clip,
     asleep = rest.asleep, woke = woke, due = rest.due, stage = rest.stage, busy = busy,
   })
@@ -499,6 +547,7 @@ local function frame(dt)
     if reaction and buddy.clip == reaction then buddy.clip = nil end
     expressions:clear()
   end
+  if act.plant then buddy:plant(act.plant) end
   if act.clip then buddy:play(act.clip); reaction = act.clip end
   if act.show then expressions:show(act.show) end
   if act.confetti then throw_confetti() end
@@ -507,6 +556,14 @@ local function frame(dt)
     if rest.sleepy > 0 then buddy.next_yawn = buddy.t + Motion.length("wave") + 0.8 end   -- up late: hi, then a yawn
   end
   if act.rested then rest:reminded(os.time()) end
+  if act.bell == "focus" then
+    local round = timer.round
+    next_phase()
+    say(("Round %d done!\nTime for a %d minute break"):format(round, timer.length // 60), 7)
+  elseif act.bell == "break" then
+    next_phase()
+    say(("Ready for round %d?"):format(timer.round + 1), 7)
+  end
   if act.level then
     if not present then buddy:play("cheer"); reaction = "cheer" end
     say(("Friendship level %d!"):format(new_level) .. (present and "\nThis is for you!" or ""), 6)
@@ -519,6 +576,8 @@ local function frame(dt)
     dragging = grab ~= nil, drag_vx = drag_vx,
     playing = play & 1 == 1, recording = recording, edited = event.edited, db = play & 1 == 1 and master_db() or -150,
     sleepy = rest.sleepy, cap = rest.stage >= 2, asleep = rest.asleep, tuck = goodnight ~= nil,
+    glass = timer.phase ~= "off" and {sand = timer:sand(os.time()), calm = timer.phase ~= "focus",
+                                      paused = timer.paused ~= nil, ready = timer.phase == "ready"} or nil,
   })
 
   -- Working out the drawing is most of the CPU use, so reuse the last one until something
@@ -535,6 +594,7 @@ local function frame(dt)
     D.translate(gx, gy)
     D.scale(scale)
     char.draw(D, colors, pose, not grab, attach)
+    Props.scene(D, pose, buddy.flags, colors)
     drawn.gx, drawn.gy, drawn.scale, drawn.colors = gx, gy, scale, colors
     drawn.spots, drawn.prop, drawn.grab = show_spots, buddy.prop, grab ~= nil
     for k, v in pairs(pose) do drawn.pose[k] = v end
@@ -552,13 +612,16 @@ local function frame(dt)
 
   draw_bubble(dl, dt, gx, gy + (char.top - 18) * scale, x0, x0 + w, scale)
 
-  menu_open = ImGui.IsPopupOpen(ctx, "menu")
-  if menu_open then
-    local cc, vc = theme.Push(ctx)
-    ImGui.PushStyleVar(ctx, ImGui.StyleVar_WindowPadding, 8, 8)
-    if ImGui.BeginPopup(ctx, "menu") then menu(); ImGui.EndPopup(ctx) end
-    ImGui.PopStyleVar(ctx)
-    theme.Pop(ctx, cc, vc)
+  menu_open = false
+  for id, contents in pairs({menu = menu, timer = timer_menu}) do
+    if ImGui.IsPopupOpen(ctx, id) then
+      menu_open = true
+      local cc, vc = theme.Push(ctx)
+      ImGui.PushStyleVar(ctx, ImGui.StyleVar_WindowPadding, 8, 8)
+      if ImGui.BeginPopup(ctx, id) then contents(); ImGui.EndPopup(ctx) end
+      ImGui.PopStyleVar(ctx)
+      theme.Pop(ctx, cc, vc)
+    end
   end
 
   ImGui.End(ctx)
@@ -579,8 +642,8 @@ local function loop()
   settings.draw()
   frames = frames + 1
   cost = cost + ((reaper.time_precise() - now) * 1000 - cost) * 0.03
-  reaper.SetExtState(EXT, "dev_state", ("press=%s grab=%s over=%s clip=%s activity=%s show=%s db=%.0f cost=%.2fms frames=%d redraws=%d"):format(
-    press ~= nil, grab ~= nil, over, buddy.clip, activity, expressions.id or expressions.holding, master_db(), cost, frames, redraws), false)
+  reaper.SetExtState(EXT, "dev_state", ("press=%s grab=%s over=%s clip=%s activity=%s show=%s timer=%s flags=%d db=%.0f cost=%.2fms frames=%d redraws=%d"):format(
+    press ~= nil, grab ~= nil, over, buddy.clip, activity, expressions.id or expressions.holding, timer.phase == "off" and "off" or timer:status(os.time()), #buddy.flags, master_db(), cost, frames, redraws), false)
   if running then reaper.defer(loop) end
 end
 

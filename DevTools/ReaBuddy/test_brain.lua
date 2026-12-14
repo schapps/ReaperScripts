@@ -116,6 +116,24 @@ end
 is("break waits for a thumbs up", run{{0, {saved = true}}, {1, {due = true}}}.rested, nil)
 is("a save can interrupt tea", run{{0, {due = true}}, {2, {saved = true}}}.clip, "thumbs")
 
+-- Focus timer
+o = run{{0, {bell = "focus"}}}; is("round done", o.bell, "focus"); is("stretches after a round", o.clip, "stretch")
+o = run{{0, {bell = "break"}}}; is("break over", o.bell, "break"); is("waves", o.clip, "wave")
+for _, w in ipairs{{"recording", {bell = "focus", recording = true}}, {"petted", {bell = "focus", hands = true}}, {"asleep", {bell = "break", asleep = true}}, {"another reaction", {bell = "focus", saved = true, leveled = true}}} do
+  o, b = run{{0, w[2]}}; is("timer waits: " .. w[1], o.bell, nil); is("timer after: " .. w[1], run({{9, {bell = "focus"}}}, b).bell, "focus")
+end
+is("not held up by playback or a tool", run{{0, {bell = "focus", busy = true, tool = "notes"}}}.bell, "focus")
+o, b = run{{0, {settling = true}}}; is("gets down to work", b.activity, "notes")
+o, b = run{{0, {settling = true, tool = "search"}}}; is("tool over settling", b.activity, "search")
+
+-- Markers
+o, b = run{{0, {marked = "marker"}}}; is("plants a flag", o.clip, "plant"); is("for a marker", o.plant, "marker")
+o = run({{0.5, {marked = "region", flags = 1}}}, b); is("another joins it", o.plant, "region"); is("by itself", o.clip, nil)
+for _, w in ipairs{"recording", "hands", "asleep"} do
+  for flags = 0, 1 do o = run{{0, {marked = "marker", [w] = true, flags = flags}}}; is("no flag: " .. w, o.plant or o.clip, nil) end
+end
+o = run{{0, {rendered = 30}}, {1, {marked = "marker"}}}; is("no flag during the dance", o.plant, nil)
+
 -- Late at night: counts what it does in an hour
 local function night(stage, extra)
   local b2, n, shows = Brain.new(), {rub = 0, nodoff = 0}, {}

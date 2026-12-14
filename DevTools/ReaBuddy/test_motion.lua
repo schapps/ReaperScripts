@@ -34,5 +34,21 @@ is("a very loud hit during music", startles(20, function(t) return t > 10 and t 
 is("not again for a while", startles(80, function(t) return t % 20 > 10 and t % 20 < 10.5 and -2 or -50 end), 1)
 is("again later", startles(125, function(t) return (t > 10 and t < 10.5 or t > 120 and t < 120.5) and -2 or -50 end), 2)
 
+-- The hourglass and flags
+local Props = dofile(lib .. "Props.lua")
+Motion.GLASS, Motion.FLAG = Props.GLASS, Props.FLAG
+local function run(m, secs, i) for _ = 1, secs * 30 do m:update(1 / 30, i) end return m.pose end
+local m = Motion.new(Characters.bear)
+local g = {sand = 0.01}
+m:flip()
+is("sand at the bottom before it's turned", run(m, 0.2, {glass = g}).sand, 1)
+run(m, 2.5, {glass = g}); is("turned", m.pose.sand, 0.01); is("upright", m.pose.flip, 0); is("clip over", m.clip, nil)
+m:flip(); run(m, 0.2, {glass = g, recording = true}); is("sits still while recording", m.clip, nil); is("turned anyway", m.pose.sand, 0.01)
+run(m, 2, {}); is("put away", m.pose.glass < 0.01, true)
+m:plant("marker"); is("plants", m.clip, "plant"); run(m, 2, {}); m:plant("region"); is("the next pops up", m.clip, nil); is("two flags", #m.flags, 2)
+for _ = 1, 9 do m:plant("marker") end; is("no more than fit", #m.flags, Motion.MOST_FLAGS)
+run(m, 4, {}); is("still up", #m.flags, 3); run(m, 3, {}); is("gone", #m.flags, 0)
+m:plant("marker"); run(m, 2, {}); run(m, 2, {recording = true}); is("gone for a recording", #m.flags, 0)
+
 print(("%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0)

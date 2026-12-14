@@ -251,6 +251,87 @@ function Props.blanket(D, spot, p, char)
   D.pop()
 end
 
+-- Things on the ground around the buddy, so they don't move along with it --------------------
+
+-- The focus timer's hourglass. y: its middle
+Props.GLASS = {x = -91, y = -29, reach = 20, tall = 31}
+local WOOD, WOOD_EDGE = 0xB9793FFF, 0x6B4322FF
+
+-- Half the width of the glass at a distance from the middle
+local function bulb(y) return 2 + 10.5 * math.sqrt(min(1, math.abs(y) / 17)) end
+
+-- The part of the glass between two heights, y0 above y1
+local function sand(D, y0, y1, col)
+  if y1 - y0 < 0.4 then return end
+  local pts = {}
+  for k = 0, 6 do local y = y0 + (y1 - y0) * k / 6; pts[#pts + 1] = bulb(y) - 1.6; pts[#pts + 1] = y end
+  for k = 6, 0, -1 do local y = y0 + (y1 - y0) * k / 6; pts[#pts + 1] = 1.6 - bulb(y); pts[#pts + 1] = y end
+  D.shape(pts, col, nil, nil, true)
+end
+
+local function hourglass(D, p)
+  local G = Props.GLASS
+  D.ellipse(G.x, 0, 19 * p.glass, 3.6 * p.glass, 0x00000030)
+  D.translate(G.x, 0)
+  D.scale(p.glass)
+  D.translate(0, G.y + 10 * min(1, math.abs(p.tip)))   -- lower when it lies down
+  D.rotate(p.flip * math.pi + p.tip * math.pi / 2)
+  local col = D.mix(0xF2A93BFF, 0x5FC2B0FF, max(0, min(1, p.calm)))
+  local glass = {}
+  for k = -6, 6 do glass[#glass + 1] = bulb(k / 6 * 22); glass[#glass + 1] = k / 6 * 22 end
+  for k = 6, -6, -1 do glass[#glass + 1] = -bulb(k / 6 * 22); glass[#glass + 1] = k / 6 * 22 end
+  D.shape(glass, 0xDDF1FAB0, 0x5D7886FF, 1.8, true)
+  -- The level goes by volume, roughly, so it's quick near the neck and slow where it's wide
+  local done = max(0, min(1, p.sand))
+  sand(D, -17 * (1 - done) ^ 0.6, -0.5, col)
+  sand(D, 21 - 17 * (1 - (1 - done) ^ 0.6), 21, col)
+  if done > 0 and done < 1 and math.abs(p.tip) < 0.5 then D.line({0, -2, 0, 20}, col, 1.8) end
+  D.curve(-7.5, -17, -9, -11, -5, -6, 0xFFFFFFB0, 1.8)
+  for q = -1, 1, 2 do
+    D.line({q * 14.5, -24, q * 14.5, 24}, WOOD_EDGE, 4.2)
+    D.line({q * 14.5, -24, q * 14.5, 24}, WOOD, 2)
+    D.shape({-18.5, q * 25 - 3.4, 18.5, q * 25 - 3.4, 18.5, q * 25 + 3.4, -18.5, q * 25 + 3.4}, WOOD, WOOD_EDGE, 1.6)
+  end
+end
+
+-- Flags for new markers and regions, the first one planted by hand. A marker gets a pennant,
+-- a region a wide banner between two poles.
+Props.FLAG = {x = 70, grip = -27, lift = 34, tall = 62}
+local SPOTS = {{0, 0, 1}, {14, -3, 1.24}, {29, 1, 0.8}}   -- x and y from the first one, and size
+local function flag(D, kind)
+  local top = -Props.FLAG.tall
+  D.line({0, 0, 0, top}, 0x6A5A4AFF, 4.4)
+  D.line({0, 0, 0, top}, 0xE9DCC3FF, 2.2)
+  if kind == "region" then
+    D.blob({1, top + 3, 8, top + 1, 16, top + 5, 23, top + 3, 23, top + 21, 16, top + 23, 8, top + 19, 1, top + 21}, 0x4FA3E3FF, 0x22567FFF, 1.6)
+    D.line({7, top + 8, 5, top + 11.5, 7, top + 15}, 0xFFFFFFFF, 2)
+    D.line({17, top + 9.5, 19, top + 13, 17, top + 16.5}, 0xFFFFFFFF, 2)
+    D.line({6, top + 11.5, 18, top + 13}, 0xFFFFFFFF, 2)
+  else
+    D.shape({1, top + 2, 22, top + 11, 1, top + 21}, 0xEE5A4FFF, 0x8C2A25FF, 1.6)
+  end
+  D.ellipse(0, top - 1, 3, 3, 0xFFD257FF, 0x9A6E1EFF, 1.2)
+end
+
+-- flags: the kind of each one that's up, from Motion.lua. The transform is at 0,0 on the ground.
+function Props.scene(D, p, flags, c)
+  if p.glass > 0.02 then D.push(); hourglass(D, p); D.pop() end
+  local F = Props.FLAG
+  for _, k in ipairs({2, 3, 1}) do   -- back to front
+    local out = p["flag" .. k] * SPOTS[k][3]
+    if flags[k] and out > 0.02 then
+      D.push()
+      D.translate(F.x + SPOTS[k][1], SPOTS[k][2] - (k == 1 and p.flag_up * F.lift or 0))
+      if k > 1 or p.flag_up < 0.3 then D.ellipse(0, 0, 7 * out, 2.4 * out, 0x00000038) end
+      D.rotate(k == 2 and 0.08 or k == 3 and -0.03 or 0.04)
+      D.scale(out)
+      flag(D, flags[k])
+      D.pop()
+    end
+  end
+  if #flags > 0 and p.flag_grip > 0.5 then paw(D, c, p.hand_rx, p.hand_ry, 9.5) end
+end
+
 function Props.draw(D, activity, spot, p, c)
   local f = p.prop > 0.02 and Props[activity] and Props[activity][spot]
   if not f then return end

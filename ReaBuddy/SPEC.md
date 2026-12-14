@@ -43,6 +43,8 @@ What's built and what's still to come is under "Development phases".
 | Project saved | Small thumbs up |
 | Render running | Watches with anticipation |
 | Render ends | Confetti and a proud dance |
+| Marker or region added | Plants a flag; the next few pop up next to it |
+| Focus timer | Turns over an hourglass, stretches when a round is done and waves when the break is over |
 | Lots of edits in a short time | Focused face, sleeves rolled up |
 | About 90 minutes of continuous work | Stretches and suggests a break, once |
 | No activity for 5 minutes | Dozes off, then wakes happily when you return |
@@ -126,7 +128,7 @@ Built (`Lib/Shop.lua`, right-click > Shop and wardrobe). It's one window for buy
 1. **Buddy**: the main window. Floats with no title bar and a transparent background by default, and can be docked. Scales with its size.
 2. **Wardrobe**: buddy preview on the left, slots and items on the right. Locked items appear as silhouettes with the level that unlocks them.
 3. **Stats**: friendship, time together, renders, recordings, days worked together. Framed as memories, not productivity scores.
-4. **Settings** (`Lib/Settings.lua`, right-click > Settings): size, docking, docked background color (#282828 by default), break reminders, late nights and bedtime. Not built yet: name, reduced motion, start with REAPER, reset.
+4. **Settings** (`Lib/Settings.lua`, right-click > Settings): size, docking, docked background color (#282828 by default), focus timer lengths, break reminders, late nights and bedtime. Not built yet: name, reduced motion, start with REAPER, reset.
 
 Wardrobe, Stats and Settings use the shared `Common/ReaImGuiTheme.lua`.
 
@@ -149,6 +151,7 @@ ReaBuddy/
   ReaBuddy Shop and Wardrobe.lua   second action: asks the main one to open the shop, starting it if needed
   Lib/Session.lua           watches REAPER for saves, edits, recordings and renders
   Lib/Rest.lua              idle time, breaks and bedtime
+  Lib/Timer.lua             the focus timer's rounds and breaks
   Lib/Watch.lua             which tool has focus
   Lib/Brain.lua             events -> mood, animation, expressions, with cooldowns
   Lib/Progress.lua          points, levels, unlocks, save file
@@ -277,6 +280,20 @@ Still open: whether 20 edits a minute feels right in normal use.
 - **Options**: break reminders, late nights and bedtime (9 pm to 2 am) are in the settings window.
 
 Timing is in `Lib/Rest.lua`, tested with a fake clock by `DevTools/ReaBuddy/test_rest.lua`. `DevTools/ReaBuddy/sheet resting` draws all of it on everyone. Asleep it redraws about a third as often as awake, and costs about the same with the Zzz.
+
+## Focus timer and flags (built 2026-12-13)
+
+**Focus timer** (`Lib/Timer.lua`, right-click > Focus timer): 25 minutes of work, a 5 minute break, and a 15 minute one after every fourth round. The lengths are in the settings.
+
+- **An hourglass** stands next to the buddy, with amber sand for work and teal for breaks. It lies on its side while paused. The buddy turns it over at each start and takes notes for the first few seconds of a round.
+- **Nothing starts a round by itself.** After a break the hourglass wiggles every 15 seconds, and is put away after 10 minutes.
+- **The end of a phase waits** for recording, petting and other reactions, and the break starts once it's been announced. It uses a short label, since it carries information. Playback and tools don't hold it up.
+- If nobody's there when a round ends, the break starts quietly. The end of a break waits until they're back.
+- It replaces the 90 minute reminder while it's on. It earns nothing extra, and isn't kept when the script closes.
+
+**Flags**: adding a marker plants a red pennant, and a region a blue banner. While one is up, more pop up next to it, three at most, and they're gone 5 seconds after the last one. Nothing while recording. `Lib/Session.lua` compares how many there are, since adding one from a script doesn't raise `GetProjectStateChangeCount` (**TESTED**). Opening a project in the same tab doesn't count.
+
+The hourglass and flags are drawn by `Props.scene`, on the ground instead of on the body, so they don't sway along. `DevTools/ReaBuddy/sheet timer` draws them with everyone, and `test_timer.lua` tests the timer with a fake clock.
 
 ## Next, in order
 
