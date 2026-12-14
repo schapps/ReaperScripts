@@ -281,7 +281,11 @@ return function(ImGui)
   -- fill(array) supplies the pixels (0xRRGGBBAA). key: 1, 2... for each one in a drawing
   local pictures = {}
   local STEP = 64
+  -- D.hold: leaves the pictures out. ReaImGui 0.10 fails an assertion (tex->Updates.Size == 0)
+  -- and closes the context when a picture is drawn as the window docks or floats.
+  D.hold = false
   local function show(list, pic, ...)
+    if D.hold then return end
     if not pic.image or not ImGui.ValidatePtr(pic.image, "ImGui_Image*") then   -- thrown away when unused for a while
       pic.image, pic.fresh = ImGui.CreateImageFromSize(pic.across, pic.down), true
     end

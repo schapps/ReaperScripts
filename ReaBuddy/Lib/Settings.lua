@@ -8,11 +8,12 @@ local HOURS = {21, 22, 23, 0, 1, 2}   -- bedtimes to pick from
 local function clock(h) return ("%d %s"):format((h - 1) % 12 + 1, h >= 12 and "pm" or "am") end
 
 -- host: {
---   prefs         {size, breaks, late, bedtime, focus, short_break, long_break (minutes),
---                 dock_bg = 0xRRGGBB}, read and changed here
+--   prefs         {size, opacity (0.2 to 1), solid, breaks, late, bedtime, focus, short_break,
+--                 long_break (minutes), dock_bg = 0xRRGGBB}, read and changed here
 --   save(key)     keeps one of them
 --   DOCK_BG       the default background
 --   docked()      whether it's docked now
+--   can_fade      whether js_ReaScriptAPI is there to make it see-through
 --   dock(on)
 -- }
 return function(ImGui, theme, host)
@@ -44,6 +45,20 @@ return function(ImGui, theme, host)
     ImGui.BeginDisabled(ctx, docked)   -- docked, it fills the docker
     local changed, size = ImGui.SliderDouble(ctx, "Size", prefs.size, 0.5, 2.5, "%.1fx")
     if changed then set("size", size) end
+    ImGui.BeginDisabled(ctx, not host.can_fade)
+    local moved, pct = ImGui.SliderInt(ctx, "Opacity", math.floor(prefs.opacity * 100 + 0.5), 20, 100, "%d%%", ImGui.SliderFlags_AlwaysClamp)
+    if moved then set("opacity", pct / 100) end
+    ImGui.EndDisabled(ctx)
+    if ImGui.IsItemHovered(ctx, ImGui.HoveredFlags_AllowWhenDisabled) then
+      ImGui.SetTooltip(ctx, host.can_fade and "Lower it to see REAPER behind your buddy while it's floating"
+        or "Needs js_ReaScriptAPI. Install it from ReaPack")
+    end
+    ImGui.BeginDisabled(ctx, not host.can_fade or prefs.opacity >= 1)
+    checkbox("Solid while it reacts", "solid")
+    ImGui.EndDisabled(ctx)
+    if ImGui.IsItemHovered(ctx, ImGui.HoveredFlags_AllowWhenDisabled) then
+      ImGui.SetTooltip(ctx, "Fades in when it reacts, talks or is under the mouse,\nthen back to the opacity above")
+    end
     ImGui.EndDisabled(ctx)
     local toggled, on = ImGui.Checkbox(ctx, "Docked", docked)
     if toggled then host.dock(on) end

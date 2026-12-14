@@ -23,6 +23,9 @@ local RUB_EVERY, NOD_EVERY = {180, 360}, {240, 480}   -- late at night, somewher
 
 function B.new() return setmetatable({until_t = -1, rank = 99, edits = {}}, B) end
 
+-- Whether a reaction is still playing. The late night ones don't count: they're the buddy's own.
+function B:reacting(now) return now < self.until_t and self.rank < LATE end
+
 -- now: seconds. i: {
 --   opened             the script just started; clock and greeted: os.time now and last greeting
 --   recording, hands   hands: picked up, petted, or doing something the user asked for

@@ -1,6 +1,6 @@
 -- @description ReaBuddy
 -- @author Stephen Schappler
--- @version 0.7.2
+-- @version 0.8.0
 -- @about
 --   # ReaBuddy
 --
@@ -24,6 +24,8 @@
 --   [nomain] Lib/*.lua
 --   [nomain] Lib/Characters/*.lua
 -- @changelog
+--   12/14/26 v0.8.0 - New Opacity setting makes your buddy see-through while floating, so you can see REAPER behind it (needs js_ReaScriptAPI). With "Solid while it reacts" on, it turns solid while it reacts, talks or is under the mouse, then fades back.
+--   12/14/26 v0.8.0 - Fixed ReaBuddy closing with an "ImGui programming error" when a polygon-style buddy was docked or floated again.
 --   12/14/26 v0.7.2 - Fixed an "ImGui_EndChild: Missing EndTabBar()" error in the shop when its window was very short, for example docked in a thin docker.
 --   12/14/26 v0.7.1 - Speech bubble text is bigger and uses a bold comic-style font.
 --   12/14/26 v0.7.0 - Everyone now starts with 200 points, enough to pick any buddy right away. Existing saves get them once too.
@@ -87,6 +89,8 @@ local prefs    = {            -- what the settings window changes
   late    = get_num("late", 1) == 1,        -- gets sleepy at night
   bedtime = get_num("bedtime", Rest.BEDTIME),
   dock_bg = math.floor(get_num("dock_bg", DOCK_BG)) & 0xFFFFFF,
+  opacity = math.max(0.2, math.min(1, get_num("opacity", 1))),   -- when floating
+  solid   = get_num("solid", 1) == 1,       -- goes solid while it reacts, when see-through
   focus   = get_num("focus", Timer.FOCUS),   -- minutes
   short_break = get_num("short_break", Timer.SHORT),
   long_break  = get_num("long_break", Timer.LONG),
@@ -323,6 +327,7 @@ local settings = dofile(script_dir .. "Lib/Settings.lua")(ImGui, theme, {
     set_ext(key, v)
   end,
   docked = function() return docked end,
+  can_fade = reaper.JS_Window_SetOpacity ~= nil,
   dock = function(on) set_dock = on and -1 or 0 end,
 })
 
@@ -489,6 +494,35 @@ end
 local hover_t = 0
 local TIP = "Click: pet\nDouble-click" .. (reaper.JS_Mouse_GetState and ((reaper.GetOS():find("OSX") or reaper.GetOS():find("mac")) and " or Cmd+click" or " or Ctrl+click") or "") .. ": emote\nDrag: pick up\nRight-click: menu"
 
+-- See-through when floating, to see the arrange view behind it. Fading each shape would show
+-- the ones behind it, so this fades the whole window instead, with js_ReaScriptAPI. With
+-- prefs.solid it's solid again while it reacts, talks or is under the mouse, then fades back.
+-- At full opacity the window is left alone, so nothing changes without the setting.
+local fade = {shown = 1, set = nil, hwnd = nil, find_t = 0, check_t = 0, solid_until = -1}
+local function apply_fade(dt, now, solid)
+  if not reaper.JS_Window_SetOpacity then return end
+  if docked then fade.hwnd, fade.shown = nil, 1 return end   -- a new window when it floats again
+  if fade.set == nil and prefs.opacity >= 1 then return end
+  if solid then fade.solid_until = now + 1.5 end
+  local target = prefs.solid and now < fade.solid_until and not settings.open and 1 or prefs.opacity
+  local step = dt * (target > fade.shown and 4 or 0.8)   -- quick to show up, slow to fade
+  fade.shown = target > fade.shown and math.min(target, fade.shown + step) or math.max(target, fade.shown - step)
+  if fade.hwnd and now >= fade.check_t then
+    fade.check_t = now + 1
+    if not reaper.JS_Window_IsWindow(fade.hwnd) then fade.hwnd = nil end
+  end
+  if not fade.hwnd then
+    if now < fade.find_t then return end
+    fade.find_t = now + 0.5
+    fade.hwnd, fade.set = reaper.JS_Window_Find(TITLE, true), nil
+    if not fade.hwnd then return end
+  end
+  local a = math.floor(fade.shown * 100 + 0.5) / 100
+  if a ~= fade.set then reaper.JS_Window_SetOpacity(fade.hwnd, "ALPHA", a); fade.set = a end
+end
+
+local HOLD_FRAMES = 3   -- frames without pictures when it docks or floats: see D.hold in Draw.lua
+local hold_pixels = 0
 local function frame(dt)
   -- Cursor position without relying on the window, which ignores the mouse when the
   -- cursor isn't on the buddy
@@ -512,10 +546,13 @@ local function frame(dt)
   end
   back_x, back_y = nil, nil
   if set_dock then
+    hold_pixels = HOLD_FRAMES
     ImGui.SetNextWindowDockID(ctx, set_dock)
     if set_dock == 0 and float_x then ImGui.SetNextWindowPos(ctx, float_x, float_y) end
     set_dock = nil
   end
+  D.hold = hold_pixels > 0; X.hold = D.hold
+  hold_pixels = math.max(0, hold_pixels - 1)
 
   ImGui.PushStyleVar(ctx, ImGui.StyleVar_WindowPadding, 0, 0)
   ImGui.PushStyleVar(ctx, ImGui.StyleVar_WindowBorderSize, 0)
@@ -710,6 +747,8 @@ local function frame(dt)
   end
 
   draw_bubble(dl, dt, gx, gy + (char.top - 18) * scale, x0, x0 + w, scale)
+  apply_fade(dt, now, brain:reacting(now) or bubble ~= nil or #confetti > 0 or activity == "gift"
+    or over ~= nil or press ~= nil or grab ~= nil or menu_open or now < hands_until or goodnight ~= nil)
 
   menu_open = false
   for id, contents in pairs({menu = menu, timer = timer_menu}) do
@@ -741,8 +780,8 @@ local function loop()
   settings.draw()
   frames = frames + 1
   cost = cost + ((reaper.time_precise() - now) * 1000 - cost) * 0.03
-  reaper.SetExtState(EXT, "dev_state", ("press=%s grab=%s over=%s clip=%s activity=%s show=%s timer=%s flags=%d db=%.0f cost=%.2fms frames=%d redraws=%d"):format(
-    press ~= nil, grab ~= nil, over, buddy.clip, activity, expressions.id or expressions.holding, timer.phase == "off" and "off" or timer:status(os.time()), #buddy.flags, master_db(), cost, frames, redraws), false)
+  reaper.SetExtState(EXT, "dev_state", ("press=%s grab=%s over=%s clip=%s activity=%s show=%s timer=%s fade=%.2f flags=%d db=%.0f cost=%.2fms frames=%d redraws=%d"):format(
+    press ~= nil, grab ~= nil, over, buddy.clip, activity, expressions.id or expressions.holding, timer.phase == "off" and "off" or timer:status(os.time()), fade.shown, #buddy.flags, master_db(), cost, frames, redraws), false)
   if running then reaper.defer(loop) end
 end
 

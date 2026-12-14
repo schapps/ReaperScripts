@@ -349,6 +349,8 @@ Right-click your buddy and choose **Settings...** Changes apply right away.
 | Setting | What it does |
 | --- | --- |
 | **Size** | From half size to 2.5x when floating. When docked, your buddy fills the docker |
+| **Opacity** | How see-through your buddy is while floating, from 20% to 100%, so you can see REAPER behind it. Needs [js_ReaScriptAPI](https://forum.cockos.com/showthread.php?t=212174) |
+| **Solid while it reacts** | Below 100% opacity, your buddy turns solid while it reacts, talks or is under the mouse, then fades back |
 | **Docked** | Docks it, or floats it again |
 | **Docked background** | The color behind your buddy when docked. Type a hex value or click the swatch. **Reset** goes back to `#282828` |
 | **Focus**, **Break**, **Long break** | How long each part of the [focus timer](#focus-timer) is. The long break comes after every fourth round |
