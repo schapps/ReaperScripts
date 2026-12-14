@@ -1,6 +1,6 @@
 -- @description ReaBuddy
 -- @author Stephen Schappler
--- @version 0.6.0
+-- @version 0.7.0
 -- @about
 --   # ReaBuddy
 --
@@ -24,6 +24,7 @@
 --   [nomain] Lib/*.lua
 --   [nomain] Lib/Characters/*.lua
 -- @changelog
+--   12/14/26 v0.7.0 - Everyone now starts with 200 points, enough to pick any buddy right away. Existing saves get them once too.
 --   12/14/26 v0.6.0 - Added a baseball cap and a sideways cap to the shop, each in six colors.
 --   12/14/26 v0.5.0 - Added a turtle in all five styles, with three skins of its own.
 --   12/14/26 v0.4.0 - Added 33 holiday accessories to the shop, from Valentine's Day to Christmas.

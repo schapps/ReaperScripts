@@ -7,6 +7,17 @@ local function is(n,a,b) if a==b then ok=ok+1 else bad=bad+1 print('FAIL',n,a,b)
 local clock=os.time{year=2026,month=12,day=12,hour=14}
 local function run(p,secs,f,t0) for s=1,secs do p:update(1,t0+s,f(s)) end return t0+secs end
 local p=P.new(path,0); is('start',p.level,1); is('no save when clean',(p:save() or io.open(path)),nil)
+is('welcome points',p.data.points,200); is('welcome is not friendship',p.data.friendship,0)
+do -- a save from before the welcome present gets it once, and one from a newer ReaBuddy is left alone
+  local old=os.tmpname()
+  local function write(text) local f=io.open(old,'w'); f:write(text); f:close() end
+  write('version=1\nfriendship=500\npoints=30\nday=\nend=1\n')
+  local o=P.new(old,0); is('old save: welcome',o.data.points,230); is('old save: friendship kept',o.data.friendship,500)
+  o:save(); is('old save: once',P.new(old,0).data.points,230)
+  write('version=99\nfriendship=5\npoints=5\nday=\nend=1\n')
+  is('newer save untouched',P.new(old,0).data.points,5)
+  os.remove(old); os.remove(old..'.bak')
+end
 -- one action, then idle: only two minutes count
 local t=run(p,600,function(s) return {change=s>=2 and 2 or 1,cursor=0} end,0); is('idle stops',p.data.friendship,2)
 is('carry',p.active<1,true)
@@ -16,7 +27,7 @@ for _=1,9 do p:earn('pet',clock) end is('pet cap',p.data.today.pet,10)
 for _=1,9 do p:earn('render',clock) end is('render cap',p.data.today.render,15)
 is('next day, 2am still same day',p:earn('pet',clock+12*3600),0); is('next day',p:earn('pet',clock+20*3600),2); is('reset',p.data.today.render,nil)
 is('no present yet or yes',p:present()~=nil,p.level>=3)
-p:add(200); is('present',p:present().id,'skin:rainbow'); is('points match',p.data.points,p.data.friendship)
+p:add(200); is('present',p:present().id,'skin:rainbow'); is('points match',p.data.points,p.data.friendship+200)
 p:unlock('skin:rainbow'); is('opened',p:present(),nil)
 local q=P.new(path,0); is('reload friendship',q.data.friendship,p.data.friendship); is('reload unlocked',q:has('skin:rainbow'),true); is('reload day',q.data.day,p.data.day); is('reload today',q.data.today.pet,2)
 q:add(1); q:save(); local f=io.open(path,'w'); f:write('version=1\nfriendship=9'); f:close()

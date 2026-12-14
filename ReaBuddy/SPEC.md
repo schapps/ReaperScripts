@@ -17,7 +17,7 @@ A small animal that lives in a REAPER window, reacts to what you're doing, and c
 
 ## Buddies
 
-The bears are free from the start and the rest are bought with points (see Shop). The user picks one, names it, and chooses a skin. Switching animals keeps friendship and accessories. Built: bear, fox, rabbit, frog, beaver, shark, cat, dog, sea otter, red panda, penguin, axolotl, owl, pig, koala, raccoon, turtle.
+The bears are free from the start and the rest are bought with points (see Shop). Everyone starts with 200 points to spend (`WELCOME` in `Lib/Progress.lua`), enough for any buddy; saves from before that got them once, marked by `welcome=1`. They're points only, not friendship, so the level still starts at 1. The user picks one, names it, and chooses a skin. Switching animals keeps friendship and accessories. Built: bear, fox, rabbit, frog, beaver, shark, cat, dog, sea otter, red panda, penguin, axolotl, owl, pig, koala, raccoon, turtle.
 
 Characters come in **families**, each with its own art style and cast:
 
@@ -76,7 +76,7 @@ Any modifier-click gets a tooltip.
 Two numbers grow together, at the same rate:
 
 - **Friendship** never goes down. It sets the level, and some levels come with a present to open.
-- **Points** are for spending in the shop. Buying something never lowers the level.
+- **Points** are for spending in the shop. Buying something never lowers the level. The first 200 are a welcome present, with no friendship.
 
 Nothing is random and nothing costs real money. Built: earning, levels, presents and the save file (`Lib/Progress.lua`). Rainbow fur is the level 3 present, reachable after about 2 to 2.5 active hours.
 

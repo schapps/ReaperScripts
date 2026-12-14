@@ -152,7 +152,7 @@ next round. While paused, it lies on its side. Change the lengths in [Settings](
 ## Characters
 
 Every animal comes in five styles. The five bears are free, and the others cost
-200 points each.
+200 points each. You start with 200 points, so you can pick any buddy right away.
 
 ### Classic
 

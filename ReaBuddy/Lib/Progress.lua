@@ -13,6 +13,7 @@ local SAVE_EVERY = 180       -- seconds
 local ACTIVE_FOR = 120       -- an action keeps the next two minutes counting
 local PLAY_ALONE = 900       -- playback by itself stops counting after this long
 local DAY_STARTS = 5 * 3600  -- working past midnight still belongs to the day before
+local WELCOME = 200          -- points to spend from the start, enough for any buddy
 
 -- Points for each thing, and the most it can give in a day
 local EARN = {
@@ -99,9 +100,12 @@ function P.new(path, now)
     if exists then os.rename(path, path .. ".broken") end   -- keep it, never write over it
     d = parse(path .. ".bak")
   end
-  self.data = d or {version = VERSION, friendship = 0, points = 0, unlocked = {}, today = {}, count = {}, loadouts = {}}
+  self.data = d or {version = VERSION, friendship = 0, points = WELCOME, welcome = 1, unlocked = {}, today = {}, count = {}, loadouts = {}}
   -- Saved by a newer ReaBuddy: use it, but don't risk losing what this one can't read
   self.read_only = self.data.version > VERSION
+  if not self.data.welcome and not self.read_only then   -- saved before there was a welcome present: give it once
+    self.data.points, self.data.welcome, self.dirty = self.data.points + WELCOME, 1, true
+  end
   self.level = P.level_at(self.data.friendship)
   return self
 end
@@ -114,6 +118,7 @@ function P:save()
   for k, v in pairs(d.count) do out[#out + 1] = ("count.%s=%d"):format(k, v // 1) end   -- seconds can be fractions
   if d.first then out[#out + 1] = ("first=%d"):format(d.first) end
   if d.night then out[#out + 1] = "night=" .. d.night end
+  if d.welcome then out[#out + 1] = "welcome=1" end
   for k in pairs(d.unlocked) do out[#out + 1] = "unlocked." .. k .. "=1" end
   for i, l in ipairs(d.loadouts) do out[#out + 1] = ("loadout.%d=%s|%s"):format(i, P.look(l), l.name) end
   out[#out + 1] = "end=1\n"
