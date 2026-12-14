@@ -1,6 +1,6 @@
 -- @description Schapps Renamer - a fork of The Last Renamer
 -- @author Aaron Cendan, modified by Stephen Schappler
--- @version 1.38
+-- @version 1.39
 -- @about
 --   # The Last Renamer (schapps fork)
 --   Based on acendan_The Last Renamer v2.32 by Aaron Cendan
@@ -11,6 +11,7 @@
 --   Meta/*.{yaml}
 --   Lib/*.{lua}
 -- @changelog
+--   v1.39 Fixed the Predictive Naming tab's layout breaking when the window was made very short, for example docked in a thin docker
 --   v1.38 Dropdown lists grow to fit their items, up to 2/3 of the window's height, instead of scrolling after 8 items (also the list under the box with Autofill on)
 --   v1.37 Dropdowns can be alphabetized (Visual Editor field form > Options > Alphabetize, or `alphabetize: true` in the scheme): the list is kept in alphabetical order, with numbers counting up naturally (Item 2 before Item 10), and each item's short code moves with it. New and renamed items move into place when the field is saved or when they're added from the main window's right-click menu. Move Up/Down is turned off for these lists. A dropdown using a shared $wildcard sorts the wildcard itself, keeping every field's short codes lined up, and Manage Wildcards keeps it sorted too.
 --   v1.36 Linked dropdowns can be set to "Hide if linked" (Visual Editor field form, or `hidelinked: true` in the scheme): the field disappears from the list but still follows its link group and adds its own short code to the name. If the group's pick isn't one of its items, a warning shows where the field would be. A group always keeps at least one dropdown visible.

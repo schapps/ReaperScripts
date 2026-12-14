@@ -308,9 +308,8 @@ function QuickNamingGui.DrawTabContent(ctx, wgt)
   -- nav-highlight outline, so it's back.) Mouse clicks on every widget
   -- still work normally; this only affects keyboard/gamepad-driven focus.
   --
-  -- Per BeginChild's own doc ("Begin and BeginChild are the only odd ones
-  -- out"), EndChild must always be called regardless of this return value -
-  -- only the body below is skipped when not visible.
+  -- EndChild only when BeginChild returns true: a fully clipped child (window
+  -- too short) is already ended, and ending it again closes the parent window.
   local visible = reaper.ImGui_BeginChild(ctx, "##quick_naming", 0, 0,
       reaper.ImGui_ChildFlags_None(), reaper.ImGui_WindowFlags_NoNavInputs())
   if visible then
@@ -683,8 +682,8 @@ function QuickNamingGui.DrawTabContent(ctx, wgt)
     -- item-spacing ImGui inserts after the table is folded into the
     -- reserved footer rather than silently dropped.
     wgt.quick.targets_footer_h = (reaper.ImGui_GetCursorPosY(ctx) - content_y0) - table_h
+    reaper.ImGui_EndChild(ctx)
   end
-  reaper.ImGui_EndChild(ctx)
 end
 
 return QuickNamingGui
