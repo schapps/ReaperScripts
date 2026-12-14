@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="SPS Scripts" commit="9054855fcfa9a286c8de1ec27867741406aaf6eb">
+<index version="1" name="SPS Scripts" commit="06a756f6fa1c5c33e2808da69563512bad443954">
   <category name="Common">
     <reapack name="ReaImGuiTheme.lua" type="script" desc="Schapps ReaImGUI Theme">
       <metadata>
@@ -14613,6 +14613,43 @@ v1.5 Visual Editor: drag and drop support]]></changelog>
 08/23/26 v1.0 - Initial release]]></changelog>
         <source main="main">https://github.com/schapps/ReaperScripts/raw/125a196dec3f3d89c0d0a20ae39165916f25b409/Video/Export%20Time%20Selection%20as%20Video%20(GUI).lua</source>
         <source file="Common/VideoRenderFormat.lua">https://github.com/schapps/ReaperScripts/raw/125a196dec3f3d89c0d0a20ae39165916f25b409/Common/VideoRenderFormat.lua</source>
+      </version>
+      <version name="1.6" author="Stephen Schappler" time="2026-12-14T22:12:33Z">
+        <changelog><![CDATA[12/14/26 v1.6 - Exports now use the master track's channel count
+                (2 channels gives stereo, 6 gives 5.1, ...). A project
+                set to render mono gave the video a single audio
+                channel, which most players play on the left only.
+                The project's own channel setting is restored after
+                the export. 5.1 and 7.1 AAC exports through
+                AVFoundation now have their channels in the right
+                order (REAPER's SMPTE order is rearranged into AAC
+                order during the render). PCM is left as it is.
+11/06/26 v1.5 - Fixed renders not matching the selected container/codec
+                (e.g. FFmpeg "H.264" MP4 came out as MJPEG or failed).
+                Codec ids now match REAPER 7, including the new FFmpeg
+                MPEG-4 and MOV containers, and H.264 uses a bitrate.
+                Only options this platform can render are shown:
+                AVFoundation on macOS, Windows Media Encoder on
+                Windows, and on macOS only the codecs REAPER's bundled
+                FFmpeg includes. New presets default to H.264/AAC MP4.
+                The project's render settings are now restored after
+                exporting, and the export always renders the master mix.
+                AVFoundation AAC is capped at 256 kbps on mono renders
+                (higher failed with "Error appending audio data").
+10/22/26 v1.4 - Friendlier ReaImGui check: if ReaImGui is missing or
+                too old, the script now says which, explains how to
+                install/update it, and offers to open ReaPack to it
+                (shared check in Schapps ReaImGUI Theme v1.34).
+08/29/26 v1.3 - Preset tab bar now uses the shared theme.TabBar
+                (ReaImGuiTheme.lua v1.29) instead of its own
+                duplicated implementation.
+08/27/26 v1.2 - Added Windows Media Encoder (WMF) as a video format
+                choice on Windows
+08/23/26 v1.1 - Removed ReaImGuiTheme.lua from @provides
+08/23/26 v1.0 - Initial release]]></changelog>
+        <source main="main">https://github.com/schapps/ReaperScripts/raw/06a756f6fa1c5c33e2808da69563512bad443954/Video/Export%20Time%20Selection%20as%20Video%20(GUI).lua</source>
+        <source file="Common/VideoRenderFormat.lua">https://github.com/schapps/ReaperScripts/raw/06a756f6fa1c5c33e2808da69563512bad443954/Common/VideoRenderFormat.lua</source>
+        <source type="effect" file="Export Video AAC Channel Order.jsfx">https://github.com/schapps/ReaperScripts/raw/06a756f6fa1c5c33e2808da69563512bad443954/Video/Export%20Video%20AAC%20Channel%20Order.jsfx</source>
       </version>
     </reapack>
     <reapack name="Text Overlay (GUI).lua" type="script" desc="Text Overlay (GUI)">
