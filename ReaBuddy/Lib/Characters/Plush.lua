@@ -12,6 +12,8 @@
 --                  stitched one, and what's in it
 --   cat_mouth, brows   a "w" mouth this wide, and thick eyebrows that always show
 --   beak(D, c, open, smile)   instead of a muzzle, nose and mouth
+--   chest(D, c, p)   on the tummy
+--   masked         the eyes are on a dark mask (c.mask): eyelids match it, and closed eyes are light
 --   light_face     the eyes are on a light patch, so the eyelids are light too
 --   ears_front     ears hang in front of the head
 --   hat_hides_ears  for a fin, which is in the middle where hats go
@@ -323,8 +325,8 @@ return function(species)
     local open = p.eye_open * (1 - p.eye_happy)
     if open < 0.2 then
       local up = p.eye_happy
-      D.curve(x - 7.5, y - 1 + 4 * up, x, y + 6 - 14 * up, x + 7.5, y - 1 + 4 * up, THREAD, 3)
-      if up < 0.4 then D.curve(x + side * 6, y + 1, x + side * 8, y + 2, x + side * 9.5, y + 3.4, THREAD, 2) end
+      D.curve(x - 7.5, y - 1 + 4 * up, x, y + 6 - 14 * up, x + 7.5, y - 1 + 4 * up, c.closed, 3)
+      if up < 0.4 then D.curve(x + side * 6, y + 1, x + side * 8, y + 2, x + side * 9.5, y + 3.4, c.closed, 2) end
       return
     end
     local r = 5.2 * (1 + max(0, open - 1) * 0.95)
@@ -409,6 +411,7 @@ return function(species)
     draw_piece(D, body, p.puff, c.body, c.mark, c.dark)
     draw_piece(D, tummy, p.puff * 0.5, c.tummy, c.tummy_mark, c.tummy_dark)
     for i = 0, 10 do D.line({i * 0.1, -80 + i * 6, i * 0.1 + 0.1, -76.8 + i * 6}, c.tummy_dark, 1.3) end   -- seam
+    if species.chest then species.chest(D, c, p) end
     D.pop()
 
     for side = -1, 1, 2 do draw_leg(D, c, p, side) end
@@ -489,6 +492,8 @@ return function(species)
     local tummy = skin.tummy or light
     c.tummy, c.tummy_mark, c.tummy_dark = tummy, D.mix(tummy, glow, 0.3), D.mix(tummy, shade, 0.17)
     if species.light_face then c.face, c.socket = light, D.mix(light, shade, 0.22) end
+    c.mask, c.closed = skin.mask or D.mix(fur, shade, 0.6), THREAD
+    if species.masked then c.face, c.socket, c.closed = c.mask, D.mix(c.mask, 0xFFFFFFFF, 0.5), light end
     return c
   end
 

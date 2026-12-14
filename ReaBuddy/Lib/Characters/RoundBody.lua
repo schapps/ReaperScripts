@@ -17,6 +17,8 @@
 --   behind(D, c, p)  behind the head: fins, eye bumps
 --   markings(D, c)   on the head, under the face; moves with the face
 --   blaze(D, c)      like markings, but under ears that hang in front
+--   chest(D, c, p)   on the belly
+--   masked           the eyes are on a dark mask (c.mask), so closed ones are drawn light
 --   tail(D, c, p)    behind the body; tail_pos is where it turns
 --   foot(D, c)       instead of paw pads
 --   no_brows, no_shine   leave out the eyebrows or the highlight on the forehead
@@ -35,7 +37,7 @@ local function draw_eye(D, c, p, x, y, side)
   local open = p.eye_open * (1 - p.eye_happy)
   if open < 0.14 then
     local bend = 4 - 10 * p.eye_happy
-    D.curve(x - 7.5, y + 1 - bend * 0.3, x, y + 1 + bend, x + 7.5, y + 1 - bend * 0.3, EYE, 3)
+    D.curve(x - 7.5, y + 1 - bend * 0.3, x, y + 1 + bend, x + 7.5, y + 1 - bend * 0.3, c.closed, 3)
     return
   end
   local grow = 1 + max(0, open - 1) * 0.7
@@ -204,6 +206,7 @@ local function draw(D, species, c, p, with_shadow, attach)
   D.blob({0, -92, 31, -82, 44, -50 - b, 45, -22, 26, -4, 0, -2, -26, -4, -45, -22, -44, -50 - b, -31, -82},
     c.body, c.line, 2.6)
   D.ellipse(0, -38 - b * 0.6, species.belly[1] + b * 0.5, species.belly[2] + b * 0.6, c.belly)
+  if species.chest then species.chest(D, c, p) end
   draw_feet(D, species, c, p)
 
   D.push(); attach("front"); D.pop()
@@ -261,6 +264,7 @@ local function colors(D, skin, species)
     light = light, belly = skin.belly or light,
     line  = skin.line or D.mix(fur, 0x2A1420FF, 0.62),
     inner = skin.inner or D.mix(fur, 0xFFB3A7FF, 0.62),
+    mask = skin.mask or D.mix(fur, 0x2A1420FF, 0.55), closed = species.masked and light or EYE,
   }
 end
 

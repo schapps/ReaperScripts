@@ -21,10 +21,10 @@ All in `Lib/Characters/`.
    HEIGHT=2800 DevTools/ReaBuddy/sheet punk_fox out.png
    ```
    It shows every pose, emote and skin, plus small sizes, using the real code. Fix anything it prints as leaving the canvas with `width` and `height`.
-5. **Check the graphics over its head**: `HEIGHT=13000 DevTools/ReaBuddy/sheet expressions out.png`. They sit above `top`.
-6. **Check it working**: `HEIGHT=13000 DevTools/ReaBuddy/sheet working out.png`. Headphones shouldn't cross the eyes (`fit.cans`, `cans_y`, `cans_arch`), and paws should meet when clapping.
-7. **Check it resting**: `HEIGHT=13000 DevTools/ReaBuddy/sheet resting out.png`. The nightcap shouldn't cover an eye (`fit.cap`), and the blanket should cover the feet (`fit.blanket`).
-8. **Check it wearing things**: `HEIGHT=60500 DevTools/ReaBuddy/sheet outfits out.png`. Adjust with `fit`.
+5. **Check the graphics over its head**: `HEIGHT=19000 DevTools/ReaBuddy/sheet expressions out.png`. They sit above `top`.
+6. **Check it working**: `HEIGHT=19000 DevTools/ReaBuddy/sheet working out.png`. Headphones shouldn't cross the eyes (`fit.cans`, `cans_y`, `cans_arch`), and paws should meet when clapping.
+7. **Check it resting**: `HEIGHT=19000 DevTools/ReaBuddy/sheet resting out.png`. The nightcap shouldn't cover an eye (`fit.cap`), and the blanket should cover the feet (`fit.blanket`).
+8. **Check it wearing things**: `HEIGHT=88000 DevTools/ReaBuddy/sheet outfits out.png`. Adjust with `fit`.
 9. **Try it in REAPER**: `rt run ReaBuddy/ReaBuddy.lua`, then use the dev commands below.
 
 ### What to look for on the sheet
@@ -33,7 +33,7 @@ All in `Lib/Characters/`.
 - Petted, yawn, cheer: are the paws where they should be, and is the face still visible?
 - Magnifying glass: is it over the eye? If not, set `hands = {peer = {...}}`.
 - Box, easel and scissors (`sheet props`): do the paws line up, and does the easel stay inside the canvas?
-- Hourglass and flags (`HEIGHT=8900 DevTools/ReaBuddy/sheet timer out.png`): does the paw reach them, and do they stay inside the canvas?
+- Hourglass and flags (`HEIGHT=13500 DevTools/ReaBuddy/sheet timer out.png`): does the paw reach them, and do they stay inside the canvas?
 - Startled and swung: does anything come apart or cross over, like long ears?
 - Skins: does the face still read on the darkest and lightest?
 
@@ -70,7 +70,7 @@ Draw it in `Lib/Props.lua`, add how it's used to `ACTS` in `Lib/Motion.lua`, and
 
 ## A new expression
 
-The graphics over its head are in `Lib/Expressions.lua`: add a shape to `ICONS`, pixels for the Gearheads to `PIXELS`, how long it shows to `LENGTH`, and its id to `E.IDS`. The four finishes are automatic. Check it with `HEIGHT=13000 DevTools/ReaBuddy/sheet expressions out.png`.
+The graphics over its head are in `Lib/Expressions.lua`: add a shape to `ICONS`, pixels for the Gearheads to `PIXELS`, how long it shows to `LENGTH`, and its id to `E.IDS`. The four finishes are automatic. Check it with `HEIGHT=19000 DevTools/ReaBuddy/sheet expressions out.png`.
 
 When it shows is decided in `Lib/Brain.lua`; add the case to `DevTools/ReaBuddy/test_brain.lua`.
 
