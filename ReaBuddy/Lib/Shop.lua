@@ -15,6 +15,8 @@ local PREVIEW_W = 250
 
 -- host: {
 --   characters, accessories, motion, progress, newdraw (a fresh Draw layer)
+--   level       the friendship level's badge and bar, from Level.lua
+--   icons       pictures for the tabs, from Icons.lua
 --   now()       {char = id, skin = id, worn = {slot = id}, emote = id}: what's in use
 --   use(item)   puts it on, or takes it off if it's an outfit piece already worn. One without an
 --               id empties its slot
@@ -28,14 +30,15 @@ return function(ctx, ImGui, theme, host)
   local S = {open = false}
 
   -- Everything there is ----------------------------------------------------------
-  local TABS = {"Characters", "Outfits", "Skins", "Emotes", "Loadouts"}
-  local items, by_key = {Characters = {}, Outfits = {}, Emotes = {}}, {}
+  local TABS = {"Buddies", "Outfits", "Skins", "Emotes", "Loadouts"}
+  local TAB_ICON = {Buddies = "buddy", Outfits = "outfit", Skins = "skin", Emotes = "emote", Loadouts = "loadout"}
+  local items, by_key = {Buddies = {}, Outfits = {}, Emotes = {}}, {}
   local function add(tab, item)
     by_key[item.key] = item
     local list = items[tab]; list[#list + 1] = item
   end
   for _, id in ipairs(Characters.order) do
-    add("Characters", {key = "char:" .. id, kind = "char", id = id, name = Characters[id].name,
+    add("Buddies", {key = "char:" .. id, kind = "char", id = id, name = Characters[id].name,
       price = Characters.free[id] and 0 or Characters.price, group = Characters[id].family})
   end
   local SLOT_NAME = {head = "Head", eyes = "Glasses", neck = "Neck", back = "Back", hand = "Held"}
@@ -158,7 +161,7 @@ return function(ctx, ImGui, theme, host)
 
   -- Window -----------------------------------------------------------------------
   local selected          -- item
-  local tab = "Characters"
+  local tab = "Buddies"
   local want_tab, want_slot
   local D, model, model_char, last_t = host.newdraw(), nil, nil, nil
   local replay_in = 0
@@ -455,6 +458,41 @@ return function(ctx, ImGui, theme, host)
     ImGui.EndTabBar(ctx)
   end
 
+  -- Over the tabs: points to spend, then the friendship level
+  local function header()
+    local x, y = ImGui.GetCursorScreenPos(ctx)
+    local w = ImGui.GetContentRegionAvail(ctx)
+    local dl, level = ImGui.GetWindowDrawList(ctx), host.level
+    local left = level.bold(dl, ("%d points"):format(progress.data.points), 1.3, 0xF3D37AFF,
+      function(_, th) return x, y + (level.H - th) / 2 end)
+    if w > 400 then   -- no room in a narrow window
+      ImGui.DrawList_AddText(dl, x + left + 6, y + (level.H - ImGui.GetTextLineHeight(ctx)) / 2, 0xA0A0A0FF, "to spend")
+      left = left + 6 + ImGui.CalcTextSize(ctx, "to spend")
+    end
+    left = left + 20
+    ImGui.SetCursorScreenPos(ctx, x + left, y)
+    level.draw(w - left)
+  end
+
+  local function tabs_fit()   -- in a narrow window there's only room for the pictures
+    local w = 0
+    for _, name in ipairs(TABS) do
+      w = w + ImGui.CalcTextSize(ctx, host.icons.label(name, 3)) + 2 * ImGui.GetStyleVar(ctx, ImGui.StyleVar_FramePadding)
+        + ImGui.GetStyleVar(ctx, ImGui.StyleVar_ItemInnerSpacing) + 1
+    end
+    return w <= ImGui.GetContentRegionAvail(ctx)
+  end
+
+  local function tab_icon(icon, shown)   -- for the tab that was just added. Plain on the accent color
+    local x, y = ImGui.GetItemRectMin(ctx)
+    local right, bottom = ImGui.GetItemRectMax(ctx)
+    local pad_x, pad_y = ImGui.GetStyleVar(ctx, ImGui.StyleVar_FramePadding)
+    local dl = ImGui.GetWindowDrawList(ctx)
+    ImGui.DrawList_PushClipRect(dl, x, y, right, bottom, true)
+    host.icons.draw(dl, icon, x + pad_x, y + pad_y, shown and 0xFFFFFFFF or nil)
+    ImGui.DrawList_PopClipRect(dl)
+  end
+
   -- Testing: pick a tab or an item, or buy, without a mouse.
   function S.dev(what)
     if what == "buy" then if selected then buy(selected) end
@@ -493,21 +531,19 @@ return function(ctx, ImGui, theme, host)
     local visible, open = ImGui.Begin(ctx, "ReaBuddy Shop", true, ImGui.WindowFlags_NoCollapse)
     if visible then
       local now = host.now()
-      local level, into, needs = progress.level_at(progress.data.friendship)
       if ImGui.BeginChild(ctx, "preview", PREVIEW_W, 0) then preview(now, dt) end
       ImGui.EndChild(ctx)
       ImGui.SameLine(ctx)
       ImGui.BeginGroup(ctx)
-      theme.PushBoldFont(ctx, ImGui.GetFontSize(ctx) * 1.3)
-      ImGui.TextColored(ctx, 0xF3D37AFF, ("%d points"):format(progress.data.points))
-      theme.PopBoldFont(ctx)
-      ImGui.SameLine(ctx)
-      ImGui.AlignTextToFramePadding(ctx)
-      ImGui.TextDisabled(ctx, ("to spend. Friendship level %d, %d of %d to the next."):format(level, into, needs))
+      header()
       if ImGui.BeginTabBar(ctx, "tabs") then
+        local names = tabs_fit()
         for _, name in ipairs(TABS) do
           local flags = want_tab == name and ImGui.TabItemFlags_SetSelected or 0
-          if ImGui.BeginTabItem(ctx, name, nil, flags) then
+          local shown = ImGui.BeginTabItem(ctx, host.icons.label(names and name or "", names and 3 or 0) .. "###" .. name, nil, flags)
+          tab_icon(TAB_ICON[name], shown)
+          if not names and ImGui.IsItemHovered(ctx) then ImGui.SetTooltip(ctx, name) end
+          if shown then
             if tab ~= name then tab = name; select(nil) end
             if name == "Outfits" then outfits(now)
             else

@@ -113,7 +113,7 @@ Built (`Lib/Shop.lua`, right-click > Shop and wardrobe). It's one window for buy
 
 | What | Price | Notes |
 |---|---|---|
-| Characters | 200 | The five bears are free, one per style |
+| Buddies | 200 | The five bears are free, one per style |
 | Outfits | 30 to 150 | 67 pieces in five slots, each with its own tab: head, glasses, neck, back, held. Any character can wear any of them. Four are earned instead (see Milestones) |
 | Special skins | 150 to 500 | 12, from Midnight to Gold. One purchase unlocks it for every character |
 | Emotes | 40 to 120 | 10, of which Twirl and Wave are free |
@@ -157,6 +157,8 @@ ReaBuddy/
   Lib/Watch.lua             which tool has focus
   Lib/Brain.lua             events -> mood, animation, expressions, with cooldowns
   Lib/Progress.lua          points, levels, unlocks, save file
+  Lib/Level.lua             friendship level badge and bar, for the shop and the menu
+  Lib/Icons.lua             icons for the menu and the shop's tabs
   Lib/Motion.lua            poses, clips and blending; knows nothing about looks
   Lib/Draw.lua              vector shapes on a ReaImGui draw list
   Lib/Characters.lua        list of characters, and what each one must provide

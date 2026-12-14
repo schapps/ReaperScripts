@@ -1,6 +1,6 @@
 -- @description ReaBuddy
 -- @author Stephen Schappler
--- @version 0.2.0
+-- @version 0.3.0
 -- @about
 --   # ReaBuddy
 --
@@ -24,6 +24,7 @@
 --   [nomain] Lib/*.lua
 --   [nomain] Lib/Characters/*.lua
 -- @changelog
+--   12/14/26 v0.3.0 - Added a friendship level badge and progress bar, and icons in the menu and shop tabs.
 --   12/14/26 v0.2.0 - First release on ReaPack.
 
 -- See SPEC.md for the design.
@@ -276,7 +277,10 @@ local function wear_loadout(l)
   choose(id)
 end
 
+local level_bar = dofile(script_dir .. "Lib/Level.lua")(ctx, ImGui, theme, progress)
+local icons = dofile(script_dir .. "Lib/Icons.lua")(ctx, ImGui, theme)
 shop = dofile(script_dir .. "Lib/Shop.lua")(ctx, ImGui, theme, {
+  level = level_bar, icons = icons,
   characters = Characters, accessories = Accessories, motion = Motion, progress = progress,
   newdraw = function() return dofile(script_dir .. "Lib/Draw.lua")(ImGui) end,
   now = function() return {char = char_id, skin = skin.id, worn = worn_items, emote = emote} end,
@@ -393,27 +397,34 @@ local function timer_menu()
   if ImGui.MenuItem(ctx, "Change lengths...") then settings.open = true end
 end
 
+-- ImGui.MenuItem or BeginMenu with a picture on the left. Returns what it does. The pictures
+-- are drawn at the end of the menu, since an open BeginMenu has moved on to the submenu's window.
+local menu_icons = {}
+local function with_icon(icon, item, label, ...)
+  local x, y = ImGui.GetCursorScreenPos(ctx)
+  menu_icons[#menu_icons + 1] = {icon, x, y}
+  return item(ctx, icons.label(label), ...)
+end
+
 local function menu()
-  local level, into, needs = Progress.level_at(progress.data.friendship)
-  ImGui.TextDisabled(ctx, ("Friendship level %d"):format(level))
-  ImGui.TextDisabled(ctx, ("%d of %d to level %d"):format(into, needs, level + 1))
+  level_bar.draw(math.max(230, (ImGui.GetContentRegionAvail(ctx))))
   ImGui.Separator(ctx)
-  if ImGui.MenuItem(ctx, "Shop and wardrobe...") then shop.show() end
+  if with_icon("shop", ImGui.MenuItem, "Shop and wardrobe...") then shop.show() end
   local loadouts = progress.data.loadouts
-  if #loadouts > 0 and ImGui.BeginMenu(ctx, "Loadout") then
+  if #loadouts > 0 and with_icon("loadout", ImGui.BeginMenu, "Loadout") then
     local now = Progress.look{char = char_id, skin = skin.id, emote = emote, worn = worn_items}
     for i, l in ipairs(loadouts) do
       if Characters[l.char] and ImGui.MenuItem(ctx, l.name .. "##" .. i, nil, Progress.look(l) == now) then wear_loadout(l) end
     end
     ImGui.EndMenu(ctx)
   end
-  if ImGui.BeginMenu(ctx, "Buddy") then
+  if with_icon("buddy", ImGui.BeginMenu, "Buddy") then
     for _, id in ipairs(Characters.order) do   -- the ones you have; the shop shows the rest
       if owns_char(id) and ImGui.MenuItem(ctx, Characters[id].name, nil, id == char_id) then choose(id) end
     end
     ImGui.EndMenu(ctx)
   end
-  if #char.skins > 1 and ImGui.BeginMenu(ctx, "Skin") then
+  if #char.skins > 1 and with_icon("skin", ImGui.BeginMenu, "Skin") then
     for _, s in ipairs(char.skins) do
       local level = Progress.level_for("skin:" .. s.id)
       if locked(s) then ImGui.MenuItem(ctx, s.name, level and ("Level %d"):format(level) or "In the shop", false, false)
@@ -421,7 +432,7 @@ local function menu()
     end
     ImGui.EndMenu(ctx)
   end
-  if ImGui.BeginMenu(ctx, "Emote") then
+  if with_icon("emote", ImGui.BeginMenu, "Emote") then
     for _, e in ipairs(Motion.EMOTES) do
       if shop.owned("emote:" .. e.id) and ImGui.MenuItem(ctx, e.name, nil, e.id == emote) then
         emote = e.id; set_ext("emote", emote); perform(emote)
@@ -429,14 +440,16 @@ local function menu()
     end
     ImGui.EndMenu(ctx)
   end
-  if ImGui.BeginMenu(ctx, "Focus timer") then timer_menu(); ImGui.EndMenu(ctx) end
-  if ImGui.MenuItem(ctx, "Dock", nil, docked) then
+  if with_icon("timer", ImGui.BeginMenu, "Focus timer") then timer_menu(); ImGui.EndMenu(ctx) end
+  if with_icon("dock", ImGui.MenuItem, "Dock", nil, docked) then
     set_dock = docked and 0 or -1
   end
-  if ImGui.MenuItem(ctx, "Settings...") then settings.open = true end
+  if with_icon("settings", ImGui.MenuItem, "Settings...") then settings.open = true end
   ImGui.Separator(ctx)
-  if ImGui.MenuItem(ctx, "Say goodnight") then goodnight = reaper.time_precise() end
-  if ImGui.MenuItem(ctx, "Close") then running = false end
+  if with_icon("night", ImGui.MenuItem, "Say goodnight") then goodnight = reaper.time_precise() end
+  if with_icon("close", ImGui.MenuItem, "Close") then running = false end
+  for _, i in ipairs(menu_icons) do icons.draw(ImGui.GetWindowDrawList(ctx), table.unpack(i)) end
+  menu_icons = {}
 end
 
 -- ImGui doesn't know about modifier keys here, since it ignores the keyboard (see ctx).

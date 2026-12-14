@@ -62,6 +62,8 @@ If it gets dropped off the edge of the screen, it comes back by itself.
 
 **Right-click** your buddy for the menu:
 
+<img src="images/menu.png" width="246" alt="The right-click menu, with the friendship level at the top and an icon for each item">
+
 | Item | What it does |
 | --- | --- |
 | **Shop and wardrobe...** | Spend points and change outfits. See [The shop](#the-shop) |
@@ -188,7 +190,8 @@ Street art with thick ink, loud outfits and a neon outline that pulses with play
 
 Working in REAPER earns friendship and points at the same rate. **Friendship**
 sets your level and never goes down. **Points** are for spending, and spending
-them doesn't lower your level.
+them doesn't lower your level. The heart at the top of the shop and the right-click menu
+shows your level, and the bar next to it how far it is to the next one.
 
 | What you do | Points | Most per day |
 | --- | --- | --- |
@@ -214,7 +217,7 @@ Right-click your buddy and choose **Shop and wardrobe...**, or run the
 Click anything to try it on in the preview, whether or not you've bought it. This is
 also where you change outfits. Everything is bought with points, never money.
 
-![The Characters tab of the shop, with the fox being tried on](images/shop.png)
+![The Buddies tab of the shop, with the fox being tried on](images/shop.png)
 
 ### Outfits
 
