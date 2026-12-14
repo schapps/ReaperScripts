@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="SPS Scripts" commit="d04d5451c27997a09c6b9a4f77a28cfb6f740837">
+<index version="1" name="SPS Scripts" commit="c6bb1255f040ef55b473ae02417aa9cfd57faf40">
   <category name="Common">
     <reapack name="ReaImGuiTheme.lua" type="script" desc="Schapps ReaImGUI Theme">
       <metadata>
@@ -1106,6 +1106,12 @@
         <changelog><![CDATA[2026-10-22 v0.4 - Friendlier ReaImGui check: if ReaImGui is missing or too old, the script now says which, explains how to install/update it, and offers to open ReaPack to it (shared check in Schapps ReaImGUI Theme v1.34).
 2026-09-24 v0.3 - More features]]></changelog>
         <source main="main">https://github.com/schapps/ReaperScripts/raw/62c90338e66eb5852d57ffb3267354b867115653/Items/Arrange%20Items%20by%20Name.lua</source>
+      </version>
+      <version name="0.5" author="Stephen Schappler" time="2026-12-14T20:06:31Z">
+        <changelog><![CDATA[2026-12-14 v0.5 - Fixed the window's layout breaking when it was made very short, for example docked in a thin docker.
+2026-10-22 v0.4 - Friendlier ReaImGui check: if ReaImGui is missing or too old, the script now says which, explains how to install/update it, and offers to open ReaPack to it (shared check in Schapps ReaImGUI Theme v1.34).
+2026-09-24 v0.3 - More features]]></changelog>
+        <source main="main">https://github.com/schapps/ReaperScripts/raw/e8095df493db41d1d27fc7523d9367b1a20c6072/Items/Arrange%20Items%20by%20Name.lua</source>
       </version>
     </reapack>
     <reapack name="Copy FIlename of Selected Item and Focus Media Explorer Search.lua" type="script" desc="Copy Filename of Selected Item and Focus Media Explorer Search">
@@ -10508,6 +10514,127 @@ Guide with pictures
         <source file="Lib/Characters/Shark.lua">https://github.com/schapps/ReaperScripts/raw/d04d5451c27997a09c6b9a4f77a28cfb6f740837/ReaBuddy/Lib/Characters/Shark.lua</source>
         <source file="Lib/Characters/Turtle.lua">https://github.com/schapps/ReaperScripts/raw/d04d5451c27997a09c6b9a4f77a28cfb6f740837/ReaBuddy/Lib/Characters/Turtle.lua</source>
       </version>
+      <version name="0.7.2" author="Stephen Schappler" time="2026-12-14T20:06:31Z">
+        <changelog><![CDATA[12/14/26 v0.7.2 - Fixed an "ImGui_EndChild: Missing EndTabBar()" error in the shop when its window was very short, for example docked in a thin docker.
+12/14/26 v0.7.1 - Speech bubble text is bigger and uses a bold comic-style font.
+12/14/26 v0.7.0 - Everyone now starts with 200 points, enough to pick any buddy right away. Existing saves get them once too.
+12/14/26 v0.6.0 - Added a baseball cap and a sideways cap to the shop, each in six colors.
+12/14/26 v0.5.0 - Added a turtle in all five styles, with three skins of its own.
+12/14/26 v0.4.0 - Added 33 holiday accessories to the shop, from Valentine's Day to Christmas.
+12/14/26 v0.3.0 - Added a friendship level badge and progress bar, and icons in the menu and shop tabs.
+12/14/26 v0.2.0 - First release on ReaPack.]]></changelog>
+        <source main="main">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/ReaBuddy.lua</source>
+        <source main="main" file="ReaBuddy Shop and Wardrobe.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/ReaBuddy%20Shop%20and%20Wardrobe.lua</source>
+        <source file="Lib/Accessories.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Accessories.lua</source>
+        <source file="Lib/Brain.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Brain.lua</source>
+        <source file="Lib/Characters.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters.lua</source>
+        <source file="Lib/Draw.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Draw.lua</source>
+        <source file="Lib/Expressions.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Expressions.lua</source>
+        <source file="Lib/Finish.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Finish.lua</source>
+        <source file="Lib/Icons.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Icons.lua</source>
+        <source file="Lib/Level.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Level.lua</source>
+        <source file="Lib/Motion.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Motion.lua</source>
+        <source file="Lib/Progress.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Progress.lua</source>
+        <source file="Lib/Props.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Props.lua</source>
+        <source file="Lib/Raster.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Raster.lua</source>
+        <source file="Lib/Rest.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Rest.lua</source>
+        <source file="Lib/Session.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Session.lua</source>
+        <source file="Lib/Settings.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Settings.lua</source>
+        <source file="Lib/Shop.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Shop.lua</source>
+        <source file="Lib/Skins.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Skins.lua</source>
+        <source file="Lib/Timer.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Timer.lua</source>
+        <source file="Lib/Watch.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Watch.lua</source>
+        <source file="Lib/Characters/Axolotl.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/Axolotl.lua</source>
+        <source file="Lib/Characters/Bear.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/Bear.lua</source>
+        <source file="Lib/Characters/Beaver.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/Beaver.lua</source>
+        <source file="Lib/Characters/Cat.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/Cat.lua</source>
+        <source file="Lib/Characters/Dog.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/Dog.lua</source>
+        <source file="Lib/Characters/Fox.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/Fox.lua</source>
+        <source file="Lib/Characters/Frog.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/Frog.lua</source>
+        <source file="Lib/Characters/GearAxolotl.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/GearAxolotl.lua</source>
+        <source file="Lib/Characters/GearBear.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/GearBear.lua</source>
+        <source file="Lib/Characters/GearBeaver.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/GearBeaver.lua</source>
+        <source file="Lib/Characters/GearCat.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/GearCat.lua</source>
+        <source file="Lib/Characters/GearDog.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/GearDog.lua</source>
+        <source file="Lib/Characters/GearFox.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/GearFox.lua</source>
+        <source file="Lib/Characters/GearFrog.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/GearFrog.lua</source>
+        <source file="Lib/Characters/GearKoala.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/GearKoala.lua</source>
+        <source file="Lib/Characters/GearOtter.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/GearOtter.lua</source>
+        <source file="Lib/Characters/GearOwl.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/GearOwl.lua</source>
+        <source file="Lib/Characters/GearPenguin.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/GearPenguin.lua</source>
+        <source file="Lib/Characters/GearPig.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/GearPig.lua</source>
+        <source file="Lib/Characters/GearRabbit.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/GearRabbit.lua</source>
+        <source file="Lib/Characters/GearRaccoon.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/GearRaccoon.lua</source>
+        <source file="Lib/Characters/GearRedPanda.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/GearRedPanda.lua</source>
+        <source file="Lib/Characters/GearShark.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/GearShark.lua</source>
+        <source file="Lib/Characters/GearTurtle.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/GearTurtle.lua</source>
+        <source file="Lib/Characters/Gearhead.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/Gearhead.lua</source>
+        <source file="Lib/Characters/Koala.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/Koala.lua</source>
+        <source file="Lib/Characters/Otter.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/Otter.lua</source>
+        <source file="Lib/Characters/Owl.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/Owl.lua</source>
+        <source file="Lib/Characters/Penguin.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/Penguin.lua</source>
+        <source file="Lib/Characters/Pig.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/Pig.lua</source>
+        <source file="Lib/Characters/Plush.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/Plush.lua</source>
+        <source file="Lib/Characters/PlushAxolotl.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PlushAxolotl.lua</source>
+        <source file="Lib/Characters/PlushBear.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PlushBear.lua</source>
+        <source file="Lib/Characters/PlushBeaver.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PlushBeaver.lua</source>
+        <source file="Lib/Characters/PlushCat.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PlushCat.lua</source>
+        <source file="Lib/Characters/PlushDog.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PlushDog.lua</source>
+        <source file="Lib/Characters/PlushFox.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PlushFox.lua</source>
+        <source file="Lib/Characters/PlushFrog.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PlushFrog.lua</source>
+        <source file="Lib/Characters/PlushKoala.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PlushKoala.lua</source>
+        <source file="Lib/Characters/PlushOtter.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PlushOtter.lua</source>
+        <source file="Lib/Characters/PlushOwl.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PlushOwl.lua</source>
+        <source file="Lib/Characters/PlushPenguin.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PlushPenguin.lua</source>
+        <source file="Lib/Characters/PlushPig.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PlushPig.lua</source>
+        <source file="Lib/Characters/PlushRabbit.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PlushRabbit.lua</source>
+        <source file="Lib/Characters/PlushRaccoon.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PlushRaccoon.lua</source>
+        <source file="Lib/Characters/PlushRedPanda.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PlushRedPanda.lua</source>
+        <source file="Lib/Characters/PlushShark.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PlushShark.lua</source>
+        <source file="Lib/Characters/PlushTurtle.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PlushTurtle.lua</source>
+        <source file="Lib/Characters/Polygon.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/Polygon.lua</source>
+        <source file="Lib/Characters/PolygonAxolotl.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PolygonAxolotl.lua</source>
+        <source file="Lib/Characters/PolygonBear.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PolygonBear.lua</source>
+        <source file="Lib/Characters/PolygonBeaver.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PolygonBeaver.lua</source>
+        <source file="Lib/Characters/PolygonCat.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PolygonCat.lua</source>
+        <source file="Lib/Characters/PolygonDog.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PolygonDog.lua</source>
+        <source file="Lib/Characters/PolygonFox.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PolygonFox.lua</source>
+        <source file="Lib/Characters/PolygonFrog.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PolygonFrog.lua</source>
+        <source file="Lib/Characters/PolygonKoala.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PolygonKoala.lua</source>
+        <source file="Lib/Characters/PolygonOtter.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PolygonOtter.lua</source>
+        <source file="Lib/Characters/PolygonOwl.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PolygonOwl.lua</source>
+        <source file="Lib/Characters/PolygonPenguin.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PolygonPenguin.lua</source>
+        <source file="Lib/Characters/PolygonPig.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PolygonPig.lua</source>
+        <source file="Lib/Characters/PolygonRabbit.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PolygonRabbit.lua</source>
+        <source file="Lib/Characters/PolygonRaccoon.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PolygonRaccoon.lua</source>
+        <source file="Lib/Characters/PolygonRedPanda.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PolygonRedPanda.lua</source>
+        <source file="Lib/Characters/PolygonShark.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PolygonShark.lua</source>
+        <source file="Lib/Characters/PolygonTurtle.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PolygonTurtle.lua</source>
+        <source file="Lib/Characters/Punk.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/Punk.lua</source>
+        <source file="Lib/Characters/PunkAxolotl.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PunkAxolotl.lua</source>
+        <source file="Lib/Characters/PunkBear.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PunkBear.lua</source>
+        <source file="Lib/Characters/PunkBeaver.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PunkBeaver.lua</source>
+        <source file="Lib/Characters/PunkCat.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PunkCat.lua</source>
+        <source file="Lib/Characters/PunkDog.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PunkDog.lua</source>
+        <source file="Lib/Characters/PunkFox.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PunkFox.lua</source>
+        <source file="Lib/Characters/PunkFrog.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PunkFrog.lua</source>
+        <source file="Lib/Characters/PunkKoala.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PunkKoala.lua</source>
+        <source file="Lib/Characters/PunkOtter.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PunkOtter.lua</source>
+        <source file="Lib/Characters/PunkOwl.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PunkOwl.lua</source>
+        <source file="Lib/Characters/PunkPenguin.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PunkPenguin.lua</source>
+        <source file="Lib/Characters/PunkPig.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PunkPig.lua</source>
+        <source file="Lib/Characters/PunkRabbit.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PunkRabbit.lua</source>
+        <source file="Lib/Characters/PunkRaccoon.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PunkRaccoon.lua</source>
+        <source file="Lib/Characters/PunkRedPanda.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PunkRedPanda.lua</source>
+        <source file="Lib/Characters/PunkShark.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PunkShark.lua</source>
+        <source file="Lib/Characters/PunkTurtle.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/PunkTurtle.lua</source>
+        <source file="Lib/Characters/Rabbit.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/Rabbit.lua</source>
+        <source file="Lib/Characters/Raccoon.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/Raccoon.lua</source>
+        <source file="Lib/Characters/RedPanda.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/RedPanda.lua</source>
+        <source file="Lib/Characters/RoundBody.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/RoundBody.lua</source>
+        <source file="Lib/Characters/Shark.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/Shark.lua</source>
+        <source file="Lib/Characters/Turtle.lua">https://github.com/schapps/ReaperScripts/raw/afb09081679a384726aebca98d8db6b27d82eb3d/ReaBuddy/Lib/Characters/Turtle.lua</source>
+      </version>
     </reapack>
   </category>
   <category name="ReaStartDashboard">
@@ -12144,6 +12271,74 @@ v1.5 Visual Editor: drag and drop support]]></changelog>
         <source file="Lib/SchemeStructureEditorGui.lua">https://github.com/schapps/ReaperScripts/raw/742c823632082d9cf3660b3600cde8c8f1146f9c/Renamer/Lib/SchemeStructureEditorGui.lua</source>
         <source file="Lib/SchemeVisualizer.lua">https://github.com/schapps/ReaperScripts/raw/742c823632082d9cf3660b3600cde8c8f1146f9c/Renamer/Lib/SchemeVisualizer.lua</source>
         <source file="Lib/yaml.lua">https://github.com/schapps/ReaperScripts/raw/742c823632082d9cf3660b3600cde8c8f1146f9c/Renamer/Lib/yaml.lua</source>
+      </version>
+      <version name="1.39" author="Aaron Cendan, modified by Stephen Schappler" time="2026-12-14T20:06:31Z">
+        <changelog><![CDATA[v1.39 Fixed the Predictive Naming tab's layout breaking when the window was made very short, for example docked in a thin docker
+v1.38 Dropdown lists grow to fit their items, up to 2/3 of the window's height, instead of scrolling after 8 items (also the list under the box with Autofill on)
+v1.37 Dropdowns can be alphabetized (Visual Editor field form > Options > Alphabetize, or `alphabetize: true` in the scheme): the list is kept in alphabetical order, with numbers counting up naturally (Item 2 before Item 10), and each item's short code moves with it. New and renamed items move into place when the field is saved or when they're added from the main window's right-click menu. Move Up/Down is turned off for these lists. A dropdown using a shared $wildcard sorts the wildcard itself, keeping every field's short codes lined up, and Manage Wildcards keeps it sorted too.
+v1.36 Linked dropdowns can be set to "Hide if linked" (Visual Editor field form, or `hidelinked: true` in the scheme): the field disappears from the list but still follows its link group and adds its own short code to the name. If the group's pick isn't one of its items, a warning shows where the field would be. A group always keeps at least one dropdown visible.
+v1.35 Presets are now saved in their own file per scheme (Presets/<scheme title>.ini next to the script) instead of reaper-extstate.ini. Existing presets are moved over automatically the first time each scheme is opened. The file uses the same format as Export Presets, so it can be backed up, shared or imported directly. Overwrite now replaces the selected preset where it is instead of moving it to the end of the list.
+v1.34 Text fields can now take `zeroes` (pads an all-digit entry, e.g. 300 -> 0000300) and their own `maxchars` limit, also settable in the Visual Editor
+v1.33 Files target: the file list is now always kept in alphabetical order, including when files are added a few at a time and after renaming. Numbers sort naturally (take2 before take10), like Finder/Explorer.
+v1.32 Fixed: with "Auto Clear Fields" on, the script failed to open with "attempt to index a nil value". Auto Clear now actually resets the fields to their defaults when the scheme loads.
+v1.31 Settings > Export Script: the path can now be typed in, and relative paths (e.g. .\Scripts\My Script.lua) are resolved from the REAPER resource folder. Browse stores scripts inside the resource folder as relative paths. A missing script is flagged in red.
+v1.30 The clear buttons next to dropdowns and the Predictive Naming name box now use the same x icon as the Visual Editor
+v1.29 New "Files" target: rename audio (or any) files on disk. Pick Target > Files and a pane opens on the right; drag files or folders in from Finder/Explorer (or use + to pick several), then rename them with your scheme like items. The pane previews each file's current and new name, flags problems in red (empty names, two files getting the same name, a name that already exists), and refuses the whole batch until they're fixed. Extensions are kept. Takes in the open project that use a renamed file are pointed at the new name. "Undo Rename" (top right of the pane) puts the names back (REAPER's own Undo can't touch files on disk). Capture Name and Auto Populate read the selected file's name. The divider between the naming fields and the pane can be dragged.
+v1.28 Visual Editor: the Enumeration "Singles" checkbox is now "Number single items (e.g. _01)", with a tooltip explaining it
+      Fixed: with overlap grouping on, a single stack of overlapping items still got a number when "Number single items" was off
+v1.27 Visual Editor: clearer node connections. Each parent has its own vertical trunk with a branch into each child, and the condition label (e.g. "Feet") sits on that branch right next to its child. A parent's first child shares its row. Hovering or selecting a node highlights its connections.
+v1.26 Dropdowns can be linked: give them the same link group (Visual Editor field form, or `link:` in the scheme) and picking an item in one picks the item with the same name in the others, each writing its own short code
+      Visual Editor: fixed a crash ("attempt to call a nil value (field 'FindSharedShorts')") when ticking "Use an existing $wildcard" in the field form
+v1.25 Visual Editor: middle-mouse drag pans the canvas (works over nodes too)
+      Visual Editor: fixed an "ImGui_EndChild: Assertion failed" error after collapsing or shrinking the window, which kept coming back on every reopen
+v1.24 Visual Editor: "Show when parent is" (field form and Move to...) has an "All" checkbox that ticks or clears every option at once
+      Manage Wildcards: list items can be reordered with ^/v; Save List moves every field's short codes with their items and keeps each field's selected item
+      Manage Wildcards: each wildcard is a collapsible section (remembered between runs), and the Close button stays pinned at the bottom while the list scrolls
+      Visual Editor: move up / move down / remove buttons on list rows (field options, Manage Wildcards, Root Settings) use proper icons instead of ^ v x
+v1.23 Fixed dropdowns turning into text fields in schemes where one $wildcard name starts with another (e.g. $Character and $CharacterSEType); it could appear or vanish whenever the scheme reloaded, such as after adding a field. Wildcards defined further down the file, written as "$Name : [...]", or containing a % now load correctly too.
+v1.22 Visual Editor: picking a $wildcard for a dropdown now prefills the short codes other fields already use for it
+v1.21 Visual Editor: editing a dropdown that uses a shared $wildcard now keeps the wildcard link. Its item names are greyed out (edit them via Manage Wildcards) and you can give each item a short code for this field only, when creating or editing the field.
+      Fields sharing a $wildcard list keep their own short codes lined up with it when items are added, moved, or removed (main-window right-click menu or Manage Wildcards); a new item's code starts as its own name.
+      Edit/Add Field, Add/Rename Item, Manage Wildcards and the other editor forms no longer vanish when you switch to another app and come back.
+      Edit/Add Field form: Save/Cancel stay pinned at the bottom while the rest scrolls; Items/Options, "Show when parent is" and Settings are collapsible sections (remembered between runs), and the parent's options are laid out in columns.
+      New icon button next to Settings opens the Visual Editor for the current scheme.
+v1.20 Fixed the script (including the Visual Editor) quitting when the main window was briefly hidden or minimized, e.g. on alt-tab
+v1.19 Friendlier ReaImGui check: if ReaImGui is missing or too old, the script now says which, explains how to install/update it, and offers to open ReaPack to it (shared check in Schapps ReaImGUI Theme v1.34).
+v1.18 Now uses the shared theme's Push/Pop, so the accent color and fonts from Theme Settings apply here too
+v1.17 Right-clicking a dropdown now offers "Rename Selected..." to rename the selected option (and its short code) in place
+      Respect Overlaps now numbers each overlapping item group separately (01, 02, 03...)
+v1.16 Fixing bug with Capture Name and enumeration
+v1.15 Export button (both naming modes) now uses theme.SecondaryButton
+      instead of a one-off hardcoded color (ReaImGuiTheme.lua v1.30).
+v1.14 DrawTabAccent now delegates to the shared theme.DrawTabAccent
+      (ReaImGuiTheme.lua v1.29) instead of its own duplicate.
+v1.13 Fixed unresolved merge conflict markers in SchemeStructureEditor.lua that broke script loading
+v1.12 Visual pass to match the other Schapps ReaImGui scripts'
+      shared theme (Common/ReaImGuiTheme.lua), on both naming
+      modes
+v1.11 UI/UX improvements
+v1.10 Adding P4 support to check out the yaml file if it is in a p4 managed directory
+v1.9 Fixing bug for entry display when dropdown lists are super long
+v1.8 Visual Editor: the create/edit field form can now use an existing $wildcard directly for a new dropdown ("Use an existing $wildcard" checkbox), instead of creating a literal field and linking it afterward
+v1.7 Visual Editor: new "Link to $wildcard..." right-click action points a field's own dropdown value at an already-existing shared wildcard (the inverse of "Extract to $wildcard...")
+v1.6 Visual Editor: dropdown options in the create/edit field form can now be reordered with Up/Down buttons
+v1.5 Visual Editor: drag and drop support]]></changelog>
+        <source main="main">https://github.com/schapps/ReaperScripts/raw/a42e14162260ca9cb999c94ca708592470519d4e/Renamer/schapps_The%20Last%20Renamer.lua</source>
+        <source file="Schemes/Example Game.yaml">https://github.com/schapps/ReaperScripts/raw/a42e14162260ca9cb999c94ca708592470519d4e/Renamer/Schemes/Example%20Game.yaml</source>
+        <source file="Schemes/Example Minimal.yaml">https://github.com/schapps/ReaperScripts/raw/a42e14162260ca9cb999c94ca708592470519d4e/Renamer/Schemes/Example%20Minimal.yaml</source>
+        <source file="Schemes/Example.yaml">https://github.com/schapps/ReaperScripts/raw/a42e14162260ca9cb999c94ca708592470519d4e/Renamer/Schemes/Example.yaml</source>
+        <source file="Schemes/UCS.yaml">https://github.com/schapps/ReaperScripts/raw/a42e14162260ca9cb999c94ca708592470519d4e/Renamer/Schemes/UCS.yaml</source>
+        <source file="Meta/meta.yaml">https://github.com/schapps/ReaperScripts/raw/a42e14162260ca9cb999c94ca708592470519d4e/Renamer/Meta/meta.yaml</source>
+        <source file="Lib/FilesPane.lua">https://github.com/schapps/ReaperScripts/raw/a42e14162260ca9cb999c94ca708592470519d4e/Renamer/Lib/FilesPane.lua</source>
+        <source file="Lib/NamePredictor.lua">https://github.com/schapps/ReaperScripts/raw/a42e14162260ca9cb999c94ca708592470519d4e/Renamer/Lib/NamePredictor.lua</source>
+        <source file="Lib/P4Integration.lua">https://github.com/schapps/ReaperScripts/raw/a42e14162260ca9cb999c94ca708592470519d4e/Renamer/Lib/P4Integration.lua</source>
+        <source file="Lib/QuickNamingGui.lua">https://github.com/schapps/ReaperScripts/raw/a42e14162260ca9cb999c94ca708592470519d4e/Renamer/Lib/QuickNamingGui.lua</source>
+        <source file="Lib/SchemeEditor.lua">https://github.com/schapps/ReaperScripts/raw/a42e14162260ca9cb999c94ca708592470519d4e/Renamer/Lib/SchemeEditor.lua</source>
+        <source file="Lib/SchemeEditorGui.lua">https://github.com/schapps/ReaperScripts/raw/a42e14162260ca9cb999c94ca708592470519d4e/Renamer/Lib/SchemeEditorGui.lua</source>
+        <source file="Lib/SchemeStructureEditor.lua">https://github.com/schapps/ReaperScripts/raw/a42e14162260ca9cb999c94ca708592470519d4e/Renamer/Lib/SchemeStructureEditor.lua</source>
+        <source file="Lib/SchemeStructureEditorGui.lua">https://github.com/schapps/ReaperScripts/raw/a42e14162260ca9cb999c94ca708592470519d4e/Renamer/Lib/SchemeStructureEditorGui.lua</source>
+        <source file="Lib/SchemeVisualizer.lua">https://github.com/schapps/ReaperScripts/raw/a42e14162260ca9cb999c94ca708592470519d4e/Renamer/Lib/SchemeVisualizer.lua</source>
+        <source file="Lib/yaml.lua">https://github.com/schapps/ReaperScripts/raw/a42e14162260ca9cb999c94ca708592470519d4e/Renamer/Lib/yaml.lua</source>
       </version>
     </reapack>
   </category>
@@ -13968,6 +14163,12 @@ v1.5 Visual Editor: drag and drop support]]></changelog>
         <changelog><![CDATA[10/22/26 v1.1 - Friendlier ReaImGui check: if ReaImGui is missing or too old, the script now says which, explains how to install/update it, and offers to open ReaPack to it (shared check in Schapps ReaImGUI Theme v1.34).
 09/21/26 v1.0 - Initial release]]></changelog>
         <source main="main">https://github.com/schapps/ReaperScripts/raw/62c90338e66eb5852d57ffb3267354b867115653/Tracks/Find%20and%20Replace%20in%20Track%20Names.lua</source>
+      </version>
+      <version name="1.2" author="Stephen Schappler" time="2026-12-14T20:06:31Z">
+        <changelog><![CDATA[12/14/26 v1.2 - Fixed the window's layout breaking when it was made very short, for example docked in a thin docker.
+10/22/26 v1.1 - Friendlier ReaImGui check: if ReaImGui is missing or too old, the script now says which, explains how to install/update it, and offers to open ReaPack to it (shared check in Schapps ReaImGUI Theme v1.34).
+09/21/26 v1.0 - Initial release]]></changelog>
+        <source main="main">https://github.com/schapps/ReaperScripts/raw/c6bb1255f040ef55b473ae02417aa9cfd57faf40/Tracks/Find%20and%20Replace%20in%20Track%20Names.lua</source>
       </version>
     </reapack>
     <reapack name="Indent selected folder track.lua" type="script" desc="Indent selected folder track">
