@@ -100,6 +100,7 @@ end
 
 -- A clear cup with a domed lid, for iced drinks. pour(): draws the second color of the drink
 local function iced(D, p, drink, edge, straw, pour)
+  D.translate(0, -7)   -- held near the bottom
   D.scale(1.12)
   D.line({1, -30, 6.5, -61}, straw, 4.6)
   D.shape({-12, -35, 12, -35, 9.5, 7, -9.5, 7}, drink)
@@ -691,14 +692,15 @@ A.list = {
       D.line({k[1], k[2], k[3], k[4]}, k[5], 2)
     end
   end},
-  {id = "pizza", name = "Pizza slice", slot = "hand", price = 40, icon = {0, 2}, draw = function(D, p)
-    D.rotate(0.14 - p.lean * 0.4)   -- held by the point, crust up
-    D.shape({-19, -42, 19, -42, 0, 13}, 0xFFD166FF, 0xB9782AFF, 1.8)
-    D.blob({-14, -38, 14, -38, 11, -30, 9, -21, 6, -27, 1, -24, -3, -15, -6, -25, -11, -29}, 0xFFE08CFF)
-    for _, c in ipairs({{-8, -33}, {8, -31}, {0, -19}}) do D.ellipse(c[1], c[2], 4.6, 4.6, 0xD2483EFF, 0x97292AFF, 1.4) end
-    for _, l in ipairs({{-2, -33, 2, -30}, {5, -21, 4, -17}}) do D.line(l, 0x5E9A48FF, 2.4) end
-    D.blob({-23, -43, -20, -50, 0, -54, 20, -50, 23, -43, 18, -39, 0, -42, -18, -39}, 0xD99A4EFF, 0x93602AFF, 1.8)
-    D.curve(-13, -48, 0, -51, 11, -48, 0xF0C07AFF, 2.4)
+  {id = "pizza", name = "Pizza slice", slot = "hand", price = 40, icon = {0, 13}, draw = function(D, p)
+    D.rotate(0.14 - p.lean * 0.4)   -- held by the crust, point up
+    D.translate(0, -11)
+    D.shape({-19, 1, 19, 1, 0, -54}, 0xFFD166FF, 0xB9782AFF, 1.8)
+    D.blob({-14, -3, 14, -3, 11, -11, 9, -20, 6, -14, 1, -17, -3, -26, -6, -16, -11, -12}, 0xFFE08CFF)
+    for _, c in ipairs({{-8, -12}, {8, -13}, {0, -27}}) do D.ellipse(c[1], c[2], 4.6, 4.6, 0xD2483EFF, 0x97292AFF, 1.4) end
+    for _, l in ipairs({{-2, -18, 2, -15}, {1, -40, -1, -36}}) do D.line(l, 0x5E9A48FF, 2.4) end
+    D.blob({-23, 2, -20, 9, 0, 13, 20, 9, 23, 2, 18, -2, 0, 1, -18, -2}, 0xD99A4EFF, 0x93602AFF, 1.8)
+    D.curve(-18, 3, 0, 6, 18, 3, 0xF0C07AFF, 2.4)
   end},
   {id = "celery", name = "Foley celery", slot = "hand", price = 40, icon = {0, 4}, draw = function(D, p)
     D.rotate(0.12 - p.lean * 0.5)
@@ -722,19 +724,20 @@ A.list = {
     D.push(); D.translate(p.hand_lx - p.hand_rx, p.hand_ly - p.hand_ry); stick(-1); D.pop()
     stick(1)
   end},
-  {id = "iced_coffee", name = "Iced coffee", slot = "hand", price = 50, icon = {0, 11}, draw = function(D, p)
+  {id = "iced_coffee", name = "Iced coffee", slot = "hand", price = 50, icon = {0, 18}, draw = function(D, p)
     iced(D, p, 0x6E4022FF, 0x3F2415FF, 0x4FB0A5FF, function()   -- cream sinking in
       D.blob({-10.4, -34, 10.4, -34, 10, -24, 7.6, -11, 5.5, -21, 2, -18, -1, -5, -4, -19, -7, -15, -10, -23}, 0xC99A6AFF)
       D.blob({-10.4, -34, 10.4, -34, 10.2, -28, 7, -20, 3, -27, -2, -15, -6, -26, -10.2, -27}, 0xF1DDC0FF)
     end)
   end},
-  {id = "iced_matcha", name = "Iced matcha", slot = "hand", price = 50, icon = {0, 11}, draw = function(D, p)
+  {id = "iced_matcha", name = "Iced matcha", slot = "hand", price = 50, icon = {0, 18}, draw = function(D, p)
     iced(D, p, 0xFAF4E4FF, 0x5C7F3CFF, 0xD9B77AFF, function()   -- matcha floating on milk
       D.blob({-10.4, -34, 10.4, -34, 9.8, -19, 8, -9, 4, -14, 0, -6, -4, -14, -8, -11, -9.8, -18}, 0xC5DB97FF)
       D.blob({-10.4, -34, 10.4, -34, 10, -22, 6, -16, 2, -20, -3, -13, -7, -19, -9.9, -20}, 0x86B44EFF)
     end)
   end},
-  {id = "tea", name = "Bubble tea", slot = "hand", price = 60, icon = {0, -4}, draw = function(D, p)
+  {id = "tea", name = "Bubble tea", slot = "hand", price = 60, icon = {0, 2}, draw = function(D, p)
+    D.translate(0, -6)   -- held near the bottom
     D.line({3, -30, 9, -58}, 0xF2789FFF, 5)
     D.shape({-12, -36, 12, -36, 9.5, 7, -9.5, 7}, 0xE3B98CFF, 0x8E6440FF, 1.8)
     D.shape({-12, -36, 12, -36, 11.5, -28, -11.5, -28}, 0xFBEBD6FF)
