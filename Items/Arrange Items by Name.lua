@@ -1,5 +1,5 @@
 -- @description Arrange Items by Name
--- @version 0.4
+-- @version 0.5
 -- @author Stephen Schappler
 -- @link https://www.stephenschappler.com
 -- @about
@@ -9,6 +9,7 @@
 --   Useful for organizing large batches of imported recordings (e.g. Foley
 --   surface/action variants) onto their own tracks by naming convention.
 -- @changelog
+--   2026-12-14 v0.5 - Fixed the window's layout breaking when it was made very short, for example docked in a thin docker.
 --   2026-10-22 v0.4 - Friendlier ReaImGui check: if ReaImGui is missing or too old, the script now says which, explains how to install/update it, and offers to open ReaPack to it (shared check in Schapps ReaImGUI Theme v1.34).
 --   2026-09-24 v0.3 - More features
 
@@ -1094,10 +1095,10 @@ local function loop()
     ImGui.Dummy(ctx, 0, TOP_PAD)
 
     -- ---- Scrolling settings ----
-    -- EndChild must be called unconditionally -- skipping it when BeginChild
-    -- returns false is what unbalances ReaImGui's window stack. The child's
-    -- background is the theme's Col_ChildBg, the same color as the rail, so
-    -- the scroll region is invisible.
+    -- EndChild only when BeginChild returns true: a fully clipped child (window
+    -- too short) is already ended, and ending it again closes the parent
+    -- window. The child's background is the theme's Col_ChildBg, the same
+    -- color as the rail, so the scroll region is invisible.
     local settings_h = math.max(avail_h - TOP_PAD * 2 - left_footer_h, 120)
     local settings_visible = ImGui.BeginChild(ctx, "##settings", LEFT_CONTENT_W, settings_h)
     if settings_visible then
@@ -1108,8 +1109,8 @@ local function loop()
       draw_output()
       rail_rule()
       draw_item_sort()
+      ImGui.EndChild(ctx)
     end
-    ImGui.EndChild(ctx)
 
     -- ---- Pinned footer ----
     local _, footer_top_y = ImGui.GetCursorScreenPos(ctx)
@@ -1210,8 +1211,8 @@ local function loop()
 
         ImGui.PopID(ctx)
       end
+      ImGui.EndChild(ctx)
     end
-    ImGui.EndChild(ctx)
 
     ImGui.Dummy(ctx, 0, TOP_PAD)
     ImGui.EndGroup(ctx)
