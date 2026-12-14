@@ -417,7 +417,7 @@ function Mesh:tube(P, seg, uv)
   join(self, V, caps, seg, uv or R.fur)
 end
 
--- Tube that bends: each ring {radius, color} has a bone of its own, made with R.ring, counting up from bone
+-- Tube that bends: each ring {radius, color, flatness} has a bone of its own, made with R.ring, counting up from bone
 function Mesh:limb(rings, seg, bone)
   -- Built straight, so the triangles can be sorted out, then each ring is moved to its own bone
   local V, caps, gap = {}, {}, 30
@@ -426,7 +426,7 @@ function Mesh:limb(rings, seg, bone)
     V[k] = {}
     for i = 0, seg - 1 do
       local t = i / seg * 2 * pi
-      V[k][i] = corner(k, cos(t) * r[1], 0, sin(t) * r[1], {cos(t), 0, sin(t)}, r[2])
+      V[k][i] = corner(k, cos(t) * r[1], 0, sin(t) * r[1] * (r[3] or 1), {cos(t), 0, sin(t)}, r[2])
     end
     if k == 1 then caps[1] = corner(k, 0, -r[1] * 0.45, 0, {0, -1, 0}, r[2])
     elseif k == #rings then caps[2] = corner(k, 0, r[1] * 0.6, 0, {0, 1, 0}, r[2]) end
