@@ -164,6 +164,7 @@ if id == "outfits" then   -- everyone, wearing things
     {head = "witch", eyes = "bat_glasses", neck = "candy_corn", hand = "candy_pail"}, {head = "pumpkin", back = "ghost", hand = "lantern"},
     {head = "turkey", neck = "leaves", back = "turkey_tail", hand = "pie"}, {head = "santa", eyes = "snow_glasses", back = "sack", hand = "candy_cane"},
     {head = "antlers", neck = "lights", hand = "gingerbread"}, {head = "bunny_ears", back = "sack", hand = "dreidel", pose = 12},
+    {head = "cap", eyes = "round_glasses", neck = "necktie"}, {head = "side_cap", eyes = "shades", neck = "cable", pose = 12},
   }
   for _, cid in ipairs(Characters.order) do
     char = Characters[cid]

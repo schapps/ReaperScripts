@@ -175,6 +175,16 @@ local function iced(D, p, drink, edge, straw, pour)
   D.shape({-14, -38, 14, -38, 14, -34, -14, -34}, 0xF4F8FAFF, 0x9AA0A8FF, 1.4)
 end
 
+-- The crown of a baseball cap: six panels and a button on top
+local function cap_crown(D, c)
+  D.blob({-30, 5, -29, -12, -17, -26, 0, -30, 17, -26, 29, -12, 30, 5, 0, 2}, c.fill, c.edge, 1.8)
+  local seam = c.shade
+  D.curve(0, -29, -1, -14, 0, 2, seam, 1.6)
+  for q = -1, 1, 2 do D.curve(q * 9, -28, q * 18, -13, q * 19, 3, seam, 1.6) end
+  D.curve(-21, -14, -13, -24, -2, -27, c.light, 3)
+  D.ellipse(0, -30, 4.2, 2.6, c.fill, c.edge, 1.4)
+end
+
 -- How far wings are lifted: they flap in the air and breathe on the ground
 local function flapping(p) return p.y < -2 and sin(p.y * 0.35) * 0.35 or 0.04 * p.breath end
 
@@ -311,6 +321,25 @@ A.list = {
       D.ellipse(q * c * 12, -40 - q * sin(p.turn) * 1.5, abs(c) * 12 + 2, 4, q < 0 and 0x66C2A0FF or 0xFF9A4AFF, 0x3D4750FF, 1.4)
     end
     D.ellipse(0, -40, 3.6, 3.6, 0xFFE28AFF, 0x8A6A20FF, 1.2)
+  end},
+  {id = "cap", name = "Baseball cap", slot = "head", price = 50,
+    colors = shades("red", "blue", "green", "yellow", "black", "white"), draw = function(D, p, fit, c)
+    cap_crown(D, c)
+    -- The brim, coming toward us, a little lower in front
+    D.blob({-35, 2, -17, -1, 0, -1.5, 17, -1, 35, 2, 31, 10, 17, 16, 0, 18.5, -17, 16, -31, 10}, c.shade, c.edge, 1.8)
+    D.curve(-26, 7, 0, 15, 26, 7, c.edge, 1.4)   -- stitching
+    D.curve(-27, 2.6, 0, 0.6, 27, 2.6, c.light, 2.2)
+  end},
+  {id = "side_cap", name = "Sideways cap", slot = "head", price = 60, icon = {-5, 0},
+    colors = shades("blue", "red", "green", "yellow", "black", "white"), draw = function(D, p, fit, c)
+    D.rotate(0.05)
+    cap_crown(D, c)
+    -- The snapback strap, on the side that's left
+    D.curve(-29, 4, -23, -9, -14, 4, c.edge, 2)
+    D.line({-27, 1, -16, 1}, c.trim, 2.4)
+    -- The brim, sticking out to the side
+    D.blob({22, -2, 37, -7, 52, -6, 58, -1, 53, 4, 37, 7, 22, 6}, c.shade, c.edge, 1.8)
+    D.curve(30, -3, 43, -6, 53, -3, c.light, 2.2)
   end},
   {id = "cowboy", name = "Cowboy hat", slot = "head", price = 100,
     colors = shades({id = "brown", name = "Brown", fill = 0xB07A45FF, edge = 0x6E4522FF, light = 0xC48C53FF, band = 0x5A3519FF}, "black", "white", "red", "pink", "blue"), draw = function(D, p, fit, c)

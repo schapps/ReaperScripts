@@ -1,6 +1,6 @@
 -- @description ReaBuddy
 -- @author Stephen Schappler
--- @version 0.5.0
+-- @version 0.6.0
 -- @about
 --   # ReaBuddy
 --
@@ -24,6 +24,7 @@
 --   [nomain] Lib/*.lua
 --   [nomain] Lib/Characters/*.lua
 -- @changelog
+--   12/14/26 v0.6.0 - Added a baseball cap and a sideways cap to the shop, each in six colors.
 --   12/14/26 v0.5.0 - Added a turtle in all five styles, with three skins of its own.
 --   12/14/26 v0.4.0 - Added 33 holiday accessories to the shop, from Valentine's Day to Christmas.
 --   12/14/26 v0.3.0 - Added a friendship level badge and progress bar, and icons in the menu and shop tabs.
