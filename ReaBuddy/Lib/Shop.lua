@@ -449,8 +449,7 @@ return function(ctx, ImGui, theme, host)
     for _, slot in ipairs(Accessories.SLOTS) do
       local flags = want_slot == slot and ImGui.TabItemFlags_SetSelected or 0
       if ImGui.BeginTabItem(ctx, SLOT_NAME[slot], nil, flags) then
-        if ImGui.BeginChild(ctx, "items") then grid(by_slot[slot], now) end
-        ImGui.EndChild(ctx)
+        if ImGui.BeginChild(ctx, "items") then grid(by_slot[slot], now); ImGui.EndChild(ctx) end
         ImGui.EndTabItem(ctx)
       end
     end
@@ -531,8 +530,9 @@ return function(ctx, ImGui, theme, host)
     local visible, open = ImGui.Begin(ctx, "ReaBuddy Shop", true, ImGui.WindowFlags_NoCollapse)
     if visible then
       local now = host.now()
-      if ImGui.BeginChild(ctx, "preview", PREVIEW_W, 0) then preview(now, dt) end
-      ImGui.EndChild(ctx)
+      -- EndChild only when BeginChild returns true: a fully clipped child (in a very short or docked window)
+      -- is already ended, and ending it again closes the shop window instead
+      if ImGui.BeginChild(ctx, "preview", PREVIEW_W, 0) then preview(now, dt); ImGui.EndChild(ctx) end
       ImGui.SameLine(ctx)
       ImGui.BeginGroup(ctx)
       header()
@@ -553,8 +553,8 @@ return function(ctx, ImGui, theme, host)
                   grid(skins_of(now.char), now)
                 elseif name == "Loadouts" then loadouts(now)
                 else grid(items[name], now) end
+                ImGui.EndChild(ctx)
               end
-              ImGui.EndChild(ctx)
             end
             ImGui.EndTabItem(ctx)
           end
