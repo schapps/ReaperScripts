@@ -1,6 +1,6 @@
 -- @description ReaBuddy
 -- @author Stephen Schappler
--- @version 0.7.0
+-- @version 0.7.1
 -- @about
 --   # ReaBuddy
 --
@@ -24,6 +24,7 @@
 --   [nomain] Lib/*.lua
 --   [nomain] Lib/Characters/*.lua
 -- @changelog
+--   12/14/26 v0.7.1 - Speech bubble text is bigger and uses a bold comic-style font.
 --   12/14/26 v0.7.0 - Everyone now starts with 200 points, enough to pick any buddy right away. Existing saves get them once too.
 --   12/14/26 v0.6.0 - Added a baseball cap and a sideways cap to the shop, each in six colors.
 --   12/14/26 v0.5.0 - Added a turtle in all five styles, with three skins of its own.
@@ -72,6 +73,10 @@ local TITLE = "ReaBuddy"
 -- NoKeyboard: the buddy never takes key presses, so REAPER's shortcuts keep working
 -- after it's clicked. The shop turns it off while a loadout is being named.
 local ctx = ImGui.CreateContext(TITLE, ImGui.ConfigFlags_NoKeyboard)
+
+-- Comic Sans bold for the speech bubble: it ships with both macOS and Windows
+local BUBBLE_FONT = ImGui.CreateFont("Comic Sans MS", ImGui.FontFlags_Bold)
+ImGui.Attach(ctx, BUBBLE_FONT)
 
 local DOCK_BG  = 0x282828
 local SIDES, ABOVE = 60, 36   -- extra room when floating, in buddy units, for swinging big accessories around
@@ -254,8 +259,8 @@ local function draw_bubble(dl, dt, cx, bottom, left, right, scale)
   bubble.t = bubble.t + dt
   if bubble.t > bubble.length then bubble = nil return end
   local fade = math.max(0, math.min(1, bubble.t * 6, (bubble.length - bubble.t) * 3))
-  local px = math.max(11, 13 * math.min(scale, 1.6))
-  ImGui.PushFont(ctx, nil, px)
+  local px = math.max(15, 18 * math.min(scale, 1.6))
+  ImGui.PushFont(ctx, BUBBLE_FONT, px)
   local tw, th = ImGui.CalcTextSize(ctx, bubble.text)
   ImGui.PopFont(ctx)
   local pad = px * 0.6
@@ -264,7 +269,7 @@ local function draw_bubble(dl, dt, cx, bottom, left, right, scale)
   local paper, ink = D.alpha(0xFFFDF7FF, fade), D.alpha(0x33241FFF, fade)
   ImGui.DrawList_AddRectFilled(dl, x0, y0, x0 + tw + pad * 2, bottom, paper, px * 0.6)
   ImGui.DrawList_AddTriangleFilled(dl, cx - px * 0.5, bottom - 0.5, cx + px * 0.5, bottom - 0.5, cx, bottom + px * 0.6, paper)
-  ImGui.DrawList_AddTextEx(dl, ImGui.GetFont(ctx), px, x0 + pad, y0 + pad * 0.7, ink, bubble.text)
+  ImGui.DrawList_AddTextEx(dl, BUBBLE_FONT, px, x0 + pad, y0 + pad * 0.7, ink, bubble.text)
 end
 
 -- Puts on a whole saved look, without anything that's not owned
