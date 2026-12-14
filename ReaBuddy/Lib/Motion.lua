@@ -16,6 +16,7 @@ M.REST = {
   lean = 0,                -- whole body rotation, around the feet
   squash = 0,              -- > 0 shorter and wider, < 0 stretched
   spin = 1,                -- horizontal scale, for twirls
+  yaw = 0,                 -- the same twirl as an angle, for characters that can really turn
   breath = 0,
   head_x = 0, head_y = 0, head_tilt = 0,
   face_x = 0, face_y = 0,  -- -1..1, where the face points
@@ -78,7 +79,7 @@ local SPRING = {
   held = {18, 0.6}, feet_swing = {9, 0.25}, hand_lx = {13, 0.7}, hand_ly = {13, 0.7}, hand_rx = {13, 0.7}, hand_ry = {13, 0.7},
 }
 -- Driven directly by their clips
-local DIRECT = {y = true, spin = true, breath = true, ink = true, level = true, roll = true, turn = true,
+local DIRECT = {y = true, spin = true, yaw = true, breath = true, ink = true, level = true, roll = true, turn = true,
   sand = true, flip = true, flag_grip = true}
 
 local CLIPS = {yawn = 3.6, hop = 0.62, startle = 0.75, twirl = 0.8, land = 0.5, cheer = 1.5,
@@ -182,7 +183,8 @@ M.EMOTES = {
   end},
   {id = "pirouette", name = "Triple spin", price = 120, length = 2, check = {0.25, 0.8}, move = function(q, s, t, n)
     local turn = smooth(clamp((n - 0.05) / 0.65, 0, 1))
-    q.spin = cos(turn * 6 * pi)
+    q.yaw = turn * 6 * pi
+    q.spin = cos(q.yaw)
     if n < 0.72 then
       q.y = -10 * envelope(n, 0.05, 0.2, 0.55, 0.7)
       hands(q, {s.up[1] + 26, s.up[2] - 8, s.up[3] - 26, s.up[4] - 8})
@@ -701,7 +703,8 @@ function M:update(dt, i)
         hands(q, side > 0 and {s.rest[1] - 8, s.rest[2] - 8, s.up[3], s.up[4] - 8} or {s.up[1], s.up[2] - 8, s.rest[3] + 8, s.rest[4] - 8})
       elseif n < 0.74 then
         local k = (n - 0.55) / 0.19
-        q.y, q.spin = -4 * k * (1 - k) * 22, cos(smooth(k) * 2 * pi)
+        q.yaw = smooth(k) * 2 * pi
+        q.y, q.spin = -4 * k * (1 - k) * 22, cos(q.yaw)
         hands(q, s.up)
       else
         hands(q, s.wide)
@@ -709,7 +712,8 @@ function M:update(dt, i)
       end
     elseif self.clip == "twirl" then
       q.y = -4 * n * (1 - n) * 24
-      q.spin = cos(smooth(n) * 2 * pi)
+      q.yaw = smooth(n) * 2 * pi
+      q.spin = cos(q.yaw)
       q.eye_happy, q.smile, q.ear_perk = 1, 1, 0.6
       hands(q, self.spots.wide)
     elseif EMOTE[self.clip] then EMOTE[self.clip].move(q, self.spots, self.clip_t, n)
@@ -775,7 +779,7 @@ end
 
 -- Roughly how many units the edge of the buddy moves per unit of each pose value
 local REACH = {
-  lean = 170, head_tilt = 60, squash = 170, spin = 80, breath = 1.2, face_x = 8, face_y = 6,
+  lean = 170, head_tilt = 60, squash = 170, spin = 80, yaw = 60, breath = 1.2, face_x = 8, face_y = 6,
   eye_open = 10, eye_happy = 14, brow = 8, mouth_open = 20, smile = 5, blush = 6, tear = 4,
   ear_perk = 8, ear_l = 22, ear_r = 22, feet_drop = 40, feet_swing = 45, puff = 6,
   peer = 40, prop = 45, thumb = 20, cans = 45, sleeves = 30, focus = 10, doze = 25, held = 60, turn = 12, cap = 50, blanket = 70, ink = 30, level = 25, roll = 8,

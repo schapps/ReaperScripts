@@ -1,0 +1,277 @@
+-- @noindex
+-- Polygons: low-poly 3D, like a PlayStation 1 game. The drawing is done by Raster.lua.
+-- A species supplies its name and skins, and whatever makes it that animal:
+--   head             right half of the head's outline from the top down, {x1, y1, x2, y2...}, y going down
+--   top, bottom      where the head ends above and below, from its middle
+--   muzzle = {width, height, depth}, nose = {width, height}
+--   eyes = {x, y}
+--   markings(t, c)   painted on the face, under the eyes. t is a tile from Raster.lua
+--   ear(m, c, side, R), ear_pos, ear_angle, ear_swing
+--   tail(c)          points for Mesh:tube, from the body out
+--   fit, hands, width, height, top_y
+-- Colors in c are {r, g, b}; skins are the same as the Classic ones. The face is a texture,
+-- swapped for another when it blinks or opens its mouth.
+
+local max, min, sqrt, floor = math.max, math.min, math.sqrt, math.floor
+
+local HEAD_Y, PIXEL = 121, 1.6    -- middle of the head; size of a pixel in units
+local FACE, BACK, BELLY, SPINE, SOLE, FUR = 0, 1, 2, 3, 4, 5   -- tiles
+local BODY, HEAD, EAR_L, EAR_R, TAIL, FOOT_L, FOOT_R, ARM_L, ARM_R = 0, 1, 2, 3, 4, 5, 6, 7, 11   -- bones; an arm has 4
+local EYE, BLUSH, WHITE = {0.17, 0.11, 0.12}, {1, 0.44, 0.49}, {1, 1, 1}
+local DPI = reaper.GetOS and reaper.GetOS():match("^[Om][Sa][Xc]") and 2 or 1
+
+return function(s, dir)
+  local R = dofile(dir .. "Raster.lua")
+  R.FUR = FUR
+  local eyes, muzzle = s.eyes or {25, -3}, s.muzzle
+  local raster = R.new()
+
+  -- Head, from the outline
+  local H, rings = s.head, {{-s.top, 0, 0}}
+  rings[2] = {-(s.top * 0.93 + H[2] * 0.07), H[1] * 0.62, H[1] * 0.55}
+  for i = 1, #H, 2 do rings[#rings + 1] = {-H[i + 1], H[i], min(H[i] * 0.88, 50)} end
+  rings[#rings + 1] = {-s.bottom, 0, 0}
+  local function depth(y)   -- of the face at a height
+    for i = 1, #rings - 1 do
+      local a, b = rings[i], rings[i + 1]
+      if y <= a[1] and y >= b[1] then return a[3] + (b[3] - a[3]) * (a[1] - y) / (a[1] - b[1]) end
+    end
+    return 0
+  end
+
+  local function build(c, sleeves)
+    local m = R.mesh()
+    local function body(p, front) return front and BELLY or SPINE, 0.5 + p[1] / 108, 0.5 - (p[2] - 50) / 108 end
+    local function face(p, front) return front and FACE or BACK, 0.5 + p[1] / 144, 0.5 - p[2] / 144 end
+    m.bone = BODY
+    m:loft({{92, 0, 0}, {90, 18, 16}, {82, 31, 27}, {50, 44, 38, 2}, {22, 45, 38, 2}, {5, 30, 28}, {0, 0, 0}}, 10, body)
+    for q = -1, 1, 2 do   -- around the ankle
+      m.bone = q < 0 and FOOT_L or FOOT_R
+      m:ball(0, 0, 0, 18, 15, 10, nil, function(p, front)
+        if front then return SOLE, 0.5 + p[1] / 44, 0.5 - p[2] / 44 end
+        return SOLE, 0.06, 0.06   -- plain
+      end, 8, 4)
+      m:tube({{-q * 2, 3, -26, 14, c.body}, {0, 0, -2, 13, c.feet}}, 6)
+    end
+    if s.tail then m.bone = TAIL; m:tube(s.tail(c), 6) end
+    m.bone = HEAD
+    m:loft(rings, 12, face)
+    if muzzle then
+      local d = depth(-17) - 8
+      m:ball(0, -17, d, muzzle[1], muzzle[2], muzzle[3], nil, face, 8, 4)
+      m:ball(0, -11, d + muzzle[3] * 0.9, s.nose[1], s.nose[2], 5, {0.23, 0.15, 0.13}, nil, 6, 3)
+    end
+    for q = -1, 1, 2 do m.bone = q < 0 and EAR_L or EAR_R; s.ear(m, c, q, R) end
+    local first = #m.d // 36
+    local upper = sleeves and {0.43, 0.58, 0.72} or c.arms
+    for _, bone in ipairs({ARM_L, ARM_R}) do m:limb({{11.5, upper}, {11.5, upper}, {11, sleeves and {0.89, 0.93, 0.96} or c.arms}, {10, c.paw}}, 7, bone) end
+    return R.model(m.d, first)
+  end
+
+  -- The face for a pose, rounded off to a few of each thing
+  local function face(c, plain, k)
+    local t = plain:copy()
+    for q = -1, 1, 2 do t:ellipse(q * 41, 15, 10, 6.5, BLUSH, nil, k.blush * 0.13) end
+    if muzzle then t:ellipse(0, 17, muzzle[1] + 1, muzzle[2] + 1 + k.mouth * 2, c.light, 0.04) end
+    for q = -1, 1, 2 do
+      local x, y = q * eyes[1], eyes[2]
+      if k.eye == "happy" then t:line({x - 8, y + 3, x - 3.5, y - 2.5, x + 3.5, y - 2.5, x + 8, y + 3}, 3.4, EYE)
+      elseif k.eye == "closed" then t:line({x - 8, y + 1, x - 3, y + 4, x + 3, y + 4, x + 8, y + 1}, 3.4, EYE)
+      else
+        local g = k.eye == "wide" and 1.15 or 1
+        t:ellipse(x, y, 7.6 * g, 10 * g, EYE)
+        t:ellipse(x - 2.4, y - 4, 3.2 * g, 3.4 * g, WHITE)
+        t:ellipse(x + 3, y + 4.5, 1.7, 1.7, {0.78, 0.74, 0.78})
+        if k.eye == "half" then   -- a lid, lower on the outside
+          t:poly({x - 12, y - 13, x + 12, y - 13, x + 12, y + (q > 0 and 1 or -2), x - 12, y + (q < 0 and 1 or -2)}, c.head, 0.05)
+          t:line({x - 8, y + (q < 0 and 1 or -2), x + 8, y + (q > 0 and 1 or -2)}, 2.6, c.line)
+        end
+      end
+      if k.focus then t:line({x - q * 7, y - 13, x + q * 8, y - 17}, 3, c.line)
+      elseif k.brow then t:line({x - 6, y - 19 - q, x, y - 22, x + 6, y - 19 + q}, 2.6, c.line) end
+      if k.tear then t:ellipse(x + q * 9, y + 10, 3, 4, {0.66, 0.86, 1}) end
+    end
+    if k.mouth > 0 then
+      local o = k.mouth / 3
+      local rx, ry = 5 + o * 6, 2.5 + o * 9
+      t:ellipse(0, 20 + ry * 0.8, rx, ry, {0.42, 0.16, 0.2})
+      t:ellipse(0, 20 + ry * 1.35, rx * 0.66, ry * 0.42, {0.94, 0.54, 0.56})
+    else
+      t:line({-8, 19, -4.5, 23, 4.5, 23, 8, 19}, 2.4, c.line)   -- too few pixels for more than a smile
+    end
+    return t
+  end
+
+  -- Everything made for a skin, the first time it's needed
+  local looks = setmetatable({}, {__mode = "k"})
+  local function look(c)
+    local l = looks[c.skin]
+    if l then return l end
+    local k = {}
+    for _, n in ipairs({"head", "body", "light", "line", "inner", "ears", "arms", "feet", "tail", "paw", "sock"}) do k[n] = R.rgb(c[n]) end
+    local function tile(size, oy, color) local t = R.tile(size, 0, oy); t:fill(color, 0.08); return t end
+    local belly, sole = tile(108, -50, k.body), tile(44, 0, k.feet)
+    belly:ellipse(0, -40, 28, 30, k.light, 0.04)
+    sole:ellipse(0, 5, 9, 6.5, k.inner)
+    for i = -1, 1 do sole:ellipse(i * 8, -6 + math.abs(i) * 2, 3.3, 3.2, k.inner) end
+    local plain = tile(144, 0, k.head)
+    if s.markings then s.markings(plain, k) end
+    l = {c = k, faces = {}, models = {}, plain = plain, tiles = R.texture{tile(144, 0, k.head), belly, tile(108, -50, k.body), sole, tile(64, 0, {0.93, 0.93, 0.93})}}
+    looks[c.skin] = l
+    return l
+  end
+  local function texture(l, p)
+    local open = p.eye_open * (1 - p.eye_happy)
+    local k = {
+      eye = p.eye_happy > 0.5 and "happy" or open < 0.3 and "closed" or open < 0.75 and "half" or open > 1.12 and "wide" or "open",
+      mouth = p.mouth_open < 0.08 and 0 or p.mouth_open < 0.4 and 1 or p.mouth_open < 0.75 and 2 or 3,
+      blush = floor(max(0, min(1, p.blush)) * 6 + 0.5),
+      brow = p.brow > 0.4, focus = p.focus > 0.4, tear = p.tear > 0.35,
+    }
+    local key = ("%s %d %d %s %s %s"):format(k.eye, k.mouth, k.blush, k.brow, k.focus, k.tear)
+    if not l.faces[key] then l.faces[key] = R.texture{face(l.c, l.plain, k)} end
+    return l.faces[key]
+  end
+
+  -- How far forward a paw has to be, to be in front of the head or the body
+  local function reach(x, y)
+    local z = 16
+    for _, b in ipairs({{HEAD_Y, 62, 52, 50}, {44, 50, 56, 40}}) do
+      local inside = 1 - (x / b[2]) ^ 2 - ((y - b[1]) / b[3]) ^ 2
+      if inside > 0 then z = max(z, b[4] * sqrt(inside) + 9) end
+    end
+    return z
+  end
+
+  local function pose_bones(p)
+    local M, b = R.mul, p.breath
+    local root = M(R.rx(0.07), R.move(p.x, -p.y, 0), R.rz(-p.lean), R.ry(p.yaw), R.scale(1 + p.squash * 0.5, 1 - p.squash, 1 + p.squash * 0.5))
+    local puff = 1 + p.puff * 0.05
+    local head = M(root, R.move(p.head_x, HEAD_Y - 40 - p.head_y + b * 1.2, 0), R.rz(-p.head_tilt), R.ry(p.face_x * 0.5), R.rx(p.face_y * 0.3), R.move(0, 40, 4), R.scale(puff, puff, puff))
+    local bones = {M(root, R.scale(1 + b * 0.008, 1 + b * 0.008, 1 + b * 0.012)), head}
+    for q = -1, 1, 2 do
+      local turn = q * ((s.ear_angle or 0) - p.ear_perk * (s.ear_swing or 0.3)) + (q < 0 and p.ear_l or p.ear_r)
+      bones[#bones + 1] = M(head, R.move(q * s.ear_pos[1], -s.ear_pos[2] + p.ear_perk * 3, 0), R.rz(-turn), R.scale(1, 1 + p.ear_perk * 0.14, 1))
+    end
+    bones[#bones + 1] = M(root, R.move(0, 16, -26), R.rz(-(p.head_tilt * 0.5 - p.lean * 0.5 + p.feet_swing * 0.5 - p.ear_perk * 0.08)), R.ry(b * 0.05 + p.head_tilt * 0.8), R.move(0, -16, 26))
+    for q = -1, 1, 2 do
+      local d = p.feet_drop
+      bones[#bones + 1] = M(root, R.move(q * (27 - 8 * d), 14 - 13 * d, 36 - 12 * d), R.rz(-q * 0.1 - p.feet_swing), R.rx(d * 0.5))
+    end
+    for q = -1, 1, 2 do   -- arms follow a curve from the shoulder to the paw
+      local x, y = q < 0 and p.hand_lx or p.hand_rx, -(q < 0 and p.hand_ly or p.hand_ry)
+      local sx, sy, sz, z = q * 33, 66, 6, reach(x, y)
+      local long = sqrt((x - sx) ^ 2 + (y - sy) ^ 2 + (z - sz) ^ 2)
+      local bow = max(3, 24 - long * 0.3)
+      local cx, cy, cz = (sx + x) / 2 + q * bow, (sy + y) / 2 - 5, (sz + z) / 2 + 2
+      for _, t in ipairs({0, 0.36, 0.64, 0.94}) do
+        local u = 1 - t
+        bones[#bones + 1] = M(root, R.ring(u * u * sx + 2 * u * t * cx + t * t * x, u * u * sy + 2 * u * t * cy + t * t * y, u * u * sz + 2 * u * t * cz + t * t * z,
+          u * (cx - sx) + t * (x - cx), u * (cy - sy) + t * (y - cy), u * (cz - sz) + t * (z - cz)))
+      end
+    end
+    return bones, root
+  end
+
+  local char = {
+    name = s.name, family = "Polygons", skins = s.skins, fps = 15,
+    width = s.width or 270, height = s.height or 310, ground = 22,
+    face = {0, -HEAD_Y}, top = s.top_y or -188,
+    fit = {eyes = {eyes[1], 14}, cans = 62, cans_y = 50}, hearts = {spread = 45, y = -165},
+    hands = {
+      write = {-36, -34, -3, -61}, think = {-36, -34, 24, -88}, peer = {-33, -33, 41, -92}, lowered = {-33, -33, 42, -46},
+      gift = {-31, -40, 31, -40}, rest = {-27, -38, 27, -38}, cheeks = {-33, -82, 33, -82}, up = {-60, -96, 60, -96},
+      wide = {-62, -88, 62, -88}, dangle = {-58, -70, 58, -70}, rub = {-27, -38, eyes[1] + 5, -113 + eyes[2]},
+      cans = {-60, -119, 60, -119}, yawn = {-66, -104, 21, -84},
+    },
+  }
+  for k, v in pairs(s.fit or {}) do char.fit[k] = v end
+  for k, v in pairs(s.hands or {}) do char.hands[k] = v end
+
+  function char.colors(D, skin)
+    local fur, line = skin.fur, skin.line or D.mix(skin.fur, 0x2A1420FF, 0.62)
+    local arms = skin.arms or fur
+    return {skin = skin, fur = fur, head = skin.head or fur, body = skin.body or fur, ears = skin.ears or fur, arms = arms, tail = skin.tail or fur,
+      feet = skin.sock or skin.feet or fur, paw = skin.sock or arms, sock = skin.sock or line, light = skin.light or D.mix(fur, 0xFFF3E0FF, 0.62),
+      inner = skin.inner or D.mix(fur, 0xFFB3A7FF, 0.62), line = line, thumb = {skin.sock or arms, line, 2}}
+  end
+
+  -- Everything goes into one picture: shapes drawn in between are turned into its pixels too.
+  -- A pixel is a whole number of the screen's, and so is where the picture starts
+  local caught = {}
+  local function start(D)
+    local scale, gx, gy = D.place()
+    local up = max(1, floor(PIXEL * scale * DPI + 0.5))
+    local px = up / DPI
+    local w, h = math.ceil(char.width * scale / px), math.ceil(char.height * scale / px)
+    local x0 = floor((gx - char.width / 2 * scale) * DPI + 0.5) / DPI
+    local y0 = floor((gy + (char.ground - char.height) * scale) * DPI + 0.5) / DPI
+    raster.up = min(up, max(1, floor(sqrt(4e6 / (w * h)))))   -- a huge one is stretched the rest of the way
+    R.start(raster, D.ImGui, w, h, raster.up)
+    D.catch(caught, x0, y0, 1 / px)
+    return scale, x0, y0, px
+  end
+  local function finish(D, key, x0, y0, px)
+    R.shapes(raster, D.ImGui, caught)
+    D.catch(nil)
+    local a, b, e, f, fetch = R.finish(raster, D.ImGui)
+    local up = raster.up
+    if e > a and f > b then D.picture(key, (e - a) * up, (f - b) * up, x0 + a * px, y0 + b * px, x0 + e * px, y0 + f * px, fetch) end
+  end
+
+  function char.draw(D, c, p, with_shadow, attach)
+    local l = look(c)
+    local sleeves = p.sleeves > 0.5
+    local model = l.models[sleeves]
+    if not model then model = build(l.c, sleeves); l.models[sleeves] = model end
+    local bones, root = pose_bones(p)
+
+    local scale, x0, y0, px = start(D)
+    local gx, gy = select(2, D.place())
+    R.render(raster, D.ImGui, model, texture(l, p), l.tiles, bones, (gx - x0) / px, (gy - y0) / px, scale / px)
+    if with_shadow then
+      local k, pts = max(0.35, 1 + p.y / 90), {}
+      for i = 0, 9 do local a = i / 10 * 2 * math.pi; pts[#pts + 1] = p.x + math.cos(a) * 60 * k; pts[#pts + 1] = 4 + math.sin(a) * 10 * k end
+      D.shape(pts, D.alpha(0x000000FF, 0.28 * k))
+    end
+
+    local function at(spot, bone, turn, x, y, z, flat)
+      local px, py, k = R.project(bone, x, y, z)
+      local facing = flat and bone[11] or 1   -- things on the face narrow as it turns, then are gone
+      if facing < 0.15 then return end
+      D.push(); D.translate(px, py); D.rotate(turn); D.scale(k * min(1, facing), k); attach(spot); D.pop()
+    end
+    local lean = p.lean
+    at("back", root, lean, 0, 0, 0)
+
+    R.shapes(raster, D.ImGui, caught)
+    R.layer(raster, D.ImGui, 1)
+    local head, tilt = bones[2], lean + p.head_tilt
+    at("neck", root, lean, p.head_x * 0.5, 74, 22)
+    at("eyes", head, tilt, 0, -eyes[2], 48, true)
+    at("head", head, tilt, 0, 48, 0)
+    at("front", root, lean, 0, 0, 30)
+    R.shapes(raster, D.ImGui, caught)
+    R.layer(raster, D.ImGui, 2)   -- arms
+    at("hand", root, lean, p.hand_rx, -p.hand_ry, reach(p.hand_rx, -p.hand_ry))
+    finish(D, 1, x0, y0, px)
+  end
+
+  -- Anything else drawn by f, in the same pixels. key: 2, 3... for each one in a drawing
+  function char.pixelate(D, key, f)
+    local _, x0, y0, px = start(D)
+    f()
+    if caught.count == 0 then D.catch(nil) else finish(D, key, x0, y0, px) end
+  end
+
+  function char.hit(p, x, y)
+    x, y = x - p.x, y - p.y
+    local hx, hy = x - p.head_x, y + HEAD_Y - p.head_y
+    if (hx / 66) ^ 2 + (hy / 54) ^ 2 <= 1 then return "head" end
+    for q = -1, 1, 2 do
+      if ((hx - q * (s.ear_pos[1] + 8)) / 22) ^ 2 + ((hy - s.ear_pos[2] + 24) / 28) ^ 2 <= 1 then return "head" end
+    end
+    if (x / 52) ^ 2 + ((y + 44) / 50) ^ 2 <= 1 then return "body" end
+  end
+  return char
+end

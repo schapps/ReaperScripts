@@ -370,6 +370,9 @@ local function menu()
     for _, id in ipairs(Characters.order) do   -- the ones you have; the shop shows the rest
       if owns_char(id) and ImGui.MenuItem(ctx, Characters[id].name, nil, id == char_id) then choose(id) end
     end
+    for _, id in ipairs(Characters.trial) do
+      if ImGui.MenuItem(ctx, Characters[id].name .. " (test)", nil, id == char_id) then choose(id) end
+    end
     ImGui.EndMenu(ctx)
   end
   if #char.skins > 1 and ImGui.BeginMenu(ctx, "Skin") then
@@ -618,16 +621,17 @@ local function frame(dt)
   if colors.hat ~= hat then colors.hat, drawn.colors = hat, nil end
   if drawn.gx == gx and drawn.gy == gy and drawn.scale == scale and drawn.colors == colors
     and drawn.spots == show_spots and drawn.prop == buddy.prop and drawn.grab == (grab ~= nil)
-    and Motion.distance(pose, drawn.pose) * scale < 0.5 then
+    and (Motion.distance(pose, drawn.pose) * scale < 0.5 or char.fps and now - drawn.t < 1 / char.fps - 0.005) then
     D.replay(dl)
   else
     D.begin(dl)
     D.translate(gx, gy)
     D.scale(scale)
     char.draw(D, colors, pose, not grab, attach)
-    Props.scene(D, pose, buddy.flags, colors)
+    local function scene() Props.scene(D, pose, buddy.flags, colors) end
+    if char.pixelate then char.pixelate(D, 2, scene) else scene() end
     drawn.gx, drawn.gy, drawn.scale, drawn.colors = gx, gy, scale, colors
-    drawn.spots, drawn.prop, drawn.grab = show_spots, buddy.prop, grab ~= nil
+    drawn.spots, drawn.prop, drawn.grab, drawn.t = show_spots, buddy.prop, grab ~= nil, now
     for k, v in pairs(pose) do drawn.pose[k] = v end
     redraws = redraws + 1
   end
@@ -637,8 +641,11 @@ local function frame(dt)
     X.begin(dl)
     X.translate(gx, gy)
     X.scale(scale)
-    draw_confetti(dt)
-    if not recording then expressions:draw(X, char, pose, colors, Accessories.over_head(worn_items, pose), bubble ~= nil) end
+    local function effects()
+      draw_confetti(dt)
+      if not recording then expressions:draw(X, char, pose, colors, Accessories.over_head(worn_items, pose), bubble ~= nil) end
+    end
+    if char.pixelate then char.pixelate(X, 1, effects) else effects() end
   end
 
   draw_bubble(dl, dt, gx, gy + (char.top - 18) * scale, x0, x0 + w, scale)
