@@ -1,5 +1,5 @@
 -- @description Export Time Selection as Video (GUI)
--- @version 1.5
+-- @version 1.6
 -- @about
 --   ReaImGui dialog that renders the current time selection to a video file
 --   using REAPER's native video render formats (AVFoundation, FFmpeg/libav,
@@ -12,7 +12,17 @@
 -- @link https://www.stephenschappler.com
 -- @provides
 --   [nomain] ../Common/VideoRenderFormat.lua > Common/VideoRenderFormat.lua
+--   [effect] Export Video AAC Channel Order.jsfx
 -- @changelog
+--   12/14/26 v1.6 - Exports now use the master track's channel count
+--                   (2 channels gives stereo, 6 gives 5.1, ...). A project
+--                   set to render mono gave the video a single audio
+--                   channel, which most players play on the left only.
+--                   The project's own channel setting is restored after
+--                   the export. 5.1 and 7.1 AAC exports through
+--                   AVFoundation now have their channels in the right
+--                   order (REAPER's SMPTE order is rearranged into AAC
+--                   order during the render). PCM is left as it is.
 --   11/06/26 v1.5 - Fixed renders not matching the selected container/codec
 --                   (e.g. FFmpeg "H.264" MP4 came out as MJPEG or failed).
 --                   Codec ids now match REAPER 7, including the new FFmpeg
@@ -227,6 +237,51 @@ local function build_render_format_blob(t)
   return VF.encode_avf(t)
 end
 
+-- AVFoundation's AAC encoder takes REAPER's channels as they come but
+-- labels them in AAC order (5.1: C L R Ls Rs LFE), so a SMPTE-ordered
+-- 5.1/7.1 mix (L R C LFE ...) plays from the wrong speakers. PCM keeps
+-- REAPER's order. Returns the helper JSFX's layout mode (1 = 5.1,
+-- 2 = 7.1), or nil when no reordering is needed.
+local AAC_REORDER_FX = "JS: Export Video AAC Channel Order"
+local function aac_reorder_mode(t, channels)
+  if t.format_id ~= "avf" then return nil end
+  local acodec = find_by_id(audio_codecs_for(t.format_id, t.container, t.video_codec), t.audio_codec)
+  if not acodec or acodec.label ~= "AAC" then return nil end
+  if channels == 6 then return 1 end
+  if channels == 8 then return 2 end
+  return nil
+end
+
+-- Adds the reorder JSFX to the end of the master FX chain for the render.
+-- If the master FX chain is bypassed, it is switched on with the other
+-- master FX bypassed instead, so the mix still sounds the same. Returns a
+-- function that undoes all of it, or nil if the JSFX isn't installed.
+local function insert_aac_reorder(mode)
+  local master = reaper.GetMasterTrack(0)
+  local fx = reaper.TrackFX_AddByName(master, AAC_REORDER_FX, false, -1)
+  if fx < 0 then return nil end
+  reaper.TrackFX_SetParam(master, fx, 0, mode)
+  reaper.TrackFX_SetEnabled(master, fx, true)
+
+  local chain_was_on = reaper.GetMediaTrackInfo_Value(master, 'I_FXEN') ~= 0
+  local reenable = {}
+  if not chain_was_on then
+    for i = 0, fx - 1 do
+      if reaper.TrackFX_GetEnabled(master, i) then
+        reaper.TrackFX_SetEnabled(master, i, false)
+        reenable[#reenable + 1] = i
+      end
+    end
+    reaper.SetMediaTrackInfo_Value(master, 'I_FXEN', 1)
+  end
+
+  return function()
+    reaper.TrackFX_Delete(master, fx)
+    for _, i in ipairs(reenable) do reaper.TrackFX_SetEnabled(master, i, true) end
+    if not chain_was_on then reaper.SetMediaTrackInfo_Value(master, 'I_FXEN', 0) end
+  end
+end
+
 local function run_export(t)
   local start_time, end_time = reaper.GetSet_LoopTimeRange(false, false, 0, 0, false)
   if end_time <= start_time then
@@ -234,31 +289,41 @@ local function run_export(t)
     return
   end
 
+  -- Match the master track's channel count (stereo, 5.1, ...). The
+  -- project's render setting could be mono, which gives the video a
+  -- 1-channel audio track that most players put on the left only.
+  local master_channels = math.max(2, math.floor(
+    reaper.GetMediaTrackInfo_Value(reaper.GetMasterTrack(0), 'I_NCHAN')))
+  local reorder_mode = aac_reorder_mode(t, master_channels)
+
   reaper.Undo_BeginBlock()
+
+  local remove_reorder
+  if reorder_mode then
+    remove_reorder = insert_aac_reorder(reorder_mode)
+    if not remove_reorder then
+      reaper.Undo_EndBlock('Export Time Selection as Video', -1)
+      reaper.ShowMessageBox(
+        "A " .. (reorder_mode == 1 and "5.1" or "7.1") .. " AAC export needs the \"Export Video AAC Channel Order\" JSFX, "
+        .. "which wasn't found.\n\nReinstall this script via Extensions > ReaPack > Browse packages.",
+        "Export Video", 0)
+      return
+    end
+  end
 
   -- Saved so the project's own render settings come back after the export.
   local _, original_format  = reaper.GetSetProjectInfo_String(0, 'RENDER_FORMAT', '', false)
   local _, original_format2 = reaper.GetSetProjectInfo_String(0, 'RENDER_FORMAT2', '', false)
   local original_settings   = reaper.GetSetProjectInfo(0, 'RENDER_SETTINGS', 0, false)
   local original_boundsflag = reaper.GetSetProjectInfo(0, 'RENDER_BOUNDSFLAG', 0, false)
+  local original_channels   = reaper.GetSetProjectInfo(0, 'RENDER_CHANNELS', 0, false)
 
-  -- AVFoundation's AAC encoder rejects more than 256 kbps on a mono render
-  -- ("Error appending audio data", empty file), so cap it for the blob only;
-  -- the preset keeps its own value for stereo projects.
-  local blob_t = t
-  local MONO_AAC_MAX_KBPS = 256
-  if t.format_id == "avf" and t.audio_codec == 0
-    and reaper.GetSetProjectInfo(0, 'RENDER_CHANNELS', 0, false) == 1
-    and (t.audio_bitrate_kbps or 0) > MONO_AAC_MAX_KBPS then
-    blob_t = {}
-    for k, v in pairs(t) do blob_t[k] = v end
-    blob_t.audio_bitrate_kbps = MONO_AAC_MAX_KBPS
-  end
-  local blob = build_render_format_blob(blob_t)
+  local blob = build_render_format_blob(t)
   reaper.GetSetProjectInfo_String(0, 'RENDER_FORMAT', blob, true)
   reaper.GetSetProjectInfo_String(0, 'RENDER_FORMAT2', '', true)
 
   reaper.GetSetProjectInfo(0, 'RENDER_BOUNDSFLAG', 2, true) -- Time selection
+  reaper.GetSetProjectInfo(0, 'RENDER_CHANNELS', master_channels, true)
   reaper.GetSetProjectInfo(0, 'RENDER_STARTPOS', 0, true)
   reaper.GetSetProjectInfo(0, 'RENDER_ENDPOS', 0, true)
   reaper.GetSetProjectInfo(0, 'RENDER_TAILFLAG', 0, true)
@@ -291,10 +356,13 @@ local function run_export(t)
 
   reaper.Main_OnCommand(41824, 0) -- Render project, using the most recent render settings, auto-close
 
+  if remove_reorder then remove_reorder() end
+
   reaper.GetSetProjectInfo_String(0, 'RENDER_FORMAT', original_format, true)
   reaper.GetSetProjectInfo_String(0, 'RENDER_FORMAT2', original_format2, true)
   reaper.GetSetProjectInfo(0, 'RENDER_SETTINGS', original_settings, true)
   reaper.GetSetProjectInfo(0, 'RENDER_BOUNDSFLAG', original_boundsflag, true)
+  reaper.GetSetProjectInfo(0, 'RENDER_CHANNELS', original_channels, true)
 
   reaper.UpdateArrange()
   reaper.Undo_EndBlock('Export Time Selection as Video', -1)
