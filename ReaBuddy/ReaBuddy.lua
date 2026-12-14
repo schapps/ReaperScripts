@@ -93,6 +93,7 @@ local menu_open = false
 local drag_vx, last_mx = 0, nil
 local wx, wy = 0, 0           -- window position
 local float_x, float_y        -- where it was before docking
+local back_x, back_y          -- next step of the way back, when it was left off screen
 local confetti = {}
 local bubble                  -- {text, t, length}: a label over its head
 local running = true
@@ -297,6 +298,7 @@ local function dev_commands()
   if key == "hour" then dev_hour = tonumber(val)
   elseif key == "pet" then pet()
   elseif key == "dock" then set_dock = tonumber(val)
+  elseif key == "at" then back_x, back_y = (val:match("^%-?%d+") or 0) + 0, (val:match(",(%-?%d+)$") or 0) + 0   -- window corner, as if dropped there
   elseif key == "here" then move_here = true   -- put the face under the cursor
   elseif key == "char" then if Characters[val] then choose(val) end
   elseif key == "skin" then wear(val); set_ext("skin_" .. char_id, skin.id)
@@ -400,6 +402,26 @@ end
 -- 4 is Ctrl, or Cmd on a Mac.
 local function cmd_down() return reaper.JS_Mouse_GetState ~= nil and reaper.JS_Mouse_GetState(4) == 4 end
 
+-- How far to move a box so that all of it is on the nearest screen. 0, 0 when it already is.
+local function off_screen(x1, y1, x2, y2)
+  local ax, ay = ImGui.PointConvertNative(ctx, x1, y1, true)
+  local bx, by = ImGui.PointConvertNative(ctx, x2, y2, true)
+  -- On a Mac, native y goes up, so the corners swap
+  local l, t, r, b = reaper.my_getViewport(0, 0, 0, 0, math.floor(ax), math.floor(math.min(ay, by)),
+    math.ceil(bx), math.ceil(math.max(ay, by)), true)
+  l, t = ImGui.PointConvertNative(ctx, l, t)
+  r, b = ImGui.PointConvertNative(ctx, r, b)
+  t, b = math.min(t, b), math.max(t, b)
+  if r - l < 1 or b - t < 1 then return 0, 0 end
+  return math.max(l, math.min(x1, r - (x2 - x1))) - x1, math.max(t, math.min(y1, b - (y2 - y1))) - y1
+end
+
+-- Part of the way there, in whole pixels so it always arrives
+local function step(d, dt)
+  local s = math.ceil(math.abs(d) * math.min(1, dt * 10))
+  return d < 0 and -s or s
+end
+
 local hover_t = 0
 local TIP = "Click: pet\nDouble-click" .. (reaper.JS_Mouse_GetState and ((reaper.GetOS():find("OSX") or reaper.GetOS():find("mac")) and " or Cmd+click" or " or Ctrl+click") or "") .. ": emote\nDrag: pick up\nRight-click: menu"
 
@@ -421,8 +443,10 @@ local function frame(dt)
         my - (char.height + ABOVE - char.ground + char.face[2]) * prefs.size)
       move_here = false
     end
-    if grab then ImGui.SetNextWindowPos(ctx, mx + grab.dx, my + grab.dy) end
+    if grab then ImGui.SetNextWindowPos(ctx, mx + grab.dx, my + grab.dy)
+    elseif back_x then ImGui.SetNextWindowPos(ctx, back_x, back_y) end
   end
+  back_x, back_y = nil, nil
   if set_dock then
     ImGui.SetNextWindowDockID(ctx, set_dock)
     if set_dock == 0 and float_x then ImGui.SetNextWindowPos(ctx, float_x, float_y) end
@@ -449,6 +473,13 @@ local function frame(dt)
   local scale = math.max(0.1, docked and math.min(w / char.width, h / char.height) or prefs.size)
   local gx, gy = x0 + w / 2, y0 + (docked and (h + char.height * scale) / 2 or h) - char.ground * scale
   local ux, uy = (mx - gx) / scale, (my - gy) / scale   -- cursor in buddy units
+
+  -- Left off screen, by a drag, a bigger size or an unplugged monitor: come back where it can be reached
+  if not docked and not press then
+    local half = char.width * 0.35 * scale   -- the body; the rest is room for waving arms
+    local dx, dy = off_screen(gx - half, gy + char.top * scale, gx + half, gy + 10 * scale)
+    if math.abs(dx) >= 1 or math.abs(dy) >= 1 then back_x, back_y = wx + step(dx, dt), wy + step(dy, dt) end
+  end
 
   -- Mouse
   local G = Props.GLASS

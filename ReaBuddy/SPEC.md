@@ -64,7 +64,7 @@ It's company, never a telling-off. A render finishing still gets confetti, just 
 ## Interacting
 
 - **Click**: pet it. **Double-click**: it does a trick.
-- **Drag**: pick it up; it dangles, then lands.
+- **Drag**: pick it up; it dangles, then lands. Let go of it off screen (or unplug its monitor) and it comes back to the nearest screen, so it can always be reached.
 - **Right-click**: menu for Wardrobe, Stats, Settings, Say goodnight, Close.
 - **Treat**: one per day, from the menu. Purely a bonus; skipping it has no effect.
 

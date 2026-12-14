@@ -59,6 +59,8 @@ buddy isn't out yet, it comes out too.
 | ![A shark being petted, with hearts](images/petting.gif) | ![A frog being picked up and swung around](images/dragging.gif) | ![A rabbit doing a triple spin](images/emote-pirouette.gif) |
 | **Click** to pet it | **Drag** to pick it up and move it | **Double-click** for its emote |
 
+If it gets dropped off the edge of the screen, it comes back by itself.
+
 **Right-click** your buddy for the menu:
 
 | Item | What it does |
