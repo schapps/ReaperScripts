@@ -440,6 +440,16 @@ function M:update(dt, i)
       lx, ly = i.mouse_x / (d + 60), i.mouse_y / (d + 60)
     end
   end
+  -- Performs to the viewer, and stays that way until the cursor moves: after a double-click it's still on the buddy
+  if EMOTE[self.clip] or self.clip == "proud" then
+    self.front = {t = t, x = i.mouse_x or 0, y = i.mouse_y or 0}
+    self.next_look, self.look_x, self.look_y = t + 4, 0, 0
+  end
+  local front = self.front
+  if front then
+    if t - front.t < 1 or abs((i.mouse_x or 0) - front.x) + abs((i.mouse_y or 0) - front.y) < 12 then lx, ly = self.look_x, self.look_y
+    else self.front = nil end
+  end
   if i.recording then lx, ly = 0, 0 end   -- sits still
   q.face_x, q.face_y = lx, ly
   q.head_tilt = q.head_tilt + lx * 0.05

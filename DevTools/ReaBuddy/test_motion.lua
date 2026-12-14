@@ -50,5 +50,15 @@ for _ = 1, 9 do m:plant("marker") end; is("no more than fit", #m.flags, Motion.M
 run(m, 4, {}); is("still up", #m.flags, 3); run(m, 3, {}); is("gone", #m.flags, 0)
 m:plant("marker"); run(m, 2, {}); run(m, 2, {recording = true}); is("gone for a recording", #m.flags, 0)
 
+-- Faces you during an emote and after it, even with the cursor still on it from the double-click
+local on = {mouse_x = -60, mouse_y = 60}
+m = Motion.new(Characters.bear)
+run(m, 2, on); is("looks at the cursor", m.pose.face_x < -0.3, true)
+for _, id in ipairs({"twirl", "pirouette"}) do
+  m:play(id); run(m, Motion.length(id), on); is(id .. " ends facing you", math.abs(m.pose.face_x) < 0.1, true)
+  run(m, 2, on); is(id .. " stays that way", math.abs(m.pose.face_x) < 0.1 and m.pose.yaw == 0, true)
+  run(m, 2, {mouse_x = -120, mouse_y = 60}); is(id .. " follows it again once it moves", m.pose.face_x < -0.3, true)
+end
+
 print(("%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0)
