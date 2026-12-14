@@ -1,6 +1,6 @@
 -- @description Find and Replace in Track Names
 -- @author Stephen Schappler
--- @version 1.1
+-- @version 1.2
 -- @about
 --   Finds and replaces text in the names of all selected tracks.
 --   Shows a live preview of every name that will change before applying.
@@ -9,6 +9,7 @@
 --   Requires: ReaImGUI, Schapps Script Resources (Common/ReaImGuiTheme.lua).
 -- @link https://www.stephenschappler.com
 -- @changelog
+--   12/14/26 v1.2 - Fixed the window's layout breaking when it was made very short, for example docked in a thin docker.
 --   10/22/26 v1.1 - Friendlier ReaImGui check: if ReaImGui is missing or too old, the script now says which, explains how to install/update it, and offers to open ReaPack to it (shared check in Schapps ReaImGUI Theme v1.34).
 --   09/21/26 v1.0 - Initial release
 
@@ -253,8 +254,8 @@ local function loop()
     local _, spacing = ImGui.GetStyleVar(ctx, ImGui.StyleVar_ItemSpacing)
     local list_h     = select(2, ImGui.GetContentRegionAvail(ctx)) - btn_h - spacing * 2
 
-    -- Per BeginChild's own doc, EndChild must be called regardless of this
-    -- return value -- only the body below is skipped when not visible.
+    -- EndChild only when BeginChild returns true: a fully clipped child (window
+    -- too short) is already ended, and ending it again closes the parent window.
     local list_visible = ImGui.BeginChild(ctx, "##preview", 0, math.max(list_h, 60),
       ImGui.ChildFlags_Borders)
     if list_visible then
@@ -283,8 +284,8 @@ local function loop()
           ImGui.Text(ctx, c.new == "" and "(unnamed)" or c.new)
         end
       end
+      ImGui.EndChild(ctx)
     end
-    ImGui.EndChild(ctx)
 
     ImGui.Spacing(ctx)
 
