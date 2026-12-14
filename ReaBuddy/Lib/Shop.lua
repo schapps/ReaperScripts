@@ -1,14 +1,16 @@
 -- @noindex
 -- The shop, which is also the wardrobe: spend points on characters, outfits, special skins
 -- and emotes, and put on what you own. Clicking anything tries it on in the preview first,
--- whether or not it's been bought. Loadouts are whole looks, saved to switch between.
+-- whether or not it's been bought. Some outfit pieces come in several colors, with a dot for
+-- each on the card; they all belong to the one who has the piece. Loadouts are whole looks, saved to switch between.
 --
 -- What's owned is worked out from an id in the save file: "char:gear_fox", "skin:midnight",
 -- "wear:beanie", "emote:disco". Free things are always owned.
 
-local max, min, floor = math.max, math.min, math.floor
+local max, min, floor, abs = math.max, math.min, math.floor, math.abs
 
 local CARD_W, CARD_H, PIC_H, GAP = 128, 158, 108, 8
+local DOTS_H, DOT_R, DOT_STEP = 20, 6, 19   -- colors to pick from, under the rest of the card
 local PREVIEW_W = 250
 
 -- host: {
@@ -16,6 +18,8 @@ local PREVIEW_W = 250
 --   now()       {char = id, skin = id, worn = {slot = id}, emote = id}: what's in use
 --   use(item)   puts it on, or takes it off if it's an outfit piece already worn. One without an
 --               id empties its slot
+--   dyed(id)    an accessory in the color that was picked for it, as in Accessories.lua
+--   dye(id, color)   picks one, whether or not it's owned. If it's worn it changes right away
 --   typing(on)  lets the keyboard through, which is off otherwise
 --   bought(item)
 -- }
@@ -42,7 +46,7 @@ return function(ctx, ImGui, theme, host)
   end
   for _, a in ipairs(Accessories.list) do
     add("Outfits", {key = "wear:" .. a.id, kind = "wear", id = a.id, name = a.name, price = a.price or 0,
-      goal = progress.milestone("wear:" .. a.id), slot = a.slot})
+      goal = progress.milestone("wear:" .. a.id), slot = a.slot, colors = a.colors})
     local list = by_slot[a.slot]
     list[#list + 1] = by_key["wear:" .. a.id]
   end
@@ -116,7 +120,8 @@ return function(ctx, ImGui, theme, host)
     if not pic then pic = {D = host.newdraw()}; pictures[item.key] = pic end
     local D = pic.D
     local state = ("%.1f %.1f %s %s"):format(x, y, item.kind == "skin" and item.char or item.kind == "emote" and now.char or "",
-      item.kind == "emote" and now.skin or item.kind == "loadout" and progress.look(item.look) or "")
+      item.kind == "emote" and now.skin or item.kind == "loadout" and progress.look(item.look)
+      or item.colors and host.dyed(item.id) or "")
     if pic.state == state then D.replay(dl) return end
     if not pic.state and spent > 0.015 then return end
     local began = reaper.time_precise()
@@ -125,7 +130,7 @@ return function(ctx, ImGui, theme, host)
     if item.kind == "wear" then
       D.translate(x + w / 2, y + h / 2)
       D.scale(h / 92)
-      if item.id then Accessories.icon(D, Accessories.by_id[item.id], Motion.REST)
+      if item.id then Accessories.icon(D, Accessories.by_id[host.dyed(item.id)], Motion.REST)
       else
         D.ellipse(0, 0, 22, 22, nil, 0x8A9098FF, 4)
         D.line({-15.5, 15.5, 15.5, -15.5}, 0x8A9098FF, 4)
@@ -170,7 +175,7 @@ return function(ctx, ImGui, theme, host)
     end
     if selected.kind == "char" and selected.id ~= now.char then t.char, t.skin = selected.id, nil
     elseif selected.kind == "skin" then t.skin = selected.id
-    elseif selected.kind == "wear" then t.worn[selected.slot] = selected.id
+    elseif selected.kind == "wear" then t.worn[selected.slot] = selected.id and host.dyed(selected.id)
     elseif selected.kind == "emote" then t.emote = selected.id end
     return t
   end
@@ -178,7 +183,9 @@ return function(ctx, ImGui, theme, host)
   local function in_use(item, now)
     if item.kind == "char" then return now.char == item.id
     elseif item.kind == "skin" then return now.skin == item.id
-    elseif item.kind == "wear" then return now.worn[item.slot] == item.id
+    elseif item.kind == "wear" then    -- in any color
+      local worn = Accessories.by_id[now.worn[item.slot]]
+      return (worn and worn.id) == item.id
     elseif item.kind == "loadout" then return progress.look(item.look) == progress.look(now)
     else return now.emote == item.id end
   end
@@ -337,14 +344,37 @@ return function(ctx, ImGui, theme, host)
     return s .. "..."
   end
 
+  -- The colors of a card at x, y. Returns the one under the cursor, if it's over the card
+  local function dots(dl, item, x, y, hot)
+    local n, picked, over = #item.colors, Accessories.by_id[host.dyed(item.id)].color, nil
+    local mx, my = ImGui.GetMousePos(ctx)
+    local cx, cy = x + CARD_W / 2 - (n - 1) / 2 * DOT_STEP, y + CARD_H + DOTS_H / 2 - 4
+    for _, c in ipairs(item.colors) do
+      local on = hot and abs(mx - cx) <= DOT_STEP / 2 and abs(my - cy) <= DOTS_H / 2
+      if on then over = c end
+      ImGui.DrawList_AddCircleFilled(dl, cx, cy, on and DOT_R + 1 or DOT_R, c.fill)
+      ImGui.DrawList_AddCircle(dl, cx, cy, on and DOT_R + 1 or DOT_R, 0xFFFFFF50, 0, 1)   -- so dark ones show
+      if c == picked then ImGui.DrawList_AddCircle(dl, cx, cy, DOT_R + 2.5, 0xF0F0F0FF, 0, 1.5) end
+      cx = cx + DOT_STEP
+    end
+    return over
+  end
+
   local function card(item, now)
     local x, y = ImGui.GetCursorScreenPos(ctx)
-    if ImGui.InvisibleButton(ctx, item.key, CARD_W, CARD_H) then select(item) end
+    local h = item.kind == "wear" and CARD_H + DOTS_H or CARD_H   -- all the same in a tab
+    local clicked = ImGui.InvisibleButton(ctx, item.key, CARD_W, h)
+    if clicked then select(item) end
     if not ImGui.IsItemVisible(ctx) then return end
     local dl, hot = ImGui.GetWindowDrawList(ctx), ImGui.IsItemHovered(ctx)
     local mine, used = owned(item), in_use(item, now)
-    ImGui.DrawList_AddRectFilled(dl, x, y, x + CARD_W, y + CARD_H, hot and 0x3E4248FF or 0x33363BFF, 8)
-    if selected == item then ImGui.DrawList_AddRect(dl, x, y, x + CARD_W, y + CARD_H, theme.GetAccentColor(), 8, 0, 2) end
+    ImGui.DrawList_AddRectFilled(dl, x, y, x + CARD_W, y + h, hot and 0x3E4248FF or 0x33363BFF, 8)
+    if selected == item then ImGui.DrawList_AddRect(dl, x, y, x + CARD_W, y + h, theme.GetAccentColor(), 8, 0, 2) end
+    local color = item.colors and dots(dl, item, x, y, hot)
+    if color then
+      if clicked then host.dye(item.id, color.id) end
+      ImGui.SetTooltip(ctx, color.name)
+    end
     picture(dl, item, x + 4, y + 6, CARD_W - 8, PIC_H - 6, now)
     local function text(s, ty, color)
       local tw = ImGui.CalcTextSize(ctx, s)
@@ -435,6 +465,8 @@ return function(ctx, ImGui, theme, host)
     elseif what == "delete" then if selected then remove(selected) end
     elseif what:match("^loadout:%d+$") then select(loadout_item(progress.data.loadouts[tonumber(what:match("%d+"))]))
     else
+      local id, color = what:match("^wear:([%w_]+)%.([%w_]+)$")   -- as if its dot was clicked
+      if id then host.dye(id, color); what = "wear:" .. id end
       local item = by_key[what]
       for _, s in ipairs(skins_of(host.now().char)) do if s.key == what then item = s end end
       select(item)

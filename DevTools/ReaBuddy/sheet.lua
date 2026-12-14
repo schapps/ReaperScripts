@@ -55,7 +55,7 @@ Motion.EASEL, Motion.ITEM, Motion.GLASS, Motion.FLAG = Props.EASEL, Props.ITEM, 
 local Accessories = dofile(lib .. "Accessories.lua")
 local Expressions = dofile(lib .. "Expressions.lua")
 local dressed = id:match("^skins_(.+)")   -- an animal
-local lineup = dressed or id == "finishes" or id == "timer" or id == "props" or id == "lineup" or id == "outfits" or id == "held" or id == "items" or id == "expressions" or id == "working" or id == "resting"
+local lineup = dressed or id == "finishes" or id == "timer" or id == "props" or id == "lineup" or id == "outfits" or id == "held" or id == "items" or id == "colors" or id == "expressions" or id == "working" or id == "resting"
 local char = assert(Characters[lineup and Characters.order[1] or id], "no character called " .. id)
 
 -- Poses ----------------------------------------------------------------------
@@ -207,6 +207,26 @@ if id == "held" then   -- everyone, doing things with something in the paw
     char = Characters[cid]
     for k, o in ipairs({{"Rest", "mug"}, {"Rest", "saber"}, {"Loud playback", "sticks"}, {"Cheer", "boom"}, {"Picked up", "tea"}, {"Recording", "recorder"}, {"Petted", "wand"}, {"Notes", "shoe"}, {"Asleep", "cake"}, {"Disco 18%", "wand"}}) do
       put(k == 1 and char.name or o[1], (draw(pose[o[1]], char.skins[1], {hand = o[2]})), 0.6)
+    end
+  end
+  local f = assert(io.open(out_path, "w")); f:write(table.concat(html)); f:close()
+  for _, p in ipairs(problems) do print("  ! " .. p) end
+  return
+end
+if id == "colors" then   -- the accessories that come in several, in each of them
+  char = Characters.bear
+  for _, a in ipairs(Accessories.list) do
+    if a.colors then
+      html[#html + 1] = '<div style="white-space:nowrap">'
+      for _, c in ipairs(a.colors) do
+        local wid = Accessories.dyed(a.id, c.id)
+        svg, box, calls, points = {}, {1e9, 1e9, -1e9, -1e9}, 0, 0
+        D.begin(1)
+        Accessories.icon(D, Accessories.by_id[wid], Motion.REST)
+        html[#html + 1] = ('<figure style="width:100px"><svg width="100" height="100" viewBox="-60 -46 120 92">%s</svg><figcaption>%s</figcaption></figure>'):format(table.concat(svg), c.name)
+        put(a.name, (draw(POSES[1], char.skins[1], {[a.slot] = wid})), 0.55)
+      end
+      html[#html + 1] = "</div>"
     end
   end
   local f = assert(io.open(out_path, "w")); f:write(table.concat(html)); f:close()

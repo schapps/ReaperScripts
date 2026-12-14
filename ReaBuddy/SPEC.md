@@ -119,6 +119,7 @@ Built (`Lib/Shop.lua`, right-click > Shop and wardrobe). It's one window for buy
 | Emotes | 40 to 120 | 10, of which Twirl and Wave are free |
 
 - **Loadouts** are whole looks (character, skin, outfit, emote) with a name, kept in the save file and free. They're saved from what's in use, so everything in them is owned; anything that isn't, after a lost save for example, is left off when putting one on. Also in the right-click menu. The shop takes key presses only while a name is being typed.
+- **Colors**: 27 outfit pieces whose color isn't the point of them (bow tie, headphones, scarf, but not crown or pearls) come in six colors, with a dot for each on the card. They're free with the piece, and can be tried on before buying it. Each piece remembers its last color, and loadouts keep theirs.
 - Rainbow stays a level present and is never sold.
 - One emote is equipped at a time. Double-click does it, and so does Ctrl+click (Cmd on a Mac) when js_ReaScriptAPI is installed. A tooltip lists what clicks do.
 - A hat replaces a character's own hair or headwear. The flower, devil horns and angel halo don't, and they stay on while recording.

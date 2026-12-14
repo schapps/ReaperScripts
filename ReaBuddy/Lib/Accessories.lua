@@ -17,6 +17,11 @@
 -- puts expressions beside it instead of on top. cans = true marks headphones, which go around
 -- the head. turns = true keeps p.turn going, for things that spin. both = true is for something in each
 -- paw, which scales itself by p.held.
+--
+-- Things whose color isn't the point of them come in several: colors = shades(its own first,
+-- then others), and draw gets the one to use as c. They're free with the item. Wearing one in
+-- another color is written "bowtie.blue", which by_id also knows, so it works anywhere an id
+-- does. The first is just "bowtie". Color ids go in the save file too, so never rename those.
 
 local sin, cos, pi, max = math.sin, math.cos, math.pi, math.max
 local min, abs = math.min, math.abs
@@ -26,6 +31,41 @@ local A = {}
 A.SLOTS = {"head", "eyes", "neck", "back", "hand"}
 
 local GOLD, INK = 0xF3C14BFF, 0x33241FFF
+
+local function mix(a, b, t)
+  local out = 0
+  for s = 0, 24, 8 do
+    local x, y = a >> s & 255, b >> s & 255
+    out = out | math.floor(x + (y - x) * t + 0.5) << s
+  end
+  return out
+end
+
+-- Colors shared by everything, so different things can match. light: highlights, trim: stripes
+-- and dots, shade: between fill and edge, worked out if left out
+local DYES = {
+  red    = {name = "Red",    fill = 0xCF4650FF, edge = 0x8A2834FF, light = 0xE8808AFF, trim = 0xF4E3C6FF},
+  orange = {name = "Orange", fill = 0xEC8A3CFF, edge = 0x9E5218FF, light = 0xFFBE82FF, trim = 0xFFF3DCFF},
+  yellow = {name = "Yellow", fill = 0xF2C248FF, edge = 0xA3761EFF, light = 0xFFE391FF, trim = 0x3F6FA8FF},
+  green  = {name = "Green",  fill = 0x5FA65AFF, edge = 0x32633AFF, light = 0x97CF8CFF, trim = 0xF4E9D0FF},
+  teal   = {name = "Teal",   fill = 0x35A29FFF, edge = 0x1B5F63FF, light = 0x7FD0CBFF, trim = 0xF4E9D0FF},
+  blue   = {name = "Blue",   fill = 0x4A7FD0FF, edge = 0x284A85FF, light = 0x8DB4F0FF, trim = 0xF4E9D0FF},
+  purple = {name = "Purple", fill = 0x8E68C8FF, edge = 0x543A85FF, light = 0xBFA0EAFF, trim = 0xFBE7A4FF},
+  pink   = {name = "Pink",   fill = 0xF08FB2FF, edge = 0xB04E74FF, light = 0xFFC4D6FF, trim = 0xFFFFFFFF},
+  brown  = {name = "Brown",  fill = 0xA06C40FF, edge = 0x5F3C1EFF, light = 0xC99562FF, trim = 0xF4E3C6FF},
+  black  = {name = "Black",  fill = 0x17191EFF, edge = 0x666B76FF, light = 0x4C505BFF, trim = 0xE4E0D6FF},
+  white  = {name = "White",  fill = 0xF6F3ECFF, edge = 0xABA598FF, light = 0xFFFFFFFF, trim = 0x4F86B8FF},
+}
+
+-- Each is the name of a dye or a table like one, with an id
+local function shades(...)
+  local list = {...}
+  for i, c in ipairs(list) do
+    if type(c) == "string" then list[i] = DYES[c]; c = list[i]; c.id = c.id or select(i, ...) end
+    c.shade = c.shade or c.edge and mix(c.fill, c.edge, 0.4)
+  end
+  return list
+end
 
 local function glasses(D, gap, r, frame, bridge)
   D.curve(-gap + r, -1, 0, -5, gap - r, -1, frame, bridge)
@@ -120,22 +160,24 @@ end
 local function flapping(p) return p.y < -2 and sin(p.y * 0.35) * 0.35 or 0.04 * p.breath end
 
 A.list = {
-  {id = "beanie", name = "Beanie", slot = "head", price = 40, draw = function(D, p)
-    D.blob({-31, 8, -29, -14, -16, -29, 0, -33, 16, -29, 29, -14, 31, 8, 0, 4}, 0x4C8DA6FF, 0x35687CFF, 1.6)
-    for i = -1, 1 do D.curve(i * 11, -27 + math.abs(i) * 3, i * 15, -14, i * 15, 0, 0x35687CFF, 1.8) end
+  {id = "beanie", name = "Beanie", slot = "head", price = 40,
+    colors = shades({id = "teal", name = "Teal", fill = 0x4C8DA6FF, edge = 0x35687CFF}, "red", "yellow", "green", "purple", "black"), draw = function(D, p, fit, c)
+    D.blob({-31, 8, -29, -14, -16, -29, 0, -33, 16, -29, 29, -14, 31, 8, 0, 4}, c.fill, c.edge, 1.6)
+    for i = -1, 1 do D.curve(i * 11, -27 + math.abs(i) * 3, i * 15, -14, i * 15, 0, c.edge, 1.8) end
     D.blob({-33, 1, 0, -5, 33, 1, 33, 13, 0, 7, -33, 13}, 0xE9DFCBFF, 0xB9AD93FF, 1.6)
     for i = -3, 3 do D.line({i * 8.5, -1 + i * i * 0.5, i * 8.5, 6 + i * i * 0.5}, 0xC9BDA3FF, 1.8) end
     D.ellipse(0, -36, 9, 9, 0xE9DFCBFF, 0xB9AD93FF, 1.6)
   end},
-  {id = "party", name = "Party hat", slot = "head", price = 50, draw = function(D, p)
+  {id = "party", name = "Party hat", slot = "head", price = 50,
+    colors = shades({id = "pink", name = "Pink", fill = 0xE8729AFF, edge = 0xB84B72FF, trim = 0xFFE28AFF}, "red", "yellow", "green", "blue", "purple"), draw = function(D, p, fit, c)
     D.rotate(0.12)
-    D.shape({-20, 4, 0, -45, 20, 4}, 0xE8729AFF, 0xB84B72FF, 1.6)
-    D.line({-14.6, -9, 16.5, -4}, 0xFFE28AFF, 4.5)
-    D.line({-9, -23, 10, -20}, 0xFFE28AFF, 4.5)
-    D.curve(-20, 4, 0, 9, 20, 4, 0xFFE28AFF, 4)
+    D.shape({-20, 4, 0, -45, 20, 4}, c.fill, c.edge, 1.6)
+    D.line({-14.6, -9, 16.5, -4}, c.trim, 4.5)
+    D.line({-9, -23, 10, -20}, c.trim, 4.5)
+    D.curve(-20, 4, 0, 9, 20, 4, c.trim, 4)
     for i = 0, 4 do   -- tassel
       local a = -pi / 2 + (i - 2) * 0.55 + p.head_tilt
-      D.line({0, -45, cos(a) * 12, -45 + sin(a) * 12}, i % 2 == 0 and 0x7DB5DFFF or 0xFFE28AFF, 3)
+      D.line({0, -45, cos(a) * 12, -45 + sin(a) * 12}, i % 2 == 0 and 0x7DB5DFFF or c.trim, 3)
     end
   end},
   {id = "windscreen", name = "Fluffy windscreen", slot = "head", price = 90, draw = function(D, p)
@@ -151,16 +193,18 @@ A.list = {
     tufts(18, 0xA9ADB4FF, 3, 0.6, 5)
     tufts(10, 0xC6CACFFF, 2.6, 0.22, 5)
   end},
-  {id = "cans", name = "Headphones", slot = "head", price = 100, cans = true, icon = {0, -22}, draw = function(D, p, fit)
-    headphones(D, fit, 0x4A525AFF, 0x8C959EFF, 0xE0584FFF, 0x2F363CFF)
+  {id = "cans", name = "Headphones", slot = "head", price = 100, cans = true, icon = {0, -22},
+    colors = shades({id = "red", name = "Red", fill = 0xE0584FFF}, "yellow", "teal", "blue", "pink", "white"), draw = function(D, p, fit, c)
+    headphones(D, fit, 0x4A525AFF, 0x8C959EFF, c.fill, 0x2F363CFF)
   end},
-  {id = "flower", name = "Flower", slot = "head", price = 40, small = true, icon = {-22, -16}, draw = function(D, p)
+  {id = "flower", name = "Flower", slot = "head", price = 40, small = true, icon = {-22, -16},
+    colors = shades({id = "white", name = "White", fill = 0xFFFFFFFF, edge = 0xE3C7D6FF}, "pink", "red", "orange", "blue", "purple"), draw = function(D, p, fit, c)
     D.translate(22, 4)
     D.rotate(0.2 + p.ear_r * 0.3)
     for q = -1, 1, 2 do D.blob({0, 4, q * 12, 2, q * 20, 10, q * 9, 12}, 0x7DB36AFF) end
     for i = 0, 4 do
       local a = i / 5 * 2 * pi
-      D.ellipse(cos(a) * 8.5, sin(a) * 8.5, 7.4, 7.4, 0xFFFFFFFF, 0xE3C7D6FF, 1.2)
+      D.ellipse(cos(a) * 8.5, sin(a) * 8.5, 7.4, 7.4, c.fill, c.edge, 1.2)
     end
     D.ellipse(0, 0, 5.6, 5.6, GOLD)
   end},
@@ -198,12 +242,13 @@ A.list = {
     D.blob({0, 1, -9, 2, -18, -5, -21, -14, -10, -14, -3, -8}, 0xA2DA7EFF, 0x4C8040FF, 1.8)
     D.curve(4, -2, 12, -10, 22, -11, 0x4C8040FF, 1.4)
   end},
-  {id = "beret", name = "Beret", slot = "head", price = 50, draw = function(D, p)
+  {id = "beret", name = "Beret", slot = "head", price = 50,
+    colors = shades({id = "red", name = "Red", fill = 0xB8404CFF, edge = 0x7C2733FF, light = 0xD86B74FF}, "yellow", "green", "blue", "pink", "black"), draw = function(D, p, fit, c)
     D.rotate(-0.1)
-    D.curve(2, -24, 2, -30, 6, -34, 0x7C2733FF, 4)
-    D.blob({-27, 4, -39, -6, -28, -21, 0, -27, 27, -22, 37, -8, 27, 4, 0, 1}, 0xB8404CFF, 0x7C2733FF, 1.8)
-    D.curve(-25, -13, -10, -22, 8, -21, 0xD86B74FF, 3)
-    D.curve(-27, 4, 0, -2, 27, 4, 0x7C2733FF, 5)
+    D.curve(2, -24, 2, -30, 6, -34, c.edge, 4)
+    D.blob({-27, 4, -39, -6, -28, -21, 0, -27, 27, -22, 37, -8, 27, 4, 0, 1}, c.fill, c.edge, 1.8)
+    D.curve(-25, -13, -10, -22, 8, -21, c.light, 3)
+    D.curve(-27, 4, 0, -2, 27, 4, c.edge, 5)
   end},
   {id = "chef", name = "Chef's hat", slot = "head", price = 60, draw = function(D, p)
     local W, E = 0xFBFAF6FF, 0xBFC4CCFF
@@ -248,11 +293,12 @@ A.list = {
     end
     D.ellipse(0, -40, 3.6, 3.6, 0xFFE28AFF, 0x8A6A20FF, 1.2)
   end},
-  {id = "cowboy", name = "Cowboy hat", slot = "head", price = 100, draw = function(D, p)
-    D.blob({-25, 5, -24, -16, -18, -33, -8, -35, 0, -30, 8, -35, 18, -33, 24, -16, 25, 5}, 0xB07A45FF, 0x6E4522FF, 2)
-    D.curve(0, -29, -1, -22, 0, -15, 0x6E4522FF, 2)
-    D.curve(-24, -4, 0, 2, 24, -4, 0x5A3519FF, 6)
-    D.blob({-54, -13, -38, -2, -18, 1, 0, 2, 18, 1, 38, -2, 54, -13, 44, 7, 22, 12, 0, 13, -22, 12, -44, 7}, 0xC48C53FF, 0x6E4522FF, 2)
+  {id = "cowboy", name = "Cowboy hat", slot = "head", price = 100,
+    colors = shades({id = "brown", name = "Brown", fill = 0xB07A45FF, edge = 0x6E4522FF, light = 0xC48C53FF, band = 0x5A3519FF}, "black", "white", "red", "pink", "blue"), draw = function(D, p, fit, c)
+    D.blob({-25, 5, -24, -16, -18, -33, -8, -35, 0, -30, 8, -35, 18, -33, 24, -16, 25, 5}, c.fill, c.edge, 2)
+    D.curve(0, -29, -1, -22, 0, -15, c.edge, 2)
+    D.curve(-24, -4, 0, 2, 24, -4, c.band or c.edge, 6)
+    D.blob({-54, -13, -38, -2, -18, 1, 0, 2, 18, 1, 38, -2, 54, -13, 44, 7, 22, 12, 0, 13, -22, 12, -44, 7}, c.band and c.light or c.fill, c.edge, 2)
     D.shape(star(0, -2, 6, 0.5), 0xFFE08AFF, 0xA87820FF, 1.2, true)
   end},
   {id = "pirate", name = "Pirate hat", slot = "head", price = 110, draw = function(D, p)
@@ -263,9 +309,10 @@ A.list = {
     box(D, -4, -13, 8, 5, 0xF3EEDFFF)
     for q = -1, 1, 2 do D.ellipse(q * 3.2, -18.5, 2.1, 2.4, 0x32343FFF) end
   end},
-  {id = "wizard", name = "Wizard hat", slot = "head", price = 120, draw = function(D, p)
+  {id = "wizard", name = "Wizard hat", slot = "head", price = 120,
+    colors = shades({id = "purple", name = "Purple", fill = 0x6353B5FF, edge = 0x382C73FF}, "red", "green", "teal", "blue", "black"), draw = function(D, p, fit, c)
     local s = -p.head_tilt * 26 - p.lean * 20 + p.breath * 0.5   -- the tip flops around
-    local V, E = 0x6353B5FF, 0x382C73FF
+    local V, E = c.fill, c.edge
     D.blob({-24, 6, -17, -17, -8, -38, 6, -52, 24 + s * 0.6, -52, 37 + s, -38, 24 + s * 0.6, -41, 16, -34, 18, -16, 25, 6}, V, E, 2)
     D.shape(star(-3, -20, 7, 0.45), 0xFFDF7AFF, nil, nil, true)
     D.shape(star(9, -38, 4.6, 0.45), 0xFFDF7AFF, nil, nil, true)
@@ -291,40 +338,45 @@ A.list = {
     for q = -1, 1, 2 do D.shape(star(q * (fit.cans + 1), fit.cans_y, 5.5, 0.5), 0xFFF6D0FF, nil, nil, true) end
   end},
 
-  {id = "round_glasses", name = "Round glasses", slot = "eyes", price = 40, draw = function(D, p, fit)
+  {id = "round_glasses", name = "Round glasses", slot = "eyes", price = 40,
+    colors = shades({id = "brown", name = "Brown", fill = 0x8A5A2EFF}, "black", "red", "yellow", "blue", "pink"), draw = function(D, p, fit, c)
     local gap, r = fit.eyes[1], fit.eyes[2]
     for q = -1, 1, 2 do
-      D.ellipse(q * gap, 0, r, r, 0xDDF2FF26, 0x8A5A2EFF, 3)
+      D.ellipse(q * gap, 0, r, r, 0xDDF2FF26, c.fill, 3)
       D.line({q * gap - r * 0.5, -r * 0.1, q * gap - r * 0.1, -r * 0.6}, 0xFFFFFF70, 2)
     end
-    glasses(D, gap, r, 0x8A5A2EFF, 3)
+    glasses(D, gap, r, c.fill, 3)
   end},
-  {id = "shades", name = "Shades", slot = "eyes", price = 70, draw = function(D, p, fit)
+  {id = "shades", name = "Shades", slot = "eyes", price = 70,
+    colors = shades({id = "black", name = "Black", fill = 0x1B1D22FF, edge = 0x3B3F47FF}, "white", "red", "yellow", "blue", "pink"), draw = function(D, p, fit, c)
     local gap, r = fit.eyes[1], fit.eyes[2]
+    local dark = c.id == "black"   -- other colors are for the frame, and the lenses stay dark
     for q = -1, 1, 2 do
       local x = q * gap
-      D.blob({x - r * 1.15, -r * 0.8, x + r * 1.15, -r * 0.8, x + r * 1.05, r * 0.3, x + r * 0.2, r * 0.85, x - r * 0.2, r * 0.85, x - r * 1.05, r * 0.3}, 0x1B1D22FF, 0x3B3F47FF, 1.6)
+      D.blob({x - r * 1.15, -r * 0.8, x + r * 1.15, -r * 0.8, x + r * 1.05, r * 0.3, x + r * 0.2, r * 0.85, x - r * 0.2, r * 0.85, x - r * 1.05, r * 0.3}, 0x1B1D22FF, dark and c.edge or c.fill, dark and 1.6 or 3)
       D.line({x - r * 0.6, r * 0.2, x - r * 0.1, -r * 0.55}, 0xFFFFFF48, 4)
     end
-    glasses(D, gap, r, 0x1B1D22FF, 4.5)
+    glasses(D, gap, r, c.fill, 4.5)
   end},
-  {id = "hearts", name = "Heart glasses", slot = "eyes", price = 80, draw = function(D, p, fit)
+  {id = "hearts", name = "Heart glasses", slot = "eyes", price = 80,
+    colors = shades({id = "pink", name = "Pink", fill = 0xE0446CFF, light = 0xFF6B91FF, shade = 0xC93A62FF}, "red", "orange", "green", "blue", "purple"), draw = function(D, p, fit, c)
     local gap, r = fit.eyes[1], fit.eyes[2]
-    glasses(D, gap, r, 0xC93A62FF, 3)
+    glasses(D, gap, r, c.shade, 3)
     for q = -1, 1, 2 do
       D.push(); D.translate(q * gap, 0); D.scale(r / 9)
-      D.blob({0, -4, 5, -9, 11, -5, 9, 2, 0, 10, -9, 2, -11, -5, -5, -9}, 0xFF6B9170, 0xE0446CFF, 2.2)
+      D.blob({0, -4, 5, -9, 11, -5, 9, 2, 0, 10, -9, 2, -11, -5, -5, -9}, D.alpha(c.light, 0.44), c.fill, 2.2)
       D.line({-6, 0, -3.5, -4.5}, 0xFFFFFF90, 1.6)
       D.pop()
     end
   end},
-  {id = "stars", name = "Star sunglasses", slot = "eyes", price = 80, draw = function(D, p, fit)
+  {id = "stars", name = "Star sunglasses", slot = "eyes", price = 80,
+    colors = shades({id = "gold", name = "Gold", fill = 0xF2B632FF}, "white", "red", "green", "blue", "pink"), draw = function(D, p, fit, c)
     local gap, r = fit.eyes[1], fit.eyes[2]
     local size = min(r * 1.6, gap * 1.02)
-    glasses(D, gap, r, 0xF2B632FF, 3.5)
+    glasses(D, gap, r, c.fill, 3.5)
     for q = -1, 1, 2 do
       local x = q * gap
-      D.shape(star(x, 1, size, 0.6), 0x3A2358FF, 0xF2B632FF, 3.4, true)
+      D.shape(star(x, 1, size, 0.6), 0x3A2358FF, c.fill, 3.4, true)
       D.line({x - r * 0.5, r * 0.25, x - r * 0.05, -r * 0.5}, 0xFFFFFF60, 3)
     end
   end},
@@ -355,15 +407,16 @@ A.list = {
     D.blob({-gap - r * 1.15, -r * 0.8, -gap, -r * 1.1, -gap + r * 1.15, -r * 0.9, -gap + r, r * 0.5, -gap, r * 1.2, -gap - r, r * 0.5}, 0x24252CFF, 0x8A8F9CFF, 1.8)
     D.curve(-gap - r * 0.7, -r * 0.5, -gap, -r * 0.8, -gap + r * 0.6, -r * 0.6, 0x555862FF, 1.6)
   end},
-  {id = "sleep_mask", name = "Sleep mask", slot = "eyes", price = 50, icon = {0, 27}, draw = function(D, p, fit)
+  {id = "sleep_mask", name = "Sleep mask", slot = "eyes", price = 50, icon = {0, 27},
+    colors = shades({id = "purple", name = "Purple", fill = 0x8E7CC8FF, edge = 0x4B3F7CFF, trim = 0xF4ECFFFF}, "red", "green", "blue", "pink", "black"), draw = function(D, p, fit, c)
     local gap, r = fit.eyes[1], fit.eyes[2]
     local w, h = gap + r * 1.25, r * 1.1
     D.translate(0, (fit.mask or -(r + 15)) * (1 - min(1, p.doze)))   -- up on the forehead until it's needed
-    D.curve(-w - 8, -h * 0.5, 0, -h * 0.9, w + 8, -h * 0.5, 0x4B3F7CFF, 4.5)
-    D.blob({-w, -h * 0.6, 0, -h, w, -h * 0.6, w * 0.9, h * 0.6, gap * 0.7, h, 0, h * 0.35, -gap * 0.7, h, -w * 0.9, h * 0.6}, 0x8E7CC8FF, 0x4B3F7CFF, 1.8)
+    D.curve(-w - 8, -h * 0.5, 0, -h * 0.9, w + 8, -h * 0.5, c.edge, 4.5)
+    D.blob({-w, -h * 0.6, 0, -h, w, -h * 0.6, w * 0.9, h * 0.6, gap * 0.7, h, 0, h * 0.35, -gap * 0.7, h, -w * 0.9, h * 0.6}, c.fill, c.edge, 1.8)
     for q = -1, 1, 2 do
-      D.curve(q * gap - r * 0.55, -r * 0.1, q * gap, r * 0.5, q * gap + r * 0.55, -r * 0.1, 0xF4ECFFFF, 2.2)
-      for i = -1, 1 do D.line({q * gap + i * r * 0.35, r * (0.22 - abs(i) * 0.08), q * gap + i * r * 0.5, r * 0.55}, 0xF4ECFFFF, 1.8) end
+      D.curve(q * gap - r * 0.55, -r * 0.1, q * gap, r * 0.5, q * gap + r * 0.55, -r * 0.1, c.trim, 2.2)
+      for i = -1, 1 do D.line({q * gap + i * r * 0.35, r * (0.22 - abs(i) * 0.08), q * gap + i * r * 0.5, r * 0.55}, c.trim, 1.8) end
     end
   end},
   {id = "glasses_3d", name = "3D glasses", slot = "eyes", price = 50, draw = function(D, p, fit)
@@ -383,17 +436,18 @@ A.list = {
     D.ellipse(gap, 0, r, r, 0xDDF2FF38, 0xE2B24AFF, 3.4)
     D.line({gap - r * 0.5, -r * 0.05, gap - r * 0.05, -r * 0.55}, 0xFFFFFFA0, 2.4)
   end},
-  {id = "goggles", name = "Ski goggles", slot = "eyes", price = 100, draw = function(D, p, fit)
+  {id = "goggles", name = "Ski goggles", slot = "eyes", price = 100,
+    colors = shades({id = "orange", name = "Orange", fill = 0xE8693EFF, light = 0xFFB54FFF, edge = 0x2F8F9DFF}, "yellow", "green", "blue", "purple", "pink"), draw = function(D, p, fit, c)
     local gap, r = fit.eyes[1], fit.eyes[2]
     local w, h = gap + r * 1.3, r * 1.2
-    for q = -1, 1, 2 do D.line({q * (w - 2), 0, q * (w + 9), -2}, 0x2F8F9DFF, 10) end
+    for q = -1, 1, 2 do D.line({q * (w - 2), 0, q * (w + 9), -2}, c.edge, 10) end
     local function lens(k, fill, edge, lw)
       D.blob({-w + k, -h * 0.55 + k * 0.3, -w * 0.6, -h + k, w * 0.6, -h + k, w - k, -h * 0.55 + k * 0.3, w - k, h * 0.4, w * 0.55, h - k, w * 0.2, h * 0.75 - k, 0, h * 0.5 - k,
         -w * 0.2, h * 0.75 - k, -w * 0.55, h - k, -w + k, h * 0.4}, fill, edge, lw)
     end
     lens(0, 0xF4F1E8FF, 0x9AA0A8FF, 1.6)
-    lens(3.6, 0xE8693EFF)
-    D.blob({-w * 0.82, -h * 0.3, -w * 0.5, -h * 0.62, w * 0.5, -h * 0.62, w * 0.82, -h * 0.3, w * 0.4, -h * 0.12, -w * 0.4, -h * 0.12}, 0xFFB54FFF)
+    lens(3.6, c.fill)
+    D.blob({-w * 0.82, -h * 0.3, -w * 0.5, -h * 0.62, w * 0.5, -h * 0.62, w * 0.82, -h * 0.3, w * 0.4, -h * 0.12, -w * 0.4, -h * 0.12}, c.light)
     D.line({-w * 0.6, h * 0.3, -w * 0.38, -h * 0.5}, 0xFFFFFF90, 4)
     D.line({-w * 0.42, h * 0.3, -w * 0.24, -h * 0.4}, 0xFFFFFF70, 2)
   end},
@@ -415,25 +469,27 @@ A.list = {
     end
   end},
 
-  {id = "bowtie", name = "Bow tie", slot = "neck", price = 40, draw = function(D, p)
+  {id = "bowtie", name = "Bow tie", slot = "neck", price = 40,
+    colors = shades({id = "red", name = "Red", fill = 0xC94B55FF, edge = 0x8F2F3AFF, light = 0xDD6A70FF}, "yellow", "green", "blue", "pink", "black"), draw = function(D, p, fit, c)
     D.translate(0, 10)
     for q = -1, 1, 2 do
-      D.blob({0, -2, q * 11, -9, q * 20, -9, q * 20, 9, q * 11, 9, 0, 2}, 0xC94B55FF, 0x8F2F3AFF, 1.6)
-      D.line({q * 7, 0, q * 14, 0}, 0x8F2F3AFF, 1.6)
+      D.blob({0, -2, q * 11, -9, q * 20, -9, q * 20, 9, q * 11, 9, 0, 2}, c.fill, c.edge, 1.6)
+      D.line({q * 7, 0, q * 14, 0}, c.edge, 1.6)
     end
-    D.ellipse(0, 0, 5, 5.6, 0xDD6A70FF, 0x8F2F3AFF, 1.6)
+    D.ellipse(0, 0, 5, 5.6, c.light, c.edge, 1.6)
   end},
-  {id = "scarf", name = "Scarf", slot = "neck", price = 60, draw = function(D, p)
+  {id = "scarf", name = "Scarf", slot = "neck", price = 60,
+    colors = shades({id = "red", name = "Red", fill = 0xCF5B60FF, edge = 0x97363EFF, shade = 0xB8484FFF, trim = 0xF4E3C6FF}, "yellow", "green", "blue", "purple", "white"), draw = function(D, p, fit, c)
     D.push()   -- loose end, swinging a little
     D.translate(16, 10)
     D.rotate(-0.1 - p.lean * 0.8 - p.head_tilt * 0.4)
-    D.shape({-8, 0, 8, 0, 10, 32, -8, 32}, 0xB8484FFF)
-    D.line({-8.2, 12, 9, 12}, 0xF4E3C6FF, 5)
-    D.line({-8, 24, 9.6, 24}, 0xF4E3C6FF, 5)
-    for i = 0, 3 do D.line({-6 + i * 4.6, 31, -6.5 + i * 4.8, 38}, 0xB8484FFF, 2.6) end
+    D.shape({-8, 0, 8, 0, 10, 32, -8, 32}, c.shade)
+    D.line({-8.2, 12, 9, 12}, c.trim, 5)
+    D.line({-8, 24, 9.6, 24}, c.trim, 5)
+    for i = 0, 3 do D.line({-6 + i * 4.6, 31, -6.5 + i * 4.8, 38}, c.shade, 2.6) end
     D.pop()
-    D.blob({-33, -1, -18, 5, 0, 7, 18, 5, 33, -1, 33, 12, 18, 19, 0, 21, -18, 19, -33, 12}, 0xCF5B60FF, 0x97363EFF, 1.4)
-    D.curve(-30, 6, 0, 16, 30, 6, 0xF4E3C6FF, 4)
+    D.blob({-33, -1, -18, 5, 0, 7, 18, 5, 33, -1, 33, 12, 18, 19, 0, 21, -18, 19, -33, 12}, c.fill, c.edge, 1.4)
+    D.curve(-30, 6, 0, 16, 30, 6, c.trim, 4)
   end},
   {id = "medal", name = "Gold record", slot = "neck", price = 90, draw = function(D, p)
     D.line({-19, 0, -3, 20}, 0x4C8DA6FF, 5)
@@ -446,7 +502,8 @@ A.list = {
     D.ellipse(0, 0, 1.4, 1.4, INK)
     D.line({-9, -5, -6, -8.6}, 0xFFF3C4FF, 2)
   end},
-  {id = "spikes", name = "Spiked collar", slot = "neck", price = 60, draw = function(D, p)
+  {id = "spikes", name = "Spiked collar", slot = "neck", price = 60,
+    colors = shades({id = "black", name = "Black", fill = 0x17181CFF, light = 0x50545EFF}, "red", "green", "blue", "purple", "pink"), draw = function(D, p, fit, c)
     for i = -2, 2 do
       local x, y = i * 12.5, 13 - i * i * 1.9
       D.push()
@@ -455,19 +512,21 @@ A.list = {
       D.shape({-5, 2, 5, 2, 0, 16}, 0xD5DBE2FF, 0x596069FF, 1.6)
       D.pop()
     end
-    D.curve(-32, 1, 0, 20, 32, 1, 0x17181CFF, 11)
-    D.curve(-31, -1, 0, 17, 31, -1, 0x50545EFF, 1.8)
+    D.curve(-32, 1, 0, 20, 32, 1, c.fill, 11)
+    D.curve(-31, -1, 0, 17, 31, -1, c.light, 1.8)
     for i = -2, 1 do D.ellipse((i + 0.5) * 12.5, 10.6 - (i + 0.5) ^ 2 * 1.5, 2, 2, 0xD5DBE2FF) end
   end},
-  {id = "bandana", name = "Bandana", slot = "neck", price = 50, draw = function(D, p)
-    D.blob({-33, 0, -16, 5, 0, 7, 16, 5, 33, 0, 31, 10, 17, 24, 3, 37, -3, 37, -17, 24, -31, 10}, 0x2F8F9DFF, 0x1C5F6BFF, 1.6)
-    D.curve(-31, 5, 0, 16, 31, 5, 0x1C5F6BFF, 1.6)   -- fold
-    D.line({-20, 17.5, 0, 33, 20, 17.5}, 0xF4E9D0FF, 1.8)
-    for _, d in ipairs({{0, 25}, {-9, 18}, {9, 18}, {0, 16.5}}) do D.ellipse(d[1], d[2], 2.1, 2.1, 0xF4E9D0FF) end
+  {id = "bandana", name = "Bandana", slot = "neck", price = 50,
+    colors = shades({id = "teal", name = "Teal", fill = 0x2F8F9DFF, edge = 0x1C5F6BFF, trim = 0xF4E9D0FF}, "red", "orange", "green", "purple", "black"), draw = function(D, p, fit, c)
+    D.blob({-33, 0, -16, 5, 0, 7, 16, 5, 33, 0, 31, 10, 17, 24, 3, 37, -3, 37, -17, 24, -31, 10}, c.fill, c.edge, 1.6)
+    D.curve(-31, 5, 0, 16, 31, 5, c.edge, 1.6)   -- fold
+    D.line({-20, 17.5, 0, 33, 20, 17.5}, c.trim, 1.8)
+    for _, d in ipairs({{0, 25}, {-9, 18}, {9, 18}, {0, 16.5}}) do D.ellipse(d[1], d[2], 2.1, 2.1, c.trim) end
   end},
-  {id = "bell", name = "Bell collar", slot = "neck", price = 40, draw = function(D, p)
-    D.curve(-32, 0, 0, 19, 32, 0, 0xC8434EFF, 9)
-    D.curve(-31, -2, 0, 16, 31, -2, 0xE8828AFF, 1.8)
+  {id = "bell", name = "Bell collar", slot = "neck", price = 40,
+    colors = shades({id = "red", name = "Red", fill = 0xC8434EFF, light = 0xE8828AFF}, "green", "blue", "purple", "pink", "black"), draw = function(D, p, fit, c)
+    D.curve(-32, 0, 0, 19, 32, 0, c.fill, 9)
+    D.curve(-31, -2, 0, 16, 31, -2, c.light, 1.8)
     D.translate(0, 13)
     D.rotate(-p.lean * 1.5 - p.head_tilt)
     D.ellipse(0, 8, 9.5, 9.5, GOLD, 0x9A6E16FF, 1.8)
@@ -476,15 +535,16 @@ A.list = {
     D.line({0, 13, 0, 17}, 0x5A3F10FF, 1.8)
     D.ellipse(-3.6, 3.6, 2.2, 1.6, 0xFFF3C4FF)
   end},
-  {id = "necktie", name = "Necktie", slot = "neck", price = 50, icon = {0, -10}, draw = function(D, p)
+  {id = "necktie", name = "Necktie", slot = "neck", price = 50, icon = {0, -10},
+    colors = shades({id = "blue", name = "Blue", fill = 0x3F66B0FF, edge = 0x25406FFF, light = 0x4F78C4FF, trim = 0xF3D37AFF}, "red", "green", "purple", "pink", "black"), draw = function(D, p, fit, c)
     for q = -1, 1, 2 do D.shape({q * 1, 5, q * 21, -3, q * 15, 13}, 0xFBFAF6FF, 0xBFC4CCFF, 1.4) end
     D.push()
     D.translate(0, 12)
     D.rotate(-p.lean * 0.8 - p.head_tilt * 0.4)
-    D.shape({-4, 0, 4, 0, 9, 29, 0, 38, -9, 29}, 0x3F66B0FF, 0x25406FFF, 1.6)
-    for i = 0, 2 do D.line({-4.6 - i * 1.5, 11 + i * 8, 4.2 + i * 1.5, 6 + i * 8}, 0xF3D37AFF, 2.4) end
+    D.shape({-4, 0, 4, 0, 9, 29, 0, 38, -9, 29}, c.fill, c.edge, 1.6)
+    for i = 0, 2 do D.line({-4.6 - i * 1.5, 11 + i * 8, 4.2 + i * 1.5, 6 + i * 8}, c.trim, 2.4) end
     D.pop()
-    D.shape({-7, 3, 7, 3, 4.5, 14, -4.5, 14}, 0x4F78C4FF, 0x25406FFF, 1.6)
+    D.shape({-7, 3, 7, 3, 4.5, 14, -4.5, 14}, c.light, c.edge, 1.6)
   end},
   {id = "lei", name = "Flower lei", slot = "neck", price = 60, draw = function(D, p)
     local COLORS = {0xF2789FFF, 0xFFD257FF, 0xF59A5AFF, 0xFFFFFFFF}
@@ -506,8 +566,9 @@ A.list = {
     D.shape(star(0, 21.5, 6.5, 0.48), 0xF2B632FF, nil, nil, true)
     D.line({-8.5, 31.5, 8.5, 31.5}, 0x8F8672FF, 2.2)
   end},
-  {id = "cable", name = "Cable scarf", slot = "neck", price = 80, icon = {0, -8}, draw = function(D, p)
-    local C, E = 0x3F7FC6FF, 0x234A78FF
+  {id = "cable", name = "Cable scarf", slot = "neck", price = 80, icon = {0, -8},
+    colors = shades({id = "blue", name = "Blue", fill = 0x3F7FC6FF, edge = 0x234A78FF}, "red", "yellow", "green", "purple", "black"), draw = function(D, p, fit, c)
+    local C, E = c.fill, c.edge
     for q = -1, 1, 2 do   -- the two ends, each with its connector
       D.push()
       D.translate(q * 15, 13)
@@ -534,12 +595,13 @@ A.list = {
     D.ellipse(-1.7, 20.8, 1.6, 1.6, 0xFFFFFFFF)
   end},
 
-  {id = "cape", name = "Hero cape", slot = "back", price = 110, draw = function(D, p)
+  {id = "cape", name = "Hero cape", slot = "back", price = 110,
+    colors = shades({id = "red", name = "Red", fill = 0xC9404CFF, edge = 0x8F2635FF, light = 0xDD5A62FF}, "yellow", "green", "blue", "purple", "black"), draw = function(D, p, fit, c)
     local f = -p.lean * 60 + p.breath * 1.2 - p.y * 0.15
-    D.blob({-40, -84, 40, -84, 62, -48, 80 + f, -8, 56 + f, -1, 28 + f, -7, f, -1, -28 + f, -7, -56 + f, -1, -80 + f, -8, -62, -48}, 0xC9404CFF, 0x8F2635FF, 2)
+    D.blob({-40, -84, 40, -84, 62, -48, 80 + f, -8, 56 + f, -1, 28 + f, -7, f, -1, -28 + f, -7, -56 + f, -1, -80 + f, -8, -62, -48}, c.fill, c.edge, 2)
     for q = -1, 1, 2 do
-      D.curve(q * 50, -66, q * 62, -36, q * 66 + f, -9, 0x8F2635FF, 2.4)
-      D.blob({q * 14, -80, q * 34, -104, q * 47, -102, q * 46, -74, q * 24, -66}, 0xDD5A62FF, 0x8F2635FF, 2)   -- collar
+      D.curve(q * 50, -66, q * 62, -36, q * 66 + f, -9, c.edge, 2.4)
+      D.blob({q * 14, -80, q * 34, -104, q * 47, -102, q * 46, -74, q * 24, -66}, c.light, c.edge, 2)   -- collar
     end
   end},
   {id = "wings", name = "Little wings", slot = "back", price = 130, icon = {0, 31}, draw = function(D, p)
@@ -569,22 +631,30 @@ A.list = {
       D.pop()
     end
   end},
-  {id = "butterfly", name = "Butterfly wings", slot = "back", price = 140, icon = {0, 19}, draw = function(D, p)
+  {id = "butterfly", name = "Butterfly wings", slot = "back", price = 140, icon = {0, 19},
+    colors = shades(
+      {id = "blue", name = "Blue", fill = 0x62C4E8FF, light = 0xC9F1FBFF, lower = 0x9A7BE0FF},
+      {id = "orange", name = "Orange", fill = 0xF28C38FF, light = 0xFFD79AFF, lower = 0xE0603AFF},
+      {id = "pink", name = "Pink", fill = 0xF58DB6FF, light = 0xFFDCE8FF, lower = 0xC987E6FF},
+      {id = "green", name = "Green", fill = 0x86CF7CFF, light = 0xDDF5CCFF, lower = 0x3FA79EFF},
+      {id = "red", name = "Red", fill = 0xE2555CFF, light = 0xFFC0B4FF, lower = 0x8E3A6EFF},
+      {id = "yellow", name = "Yellow", fill = 0xF7CF56FF, light = 0xFFF3C0FF, lower = 0xF0964AFF}), draw = function(D, p, fit, c)
     local flap = flapping(p)
     for q = -1, 1, 2 do
       D.push()
       D.translate(q * 30, -60)
       D.scale(q * (1 - math.abs(flap) * 0.5), 1)
       D.rotate(-flap * 0.5)
-      D.blob({0, 4, 28, 4, 50, 14, 52, 30, 38, 40, 20, 34, 4, 18}, 0x9A7BE0FF, 0x3B2A66FF, 3.4)
-      D.blob({0, 4, 8, -22, 32, -46, 58, -48, 68, -34, 62, -10, 44, 6, 20, 10}, 0x62C4E8FF, 0x3B2A66FF, 3.4)
-      D.blob({22, -6, 34, -28, 52, -34, 54, -18, 42, -4}, 0xC9F1FBFF)
+      D.blob({0, 4, 28, 4, 50, 14, 52, 30, 38, 40, 20, 34, 4, 18}, c.lower, 0x3B2A66FF, 3.4)
+      D.blob({0, 4, 8, -22, 32, -46, 58, -48, 68, -34, 62, -10, 44, 6, 20, 10}, c.fill, 0x3B2A66FF, 3.4)
+      D.blob({22, -6, 34, -28, 52, -34, 54, -18, 42, -4}, c.light)
       D.ellipse(38, 24, 7, 6, 0xFFD0EAFF)
       for _, d in ipairs({{60, -38}, {62, -27}, {59, -16}}) do D.ellipse(d[1], d[2], 2.2, 2.2, 0xFFFFFFFF) end
       D.pop()
     end
   end},
-  {id = "backpack", name = "Field backpack", slot = "back", price = 100, icon = {-8, 14, 0.85}, draw = function(D, p)
+  {id = "backpack", name = "Field backpack", slot = "back", price = 100, icon = {-8, 14, 0.85},
+    colors = shades({id = "green", name = "Green", fill = 0x66936AFF, edge = 0x2E4A33FF, shade = 0x4D7350FF}, "red", "orange", "blue", "purple", "black"), draw = function(D, p, fit, c)
     D.line({48, -30, 82, -134}, 0x2F363CFF, 5)
     D.line({48, -30, 82, -134}, 0x66717CFF, 2)
     D.push()
@@ -592,8 +662,8 @@ A.list = {
     D.rotate(0.3 - p.lean * 0.6)
     fluffy(D, 11, 17)
     D.pop()
-    for q = -1, 1, 2 do D.blob({q * 50, -54, q * 68, -50, q * 71, -20, q * 50, -12}, 0x4D7350FF, 0x2E4A33FF, 2) end
-    D.blob({-48, -86, 0, -96, 48, -86, 60, -50, 58, -12, 0, -5, -58, -12, -60, -50}, 0x66936AFF, 0x2E4A33FF, 2)
+    for q = -1, 1, 2 do D.blob({q * 50, -54, q * 68, -50, q * 71, -20, q * 50, -12}, c.shade, c.edge, 2) end
+    D.blob({-48, -86, 0, -96, 48, -86, 60, -50, 58, -12, 0, -5, -58, -12, -60, -50}, c.fill, c.edge, 2)
     for q = -1, 1, 2 do D.line({q * 53, -58, q * 68, -58 + 12}, 0xE2B24AFF, 4) end
   end},
   {id = "balloons", name = "Balloons", slot = "back", price = 110, icon = {-70, 72}, draw = function(D, p)
@@ -620,15 +690,16 @@ A.list = {
     end
     D.ellipse(36, 0, 5, 5.5, c > 0 and 0xFFE08AFF or C, E, 1.6)
   end},
-  {id = "guitar", name = "Guitar", slot = "back", price = 130, icon = {-4, 34}, draw = function(D, p)
+  {id = "guitar", name = "Guitar", slot = "back", price = 130, icon = {-4, 34},
+    colors = shades({id = "teal", name = "Teal", fill = 0x35A7A2FF, edge = 0x17494DFF, shade = 0x2B8C8AFF}, "red", "orange", "blue", "pink", "black"), draw = function(D, p, fit, c)
     D.translate(6, -84)
     D.rotate(0.85 - p.lean * 0.4)
     D.line({0, 60, 0, -88}, 0x4A2E1CFF, 10)
     D.line({0, 60, 0, -88}, 0x8A5A34FF, 6.5)
     for i = 0, 6 do D.line({-3.2, -82 + i * 9, 3.2, -82 + i * 9}, 0xE6D9B8FF, 1.3) end
-    D.shape({-5, -87, 5, -87, 8, -110, -5, -114}, 0x2B8C8AFF, 0x17494DFF, 1.8)
+    D.shape({-5, -87, 5, -87, 8, -110, -5, -114}, c.shade, c.edge, 1.8)
     for i = 0, 2 do D.ellipse(-8.5, -93 - i * 7, 2.6, 2.2, 0xD5DBE2FF) end
-    D.blob({-9, 56, -22, 40, -29, 52, -22, 70, -30, 86, -20, 103, 0, 107, 20, 103, 30, 86, 22, 70, 27, 50, 18, 42, 9, 56}, 0x35A7A2FF, 0x17494DFF, 2.2)
+    D.blob({-9, 56, -22, 40, -29, 52, -22, 70, -30, 86, -20, 103, 0, 107, 20, 103, 30, 86, 22, 70, 27, 50, 18, 42, 9, 56}, c.fill, c.edge, 2.2)
     D.blob({-12, 66, 4, 62, 16, 70, 17, 90, 4, 94, -10, 86}, 0xF6F1E2FF)
     for i = 0, 1 do box(D, -8, 70 + i * 10, 16, 5, 0x24272DFF) end
     D.line({-9, 96, 9, 96}, 0xD5DBE2FF, 4)
@@ -669,17 +740,18 @@ A.list = {
     end
   end},
 
-  {id = "mug", name = "Coffee mug", slot = "hand", price = 40, icon = {20, -21}, draw = function(D, p)
+  {id = "mug", name = "Coffee mug", slot = "hand", price = 40, icon = {20, -21},
+    colors = shades({id = "red", name = "Red", fill = 0xE0584FFF, edge = 0x8F2F3AFF, shade = 0xC94F50FF, trim = 0xFFF3E4FF}, "yellow", "green", "blue", "black", "white"), draw = function(D, p, fit, c)
     D.translate(-25, 13)   -- held by the handle
     for q = -1, 1, 2 do   -- steam
       local w = p.breath * 1.6 * q
       D.bezier(q * 5, -36, q * 5 + 5 + w, -42, q * 5 - 5 - w, -48, q * 5 + w, -55, 0xFFFFFF80, 2.6)
     end
-    D.ellipse(15, -13, 10, 11.5, nil, 0x8F2F3AFF, 7.5)
-    D.ellipse(15, -13, 10, 11.5, nil, 0xC94F50FF, 4.5)
-    D.shape({-14, -31, 14, -31, 12.5, 5, -12.5, 5}, 0xE0584FFF, 0x8F2F3AFF, 1.8)
-    D.ellipse(0, -31, 14, 4, 0x5A3722FF, 0x8F2F3AFF, 1.8)
-    for i = -3, 3 do local h = ({3, 6, 4, 8, 5, 7, 3})[i + 4]; D.line({i * 3, -18 - h / 2, i * 3, -18 + h / 2}, 0xFFF3E4FF, 1.8) end
+    D.ellipse(15, -13, 10, 11.5, nil, c.edge, 7.5)
+    D.ellipse(15, -13, 10, 11.5, nil, c.shade, 4.5)
+    D.shape({-14, -31, 14, -31, 12.5, 5, -12.5, 5}, c.fill, c.edge, 1.8)
+    D.ellipse(0, -31, 14, 4, 0x5A3722FF, c.edge, 1.8)
+    for i = -3, 3 do local h = ({3, 6, 4, 8, 5, 7, 3})[i + 4]; D.line({i * 3, -18 - h / 2, i * 3, -18 + h / 2}, c.trim, 1.8) end
   end},
   {id = "ice_cream", name = "Ice cream", slot = "hand", price = 40, icon = {0, 4}, draw = function(D, p)
     D.rotate(0.1 - p.lean * 0.4)
@@ -744,12 +816,13 @@ A.list = {
     for _, b in ipairs({{-6, -13}, {0, -15}, {6, -13}, {-3.4, -19}, {4, -20}}) do D.ellipse(b[1], b[2], 2.7, 2.7, 0x3A2320FF) end
     D.shape({-14, -40, 14, -40, 14, -35, -14, -35}, 0xFFFFFFFF, 0x9AA0A8FF, 1.4)
   end},
-  {id = "shoe", name = "Foley shoe", slot = "hand", price = 60, icon = {4, 0}, draw = function(D, p)
+  {id = "shoe", name = "Foley shoe", slot = "hand", price = 60, icon = {4, 0},
+    colors = shades({id = "red", name = "Red", fill = 0xD8343FFF, edge = 0x5E1424FF, light = 0xFF9A94FF, shade = 0x8E1F2EFF}, "yellow", "blue", "purple", "pink", "black"), draw = function(D, p, fit, c)
     D.translate(-2, -10)
     D.rotate(-0.12 - p.lean * 0.5)
-    D.shape({13, -12, 20, -14, 17, 13, 14, 13}, 0x8E1F2EFF, 0x5E1424FF, 1.6)   -- heel
-    D.blob({-30, 6, -22, -3, -8, -9, 2, -12, 13, -24, 21, -30, 23, -14, 14, -5, 2, 1, -10, 9, -24, 10}, 0xD8343FFF, 0x5E1424FF, 1.8)
-    D.curve(-21, 0, -12, -4, -5, -6, 0xFF9A94FF, 2.4)
+    D.shape({13, -12, 20, -14, 17, 13, 14, 13}, c.shade, c.edge, 1.6)   -- heel
+    D.blob({-30, 6, -22, -3, -8, -9, 2, -12, 13, -24, 21, -30, 23, -14, 14, -5, 2, 1, -10, 9, -24, 10}, c.fill, c.edge, 1.8)
+    D.curve(-21, 0, -12, -4, -5, -6, c.light, 2.4)
   end},
   {id = "maracas", name = "Maracas", slot = "hand", price = 60, icon = {0, 8}, both = true, draw = function(D, p)
     local function maraca(q, fill, edge)
@@ -813,12 +886,19 @@ A.list = {
     D.rotate(-1.25)
     fluffy(D, 10, 18)
   end},
-  {id = "saber", name = "Laser sword", slot = "hand", price = 140, icon = {-13, 8, 0.8}, draw = function(D, p)
+  {id = "saber", name = "Laser sword", slot = "hand", price = 140, icon = {-13, 8, 0.8},
+    colors = shades(
+      {id = "green", name = "Green", fill = 0x53F07AFF, light = 0xEFFFF2FF},
+      {id = "blue", name = "Blue", fill = 0x45A6FFFF, light = 0xEEF8FFFF},
+      {id = "red", name = "Red", fill = 0xFF4242FF, light = 0xFFEFECFF},
+      {id = "purple", name = "Purple", fill = 0xB35CFFFF, light = 0xF8EFFFFF},
+      {id = "yellow", name = "Yellow", fill = 0xFFD23CFF, light = 0xFFFBE6FF},
+      {id = "pink", name = "Pink", fill = 0xFF62C0FF, light = 0xFFF0F9FF}), draw = function(D, p, fit, c)
     D.rotate(0.38 - p.lean * 0.5)
     local glow = 1 + p.breath * 0.06 + p.level * 0.5
-    D.curve(0, -18, 0, -40, 0, -78, 0x53F07A38, 17 * glow)
-    D.curve(0, -18, 0, -40, 0, -78, 0x53F07A80, 10.5)
-    D.curve(0, -18, 0, -40, 0, -78, 0xEFFFF2FF, 5)
+    D.curve(0, -18, 0, -40, 0, -78, D.alpha(c.fill, 0.22), 17 * glow)
+    D.curve(0, -18, 0, -40, 0, -78, D.alpha(c.fill, 0.5), 10.5)
+    D.curve(0, -18, 0, -40, 0, -78, c.light, 5)
     D.line({0, 15, 0, -15}, 0x59626BFF, 9)
     D.line({0, 14, 0, -14}, 0xC9D0D8FF, 6.4)
     for i = 0, 2 do D.line({-3.4, 11 - i * 3.5, 3.4, 11 - i * 3.5}, 0x2F363CFF, 1.8) end
@@ -838,7 +918,19 @@ A.list = {
 }
 
 A.by_id = {}
-for _, item in ipairs(A.list) do A.by_id[item.id] = item end
+for _, item in ipairs(A.list) do
+  A.by_id[item.id] = item
+  for i, c in ipairs(item.colors or {}) do   -- the same thing in another color. Its id is still the item's
+    if i == 1 then item.color = c
+    else A.by_id[item.id .. "." .. c.id] = setmetatable({color = c}, {__index = item}) end
+  end
+end
+
+-- How to write down an item in one of its colors. color: an id, or anything else for its own
+function A.dyed(id, color)
+  local key = id .. "." .. (color or "")
+  return A.by_id[key] and key or id
+end
 
 local NONE = {}
 
@@ -922,7 +1014,7 @@ function A.draw(D, worn, spot, p, char, c)
     D.translate(0, at[1] or 0)
     D.scale(at[2] or 1)
   elseif spot == "hand" and not item.both then D.scale(size * 1.15) end
-  item.draw(D, p, fit)
+  item.draw(D, p, fit, item.color)
   D.pop()
   if spot == "hand" and size > 0.5 then grip(D, c, p, item.both) end
 end
@@ -936,7 +1028,7 @@ function A.icon(D, item, p)
   D.translate(at[1], at[2] * (at[3] or 1))
   D.scale(at[3] or 1)
   if item.icon then D.scale(item.icon[3] or 1); D.translate(item.icon[1], item.icon[2]) end
-  item.draw(D, p, ICON_FIT)
+  item.draw(D, p, ICON_FIT, item.color)
   D.pop()
 end
 

@@ -76,6 +76,7 @@ Add an entry to `Lib/Accessories.lua`; the comment at the top explains the optio
 1. `HEIGHT=19000 DevTools/ReaBuddy/sheet items out.png` shows every accessory by itself and on one of each style.
 2. Add it to `OUTFITS` in `DevTools/ReaBuddy/sheet.lua` and check the outfits sheet, since it has to fit everyone.
 3. For something held, `HEIGHT=9600 DevTools/ReaBuddy/sheet held out.png` shows it in action.
+4. If it could just as well be another color, give it `colors = shades(...)`: its own color first, then up to five from `DYES`, and draw with `c.fill`, `c.edge` and so on. `HEIGHT=5000 DevTools/ReaBuddy/sheet colors out.png` shows them all.
 
 Without a price it has to be earned: add it to `MILESTONES` in `Lib/Progress.lua`. `lua DevTools/ReaBuddy/test_progress.lua` checks that everything is either sold or earned.
 
@@ -107,8 +108,8 @@ rt eval 'reaper.SetExtState("SPS_ReaBuddy", "dev", "char=gear_fox", false)'
 |---|---|
 | `char=<id>`, `skin=<id>` | Switch, even if it's not unlocked (a skin must be) |
 | `friendship=<n>` | Set friendship and points, and forget everything unlocked |
-| `shop=<tab, item or buy/use>` | Open the shop, for example `shop=Outfits`, `shop=wear:cape`, `shop=buy` |
-| `wear=<id>`, `wear=hand:` | Wear something, even if it's not unlocked; empty a slot (`head:`, `eyes:`...) |
+| `shop=<tab, item or buy/use>` | Open the shop, for example `shop=Outfits`, `shop=wear:cape`, `shop=wear:cape.blue` (clicks its blue dot), `shop=buy` |
+| `wear=<id>`, `wear=<id>.<color>`, `wear=hand:` | Wear something, even if it's not unlocked; empty a slot (`head:`, `eyes:`...) |
 | `count=renders:100` | Add to a total for milestones: `renders`, `recorded` (seconds) or `nights`. `count=days:365` sets how long ago you met |
 | `settings`, `dock=-1`, `dockbg=334455` | Open the settings; dock it (`0` floats it again); try a docked background |
 | `activity=notes`, `search`, `gift` | Act as if that tool had focus; empty to stop |

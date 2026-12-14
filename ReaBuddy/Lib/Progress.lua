@@ -47,7 +47,7 @@ function P.level_at(friendship)
   return level, friendship, cost(level)
 end
 
--- A loadout: {name, char, skin, emote, worn = {slot = accessory id}}. This is everything but
+-- A loadout: {name, char, skin, emote, worn = {slot = accessory id, or id.color}}. This is everything but
 -- its name as text, for the save file and for telling whether two are the same.
 function P.look(l)
   local worn = {}
@@ -60,7 +60,7 @@ local function read_loadout(text)
   local char, skin, emote, worn, name = text:match("^([^|]*)|([^|]*)|([^|]*)|([^|]*)|(.*)$")
   if not char then return end
   local l = {name = name, char = char, skin = skin, emote = emote, worn = {}}
-  for slot, id in worn:gmatch("([%w_]+):([%w_]+)") do l.worn[slot] = id end
+  for slot, id in worn:gmatch("([%w_]+):([%w_.]+)") do l.worn[slot] = id end
   return l
 end
 

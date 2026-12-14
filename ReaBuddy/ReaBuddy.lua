@@ -69,10 +69,11 @@ end
 if not owns_char(char_id) then char_id = "bear" end
 local char     = Characters[char_id]
 local skin, colors            -- set by wear
-local worn_items = {}         -- slot -> accessory id
+local worn_items = {}         -- slot -> accessory id, with its color: see Accessories.lua
 for _, slot in ipairs(Accessories.SLOTS) do
   local id = reaper.GetExtState(EXT, "wear_" .. slot)
-  if Accessories.by_id[id] and progress:has("wear:" .. id) then worn_items[slot] = id end
+  local item = Accessories.by_id[id]
+  if item and progress:has("wear:" .. item.id) then worn_items[slot] = id end
 end
 local emote = "twirl"         -- what a double-click does
 for _, e in ipairs(Motion.EMOTES) do
@@ -139,6 +140,24 @@ local function choose(id)
   set_ext("character", id)
 end
 
+-- An accessory in the color it last had
+local function dyed(id) return Accessories.dyed(id, reaper.GetExtState(EXT, "color_" .. id)) end
+
+-- id: an accessory with its color, or nil to empty the slot. Follow with wear or choose
+local function put_on(slot, id)
+  worn_items[slot] = id
+  set_ext("wear_" .. slot, id or "")
+  local item = Accessories.by_id[id]
+  if item and item.color then set_ext("color_" .. item.id, item.color.id) end
+end
+
+local function dye(id, color)
+  set_ext("color_" .. id, color)
+  local slot = Accessories.by_id[id].slot
+  local now = Accessories.by_id[worn_items[slot]]
+  if now and now.id == id then put_on(slot, dyed(id)); wear(skin.id) end
+end
+
 local function pet()
   goodnight = nil   -- still awake after all
   buddy:petted()
@@ -174,8 +193,7 @@ local function open_present(r)
     wear(id)
     if skin.id == id then set_ext("skin_" .. char_id, id) end
   elseif item then
-    worn_items[item.slot] = item.id
-    set_ext("wear_" .. item.slot, item.id)
+    put_on(item.slot, dyed(item.id))
     wear(skin.id)
   end
   throw_confetti()
@@ -228,9 +246,8 @@ local function wear_loadout(l)
     if s.id == l.skin and not locked(s) then set_ext("skin_" .. id, s.id) end
   end
   for _, slot in ipairs(Accessories.SLOTS) do
-    local item = l.worn[slot]
-    worn_items[slot] = item and shop.owned("wear:" .. item) and item or nil
-    set_ext("wear_" .. slot, worn_items[slot] or "")
+    local item = Accessories.by_id[l.worn[slot]]
+    put_on(slot, item and shop.owned("wear:" .. item.id) and l.worn[slot] or nil)
   end
   if shop.owned("emote:" .. l.emote) then emote = l.emote; set_ext("emote", emote) end
   choose(id)
@@ -240,6 +257,7 @@ shop = dofile(script_dir .. "Lib/Shop.lua")(ctx, ImGui, theme, {
   characters = Characters, accessories = Accessories, motion = Motion, progress = progress,
   newdraw = function() return dofile(script_dir .. "Lib/Draw.lua")(ImGui) end,
   now = function() return {char = char_id, skin = skin.id, worn = worn_items, emote = emote} end,
+  dyed = dyed, dye = dye,
   typing = function(on)
     ImGui.SetConfigVar(ctx, ImGui.ConfigVar_Flags, on and ImGui.ConfigFlags_None or ImGui.ConfigFlags_NoKeyboard)
   end,
@@ -249,8 +267,8 @@ shop = dofile(script_dir .. "Lib/Shop.lua")(ctx, ImGui, theme, {
     elseif item.kind == "loadout" then wear_loadout(item.look)
     elseif item.kind == "emote" then emote = item.id; set_ext("emote", emote); perform(emote)
     else
-      worn_items[item.slot] = worn_items[item.slot] ~= item.id and item.id or nil
-      set_ext("wear_" .. item.slot, worn_items[item.slot] or "")
+      local now = Accessories.by_id[worn_items[item.slot]]
+      put_on(item.slot, item.id and not (now and now.id == item.id) and dyed(item.id) or nil)
       wear(skin.id)
     end
   end,

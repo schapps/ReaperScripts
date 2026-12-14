@@ -59,6 +59,8 @@ do -- loadouts
   for i,l in ipairs{a,b,c} do is('same look '..i,P.look(z[i]),P.look(l)) end
   q:change_loadout(a,nil,'   '); is('blank name ignored',a.name,'Punk shark'); q:change_loadout(a,nil,('é'):rep(60)); is('long name cut',utf8.len(a.name),40)
   q:change_loadout(a,{char='fox',skin='red',emote='wave',worn={neck='scarf'}}); is('updated',a.char..a.worn.neck..tostring(a.worn.head),'foxscarfnil'); is('name kept',utf8.len(a.name),40)
+  q:change_loadout(a,{char='fox',skin='red',emote='wave',worn={neck='scarf.blue',head='beanie'}}); z=P.new(path,0).data.loadouts; is('color saved',z[1].worn.neck..z[1].worn.head,'scarf.bluebeanie')
+  is('another color is another look',q:find_loadout{char='fox',skin='red',emote='wave',worn={neck='scarf',head='beanie'}},nil)
   q:remove_loadout(b); z=P.new(path,0).data.loadouts; is('removed',#z,2); is('the right one',z[1].char..z[2].char,'foxbear')
   for i=1,12 do q:add_loadout(look,'n'..i) end; z=P.new(path,0).data.loadouts; is('order past ten',z[14].name,'n12')
   q.read_only=true; is('not on a newer save',q:add_loadout(look,'x'),nil); is('unchanged',#q.data.loadouts,14)
@@ -70,6 +72,14 @@ do -- every accessory is either sold or earned, with its own id
   for _,a in ipairs(A.list) do
     is('sold or earned: '..a.id,(a.price~=nil)~=(P.milestone('wear:'..a.id)~=nil),true); is('slot: '..a.id,slots[a.slot],true); is('one '..a.id,seen[a.id],nil); seen[a.id]=true
   end
+  for _,a in ipairs(A.list) do if a.colors then   -- every color can be worn, and belongs to the same item
+    local ids={}; is('enough to pick from: '..a.id,#a.colors>1 and #a.colors<=6,true); is('its own color is plain: '..a.id,A.dyed(a.id,a.colors[1].id),a.id)
+    for i,c in ipairs(a.colors) do
+      is('complete: '..a.id..'.'..c.id,c.name~=nil and c.fill~=nil,true); is('one '..a.id..'.'..c.id,ids[c.id],nil); ids[c.id]=true
+      local w=A.by_id[A.dyed(a.id,c.id)]; is('same item: '..a.id..'.'..c.id,w.id,a.id); is('that color: '..a.id..'.'..c.id,w.color,c); is('same slot',w.slot,a.slot)
+    end
+  end end
+  is('no such color',A.dyed('bowtie','plaid'),'bowtie'); is('only the one',A.dyed('crown','red'),'crown'); is('never picked',A.dyed('bowtie',''),'bowtie'); is('headphones in color keep the hair',A.hides_hair{head='cans.blue'},false)
   for _,id in ipairs{'cans','gold_cans'} do is(id..' keeps the hair',A.hides_hair{head=id},false) end
   for _,m in ipairs(P.MILESTONES) do is('exists: '..m.id,seen[m.id:sub(6)],true) end
 end
