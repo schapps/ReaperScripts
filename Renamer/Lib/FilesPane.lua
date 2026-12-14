@@ -1,3 +1,4 @@
+-- @noindex
 -- Files target for The Last Renamer: a list of files on disk (added by
 -- dragging them in from Finder/Explorer, or via "Add Files..."), drawn as a
 -- pane to the right of the naming tabs, with a live Current/New name
