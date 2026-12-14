@@ -159,6 +159,13 @@ Round and soft, with big eyes.
 
 ![Classic bear, fox, rabbit, frog, beaver, shark, cat, beagle, sea otter, red panda, penguin, axolotl, owl, pig, koala and raccoon](images/style-classic.png)
 
+### Polygons
+
+Low-poly 3D, like a PlayStation 1 game, with big pixels. What they wear and hold is
+pixelated to match.
+
+![Low-poly bear, fox, rabbit, frog, beaver, shark, cat, beagle, sea otter, red panda, penguin, axolotl, owl, pig, koala and raccoon](images/style-polygons.png)
+
 ### Softies
 
 Plush toys with stitched seams and fabric paws.
@@ -177,13 +184,6 @@ faders, meters and reels.
 Street art with thick ink, loud outfits and a neon outline that pulses with playback.
 
 ![Punk bear, fox, rabbit, frog, beaver, shark, cat, beagle, sea otter, red panda, penguin, axolotl, owl, pig, koala and raccoon](images/style-punks.png)
-
-### Polygons
-
-Low-poly 3D, like a PlayStation 1 game, with big pixels. What they wear and hold is
-pixelated to match.
-
-![Low-poly bear, fox, rabbit, frog, beaver, shark, cat, beagle, sea otter, red panda, penguin, axolotl, owl, pig, koala and raccoon](images/style-polygons.png)
 
 ## Friendship and points
 
