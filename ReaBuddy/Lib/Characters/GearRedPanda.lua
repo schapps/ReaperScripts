@@ -29,15 +29,16 @@ return {
     D.ellipse(0, -10, r * 0.78, r * 0.78, 0x4A5158FF)
     D.ellipse(0, -10, r * 0.36, r * 0.36, p.level > 0.75 and c.hot or c.accent)
   end,
-  chin = function(D, c)
+  chin = function(D, c, p, mouth)
     for q = -1, 1, 2 do
       D.push(); D.scale(q, 1)   -- mirrored, so it stays clockwise
       D.shape({12, -41, 34, -41, 30, -35, 16, -35}, c.light)   -- brows
       D.blob({51, 2, 58, 4, 58, 18, 50, 31, 34, 35, 30, 29, 46, 25, 51, 16}, c.light)   -- cheeks
       D.pop()
     end
-    D.ellipse(0, 31, 13, 6.5, c.light)
-    D.blob({-6, 26.5, 0, 25.5, 6, 26.5, 3.5, 31, 0, 33, -3.5, 31}, c.dark)
+    D.ellipse(0, 28.5, 15, 9, c.light)
+    mouth(28, 7.5, c.dark)
+    D.blob({-6, 21.5, 0, 20.5, 6, 21.5, 3.5, 26, 0, 28, -3.5, 26}, c.dark)
   end,
   back = function(D, c, p)
     D.translate(36, -28)

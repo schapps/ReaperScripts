@@ -24,11 +24,12 @@ return {
       D.shape({-5, y, 5, y, 5, y + 4, -5, y + 4}, i < lit and (i > 5 and c.hot or c.glow) or 0xFFFFFF1E)
     end
   end,
-  chin = function(D, c)
-    D.blob({-28, 27, 0, 25.5, 28, 27, 25, 35, 0, 38, -25, 35}, c.light)   -- white muzzle
+  chin = function(D, c, p, mouth)
+    D.blob({-28, 21, 0, 19.5, 28, 21, 26, 33, 0, 38, -26, 33}, c.light)   -- white muzzle
     D.shape({-6, -43.5, 6, -43.5, 5, -34, -5, -34}, c.light)               -- and blaze
-    D.blob({-9, 27, 0, 25, 9, 27, 7, 33, 0, 35.5, -7, 33}, c.dark)
-    D.ellipse(-3, 28, 2.4, 1.2, 0xFFFFFF80)
+    mouth(29.5, 9, c.dark)
+    D.blob({-7.5, 20.5, 0, 19, 7.5, 20.5, 5.5, 25.5, 0, 27.5, -5.5, 25.5}, c.dark)
+    D.ellipse(-3, 22, 2.4, 1.2, 0xFFFFFF80)
   end,
   back = function(D, c, p)
     D.translate(38, -30)

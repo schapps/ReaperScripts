@@ -15,5 +15,8 @@ return {
     D.ellipse(x, y, 19, 19, c.dark)
     knob(D, x, y - 1, 15.5, 0.5 + side * 0.12 + turn * 0.6 + p.ear_perk * 0.25, c.accent)
   end,
-  chin = function(D, c) D.ellipse(0, 31.5, 9, 5, c.dark) end,
+  chin = function(D, c, p, mouth)
+    mouth(30, 8.5)
+    D.ellipse(0, 22.5, 7.5, 4.2, c.ink)
+  end,
 }

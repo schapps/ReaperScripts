@@ -21,9 +21,14 @@ return {
       D.ellipse(12, -43 - p.ear_perk * 4, 4, 4, p.level > 0.75 and c.hot or c.accent)
     end
   end,
-  chin = function(D, c)
-    D.shape({-34, 27, 34, 27, 30, 36, -30, 36}, c.dark)
-    for i = 0, 6 do D.shape({-31 + i * 9, 27, -22 + i * 9, 27, -26.5 + i * 9, 35}, c.light) end
+  chin = function(D, c, p)
+    local up, low = p.smile * 2, 32 + p.mouth_open * 7
+    D.shape({-35, 23 - up, -18, 23, 18, 23, 35, 23 - up, 30, low - up, 16, low + 1, -16, low + 1, -30, low - up}, c.dark)
+    for i = 0, 6 do
+      local x = -31 + i * 9
+      local y = math.abs(i - 3) == 3 and 23 - up * 0.6 or 23
+      D.shape({x, y, x + 9, y, x + 4.5, y + 7.5}, c.light)
+    end
   end,
   back = function(D, c, p)
     D.translate(42, -26)

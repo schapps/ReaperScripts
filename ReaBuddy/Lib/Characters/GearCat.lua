@@ -4,7 +4,7 @@
 return {
   name = "Robot cat",
   W = 40, width = 274, height = 318, ear_height = 86,
-  cheeks = 0xFF8FA3FF, brows = true, cat_mouth = 11,
+  cheeks = 0xFF8FA3FF, brows = true,
   skins = {
     {id = "white", name = "White", case = 0xF4F1EAFF, shade = 0xCFCABFFF, accent = 0xF7D26BFF, glow = 0xFFF3CFFF},
     {id = "grey", name = "Grey", case = 0x9AA3ADFF, accent = 0xF0B45FFF, glow = 0xFFE0B0FF},
@@ -22,9 +22,10 @@ return {
     D.shape({-9 * side, -2, side * 7, top + 10, side * 9, -2}, D.mix(c.accent, 0xFFFFFFFF, 0.3 + 0.6 * math.min(1, p.level)))
     D.line({-23 * side, 4, side * 25, 4}, c.dark, 6)
   end,
-  chin = function(D, c)   -- whisker slots
-    for q = -1, 1, 2 do for i = 0, 1 do D.line({q * (24 - i * 4), 29 + i * 4, q * 40, 28.5 + i * 4}, c.dark, 2) end end
-    D.shape({-4, 28, 4, 28, 0, 33}, c.hot)
+  chin = function(D, c, p, mouth)
+    for q = -1, 1, 2 do for i = 0, 1 do D.line({q * (24 - i * 4), 25 + i * 5, q * 41, 23.5 + i * 5}, c.ink, 2) end end   -- whisker slots
+    mouth(27, 9)
+    D.shape({-4.5, 21.5, 4.5, 21.5, 0, 27}, c.hot)
   end,
   back = function(D, c, p)
     D.translate(30, -24)

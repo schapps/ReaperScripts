@@ -36,7 +36,7 @@ Their 3D is worked out by ReaImGui (`Lib/Raster.lua`), so the sheets and `media`
 DevTools/ReaBuddy/gallery out.png "poly_fox gold" "poly_cat head=crown eyes=shades" "poly_bear yaw:3.1 mouth_open:1"
 ```
 
-Each one is a character, then a skin, accessories and pose values if you like. Look at it from the back (`yaw:3.1`), yawning, petted (`eye_happy:1`) and startled (`eye_open:1.3 ear_perk:1.2`). Units are the same, but y goes up and z comes toward you. They redraw 15 times a second, and a redraw takes about 1 to 1.7 ms.
+Each one is a character, then a skin, accessories and pose values if you like. Look at it from the back (`yaw:3.1`), yawning, petted (`eye_happy:1`) and startled (`eye_open:1.3 ear_perk:1.2`). Units are the same, but y goes up and z comes toward you. A redraw takes about 1 to 1.7 ms.
 
 ### What to look for on the sheet
 

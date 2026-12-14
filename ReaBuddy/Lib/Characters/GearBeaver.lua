@@ -27,9 +27,11 @@ return {
     D.ellipse(x, y, 13.5, 13.5, c.dark)
     knob(D, x, y - 1, 11, 0.5 + side * 0.15 + turn * 0.6 + p.ear_perk * 0.25, c.accent)
   end,
-  chin = function(D, c)
-    D.ellipse(0, 28.5, 8, 4.2, c.dark)
-    for side = -1, 1, 2 do D.shape({side * 0.7, 33, side * 9, 33, side * 9, 47, side * 0.7, 47}, c.light, c.dark, 1.4) end
+  chin = function(D, c, p, mouth)
+    mouth(28, 10)
+    local y = 30.5 + p.mouth_open * 2
+    for side = -1, 1, 2 do D.shape({side * 0.7, y, side * 8, y, side * 8, y + 12, side * 0.7, y + 12}, c.light, c.dark, 1.4) end
+    D.ellipse(0, 23.5, 8, 4.5, c.ink)
   end,
   panel = function(D, c, p, knob, meter)
     D.curve(-44, -74, -10, -77, 30, -74, 0x00000022, 1.6)   -- wood grain

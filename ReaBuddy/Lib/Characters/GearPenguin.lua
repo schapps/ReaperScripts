@@ -32,9 +32,9 @@ return {
       D.blob({51, -14, 57, -10, 57, 8, 52, 20, 50.5, 4}, D.mix(c.accent, 0xFFE27AFF, 0.6))
       D.pop()
     end
-    D.shape({-20, 28, 20, 28, 15, 34, -15, 34}, c.light)
-  end,
-  beak = function(D, c, open, smile)
+    D.shape({-22, 21, 22, 21, 17, 35, -17, 35}, c.light)
+    local open, smile = p.mouth_open, p.smile   -- the beak
+    D.translate(0, 25)
     local low = D.mix(c.accent, 0x2A2430FF, 0.25)
     if open > 0.08 then D.blob({-9, 0, 9, 0, 5, 4 + open * 8, 0, 6 + open * 9, -5, 4 + open * 8}, low) end
     D.blob({-13, -1, -6, -7, 0, -8.5, 6, -7, 13, -1, 5, 4, 0, 6, -5, 4}, c.accent)

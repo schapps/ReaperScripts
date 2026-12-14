@@ -21,8 +21,10 @@ return {
     D.shape({-9, -6, 9, -6, 9, 7, -9, 7}, c.accent, c.dark, 2.2)
     D.line({-6, 0.5, 6, 0.5}, c.dark, 2)
   end,
-  chin = function(D, c)
-    D.shape({-5, 27.5, 5, 27.5, 4, 33, -4, 33}, c.dark)
-    for side = -1, 1, 2 do D.shape({side * 0.6, 34, side * 6, 34, side * 6, 42, side * 0.6, 42}, c.light) end
+  chin = function(D, c, p, mouth)
+    mouth(27, 9)
+    local y = 29 + p.mouth_open * 2
+    for side = -1, 1, 2 do D.shape({side * 0.6, y, side * 5.5, y, side * 5.5, y + 9, side * 0.6, y + 9}, c.light, c.dark, 1) end
+    D.shape({-5, 20.5, 5, 20.5, 3.5, 26, -3.5, 26}, c.ink)
   end,
 }

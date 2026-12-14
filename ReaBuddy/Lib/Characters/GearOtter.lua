@@ -44,10 +44,11 @@ return {
     D.ellipse(x, y, 9, 9, c.accent)
     D.ellipse(x, y, 4.6, 4.6, c.dark)
   end,
-  chin = function(D, c)
-    for q = -1, 1, 2 do D.ellipse(q * 11, 32, 15, 8.5, c.light) end
-    D.blob({-9, 25, 0, 23, 9, 25, 6, 31, 0, 34, -6, 31}, c.dark)
-    D.ellipse(-3, 26.6, 2.8, 1.2, 0xFFFFFF80)
+  chin = function(D, c, p, mouth)
+    for q = -1, 1, 2 do D.ellipse(q * 11, 28.5, 15, 9, c.light) end
+    mouth(29, 9, c.dark)
+    D.blob({-8, 20, 0, 18.5, 8, 20, 5, 25.5, 0, 27.5, -5, 25.5}, c.dark)
+    D.ellipse(-3, 21.6, 2.8, 1.2, 0xFFFFFF80)
   end,
   panel = function(D, c, p, knob, meter)
     D.push(); D.translate(-19, -51)

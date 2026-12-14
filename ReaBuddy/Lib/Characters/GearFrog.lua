@@ -26,8 +26,10 @@ return {
     D.ellipse(x, y + 5, 3, 3, c.dark)
   end,
   chin = function(D, c, p)
-    D.curve(-40, 27, 0, 36 + p.smile * 3, 40, 27, c.dark, 3.6)
-    D.ellipse(-5, 27.5, 1.6, 1.3, c.dark)
-    D.ellipse(5, 27.5, 1.6, 1.3, c.dark)
+    local open, up = p.mouth_open, p.smile * 1.5
+    local ink = c.ink
+    if open > 0.08 then D.blob({-34, 27 - up, 0, 29, 34, 27 - up, 20, 33 + open * 4, 0, 34 + open * 6, -20, 33 + open * 4}, c.dark, ink, 2.6) end
+    D.curve(-40, 26 - up, 0, 33 + p.smile * 5, 40, 26 - up, ink, 3.6)
+    for q = -1, 1, 2 do D.ellipse(q * 5, 22.5, 1.6, 1.3, ink) end
   end,
 }

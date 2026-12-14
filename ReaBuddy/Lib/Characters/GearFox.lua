@@ -16,7 +16,10 @@ return {
     D.shape({-21 * side, 4, side * 16, -46 - p.ear_perk * 4, side * 23, 10}, c.shade, c.shade, 6)
     D.shape({-5 * side, 0, side * 12, -28, side * 15, 4}, c.dark)
   end,
-  chin = function(D, c) D.shape({-9, 27.5, 9, 27.5, 0, 36.5}, c.dark) end,
+  chin = function(D, c, p, mouth)
+    mouth(28.5, 8)
+    D.shape({-8.5, 20, 8.5, 20, 0, 29}, c.ink)
+  end,
   back = function(D, c, p, box)
     D.curve(28, -22, 62, -6, 80, -44, c.hose, 7)
     D.translate(82, -44)

@@ -29,8 +29,11 @@ return {
     end
   end,
   chin = function(D, c, p)
-    D.curve(-34, 28, 0, 35 + p.smile * 4, 34, 28, D.mix(c.accent, 0x2A2430FF, 0.35), 3.6)
-    for q = -1, 1, 2 do D.ellipse(q * 4.5, 27.5, 1.6, 1.3, c.dark) end
+    local open, up = p.mouth_open, p.smile * 1.5
+    local ink = D.mix(c.accent, c.ink, 0.5)
+    if open > 0.08 then D.blob({-34, 27 - up, 0, 29, 34, 27 - up, 20, 33 + open * 4, 0, 34 + open * 6, -20, 33 + open * 4}, c.dark, ink, 2.6) end
+    D.curve(-36, 26 - up, 0, 33 + p.smile * 5, 36, 26 - up, ink, 3.6)
+    for q = -1, 1, 2 do D.ellipse(q * 5, 22.5, 1.6, 1.3, c.ink) end
   end,
   back = function(D, c, p)
     D.translate(34, -26)

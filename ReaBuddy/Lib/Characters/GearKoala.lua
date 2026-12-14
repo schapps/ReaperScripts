@@ -35,14 +35,13 @@ return {
     D.blob(INNER, c.light)
   end,
   chin = function(D, c, p)
-    local x, y = p.face_x * 3, 25 + p.face_y * 2
-    D.blob({x - 8, y - 11, x, y - 13.5, x + 8, y - 11, x + 11.5, y + 2, x + 8, y + 11, x, y + 13.5, x - 8, y + 11, x - 11.5, y + 2}, 0x3A3F45FF, c.dark, 2)
+    local x, y, open = p.face_x * 2, 20 + p.face_y * 1.5, p.mouth_open
+    if open > 0.08 then D.ellipse(0, 32, 5 + open * 4, 2 + open * 5, c.dark) end
+    for q = -1, 1, 2 do D.curve(q * 2, 34, q * 13, 35 + p.smile * 2, q * 19, 28 - p.smile * 2, c.ink, 2.8) end   -- a smile, around the nose
+    D.blob({x - 8, y - 11, x, y - 13.5, x + 8, y - 11, x + 11.5, y + 2, x + 8, y + 10, x, y + 12, x - 8, y + 10, x - 11.5, y + 2}, 0x3A3F45FF, c.dark, 2)
     for row = -1, 1 do
       for i = -1, 1 do D.ellipse(x + i * 5.4 + (row % 2) * 1.2, y + row * 6, 1.3, 1.3, 0x7A838CFF) end
     end
-  end,
-  beak = function(D, c, open, smile)   -- two corners of a smile, beside the nose
-    for q = -1, 1, 2 do D.curve(q * 14, 4, q * 19, 4, q * (22 + open * 2), -1 - smile * 3 - open * 3, c.glow, 3.3 + open * 3.5) end
   end,
   panel = function(D, c, p, knob, meter, grille)
     D.push()   -- a leaf that lights up

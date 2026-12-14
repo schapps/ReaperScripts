@@ -30,16 +30,15 @@ return {
     D.ellipse(-8, -8, 2.2, 2.2, c.dark)
   end,
   chin = function(D, c, p)
-    local x, y = p.face_x * 2, 27 + p.face_y
-    D.ellipse(x, y + 2, 23, 14, D.mix(c.accent, 0x2A2430FF, 0.28))
-    D.ellipse(x, y, 23, 13.5, c.accent)
+    local x, y, open = p.face_x * 2, 21 + p.face_y, p.mouth_open
+    if open > 0.08 then D.ellipse(0, 32, 9 + open * 3, 3 + open * 5, c.dark) end
+    D.curve(-25, 29 - p.smile * 2, 0, 40 + p.smile * 4, 25, 29 - p.smile * 2, c.ink, 2.8)   -- a smile, under the snout
+    D.ellipse(x, y + 2, 22, 12, D.mix(c.accent, 0x2A2430FF, 0.28))
+    D.ellipse(x, y, 22, 11.5, c.accent)
     for q = -1, 1, 2 do
-      D.ellipse(x + q * 9, y, 7, 7, 0xD5DADFFF)
-      D.ellipse(x + q * 9, y, 4.4, 4.4, c.dark)
+      D.ellipse(x + q * 9, y, 6.5, 6.5, 0xD5DADFFF)
+      D.ellipse(x + q * 9, y, 4, 4, c.dark)
     end
-  end,
-  beak = function(D, c, open, smile)   -- a smile to either side of the snout
-    for q = -1, 1, 2 do D.curve(q * 24, 5, q * 30, 4, q * (33 + open * 2), -2 - smile * 3 - open * 3, c.glow, 3.3 + open * 3.5) end
   end,
   back = function(D, c, p)
     D.translate(54, -26)

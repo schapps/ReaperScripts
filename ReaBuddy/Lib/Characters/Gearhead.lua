@@ -3,8 +3,9 @@
 -- knobs, faders, speaker grilles, level meters. The meter follows playback, and the head
 -- pops up on a spring when startled.
 -- A species supplies its name, skins, half body width, ears, chin, and optionally a panel
--- and a back (tail or fin); see GearBear.lua. cheeks, brows and cat_mouth show on the screen.
--- beak(D, c, open, smile) replaces the mouth, and accent_feet colors the feet.
+-- and a back (tail or fin); see GearBear.lua. Only the eyes, cheeks and brows show on the screen.
+-- The nose and mouth are real parts below it, drawn by chin(D, c, p, mouth), where mouth(y, w, ink)
+-- draws an ordinary one that smiles and yawns. c.ink shows up on any case. accent_feet colors the feet.
 
 local sin, cos, pi, max, min = math.sin, math.cos, math.pi, math.max, math.min
 
@@ -36,8 +37,8 @@ local function knob(D, x, y, r, turn, cap, ink)
 end
 
 local HEAD_SHADE, HEAD = box(-60, -44, 120, 88, 24), box(-60, -44, 120, 82, 24)
-local BEZEL, GLASS = box(-49, -33, 98, 58, 14), box(-46, -30, 92, 52, 12)
-local GLARE = {-40, -28, -8, -28, -30, 20, -40, 20, -45, 15, -45, -23}
+local BEZEL, GLASS = box(-49, -33, 98, 51, 14), box(-46, -30, 92, 45, 12)
+local GLARE = {-40, -28, -8, -28, -27, 13, -40, 13, -45, 8, -45, -23}
 local NECK = box(-13, -94, 26, 14, 4)
 
 return function(species)
@@ -166,16 +167,6 @@ return function(species)
       end
       D.pop()
     end
-    local mx, my, open = fx * 1.1, 13 + fy, p.mouth_open
-    if species.beak then D.push(); D.translate(mx, my); species.beak(D, c, open, p.smile); D.pop()
-    elseif species.cat_mouth then D.cat_mouth(mx, my - 2, species.cat_mouth, p.smile, open > 0.08 and open or 0, c.glow, 3.2, species.cheeks, nil)
-    elseif open > 0.08 then
-      D.ellipse(mx, my + 1, 4 + open * 5, 2 + open * 5.5, c.glow)
-      if open > 0.5 then D.ellipse(mx, my + 3, 4, 2.2, SCREEN) end
-    else
-      local w, d = 6 + p.smile * 3, 1 + p.smile * 6
-      D.curve(mx - w, my - 1, mx, my - 1 + d, mx + w, my - 1, c.glow, 3.3)
-    end
     if p.eye_open < 0.62 and p.eye_happy < 0.2 and p.mouth_open < 0.2 and p.breath > 0.6 and p.doze < 0.2 then   -- z, sleepy
       D.line({32, -26, 39, -26, 32, -19, 39, -19}, c.glow, 2)
     end
@@ -231,7 +222,11 @@ return function(species)
     D.shape(GLASS, SCREEN)
     D.shape(GLARE, 0xFFFFFF0D)
     draw_face(D, c, p)
-    species.chin(D, c, p)
+    D.push()
+    species.chin(D, c, p, function(y, w, ink)
+      D.cat_mouth(0, y, w, p.smile, p.mouth_open > 0.08 and p.mouth_open * 0.75 or 0, ink or c.ink, 2.6, c.dark, c.hot)
+    end)
+    D.pop()
     D.push(); D.translate(p.face_x * 9, -9 + p.face_y * 6); attach("eyes"); D.pop()
     D.push(); D.translate(0, -44); attach("head"); D.pop()
     D.pop()
@@ -251,6 +246,7 @@ return function(species)
 
   local function colors(D, skin)
     local shade = skin.shade or D.mix(skin.case, 0x2A2430FF, 0.2)
+    local r, g, b = skin.case >> 24 & 255, skin.case >> 16 & 255, skin.case >> 8 & 255
     return {
       body = skin.body or skin.case, body_shade = skin.body and D.mix(skin.body, 0x2A2430FF, 0.2) or shade,
       ear = skin.ear or D.mix(skin.case, 0x2A2430FF, 0.4),
@@ -258,7 +254,7 @@ return function(species)
       thumb = {skin.accent, DARK, 2},
       patch = skin.patch,
       glow = skin.glow, hot = skin.hot or 0xFF7B4FFF, light = skin.light or 0xF6F1E6FF, bands = skin.bands,
-      dark = DARK, hose = HOSE, rib = RIB,
+      dark = DARK, ink = skin.ink or r * 0.3 + g * 0.59 + b * 0.11 < 102 and D.mix(skin.case, 0xF6F1E6FF, 0.7) or DARK, hose = HOSE, rib = RIB,
       face = SCREEN,
       big_eye = function(D2, c, p) screen_eye(D2, c, p, 1.15) end,
     }

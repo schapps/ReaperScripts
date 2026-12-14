@@ -37,8 +37,8 @@ return {
       D.shape({2, -31, 10, -40, 46, -42, 40, -35, 14, -34}, c.light)
       D.pop()
     end
-  end,
-  beak = function(D, c, open)
+    local open = p.mouth_open   -- the beak
+    D.translate(0, 25)
     local low = D.mix(c.accent, 0x2A2430FF, 0.25)
     if open > 0.08 then D.blob({-6, 0, 6, 0, 4, 5 + open * 7, 0, 7 + open * 9, -4, 5 + open * 7}, low) end
     D.blob({-7.5, -7, 0, -11, 7.5, -7, 5, 1, 0, 8, -5, 1}, c.accent)

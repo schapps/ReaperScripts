@@ -25,7 +25,7 @@ return {
       knob(D, 0, -10, 7, 0.5 + turn * 0.6 + p.ear_perk * 0.25, c.accent)
     end
   end,
-  chin = function(D, c)
+  chin = function(D, c, p, mouth)
     for q = -1, 1, 2 do
       D.push(); D.scale(q, 1)   -- mirrored, so it stays clockwise
       D.shape({49, -24, 60, -17, 60, 11, 49, 17}, c.ear)   -- the mask carries on past the screen
@@ -36,8 +36,9 @@ return {
       D.pop()
     end
     D.shape({-5, -43.5, 5, -43.5, 4, -34, -4, -34}, c.ear)
-    D.ellipse(0, 31, 17, 7, c.light)
-    D.blob({-7, 26.5, 0, 25, 7, 26.5, 4, 31.5, 0, 33.5, -4, 31.5}, c.dark)
+    D.ellipse(0, 28.5, 18, 9, c.light)
+    mouth(28, 8, c.dark)
+    D.blob({-7, 21, 0, 19.5, 7, 21, 4, 26, 0, 28, -4, 26}, c.dark)
     D.push(); D.translate(42, 31); D.rotate(-0.12)   -- tape
     D.shape({-11, -4.5, 11, -4.5, 11, 4.5, -11, 4.5}, 0xE8DDB0FF)
     D.pop()

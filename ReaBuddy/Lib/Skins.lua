@@ -9,6 +9,7 @@
 --   ears, sock (paws), body, belly, mask, line, inner
 --   patch    dark fur around the eyes
 --   glow     the Gearheads' screen; knobs, if accent doesn't suit them
+--   ink      the Gearheads' mouth, if the fur is dark but not around it
 --   sleeves, feet, head, tail, brow   other parts, where the style has them
 --   punk     {h = hair, ac = accent, halo = outline, tee = shirt, bands = outline in several
 --            colors}, and anything else from a Punk skin
@@ -169,7 +170,7 @@ return function(F)
     },
     cat = {
       {id = "calico", name = "Calico", fur = F.pattern{0xFDF8F0FF, calico(0xEBA050FF, 0x4E454CFF)}, light = 0xFFFFFFFF, ears = 0x4E454CFF, accent = 0xEBA050FF, line = 0x54444AFF, inner = 0xF6C3C0FF, glow = 0xFFDDAAFF, punk = {h = 0xFF8A2EFF, ac = 0x19C9B8FF, halo = 0x19E0C8FF, tee = 0xFFD23EFF}},
-      {id = "tuxedo", name = "Tuxedo", fur = F.pattern{0x4B4752FF, {spot(0, 34, 34, 27, 0xFDFAF5FF), poly(0xFDFAF5FF, -7, 12, 0, -14, 7, 12)}}, light = 0xFDFAF5FF, sock = 0xFDFAF5FF, accent = 0x4B4752FF, ears = 0x4B4752FF, line = 0x221F28FF, inner = 0xF3B4B4FF, glow = 0xE4FFC4FF, knobs = 0xE8334FFF, brow = 0x8E8896FF, punk = {h = 0x4B4752FF, ac = 0xE8334FFF, halo = 0xFFFFFFFF, tee = 0xFDFAF5FF}},
+      {id = "tuxedo", name = "Tuxedo", fur = F.pattern{0x4B4752FF, {spot(0, 34, 34, 27, 0xFDFAF5FF), poly(0xFDFAF5FF, -7, 12, 0, -14, 7, 12)}}, light = 0xFDFAF5FF, sock = 0xFDFAF5FF, accent = 0x4B4752FF, ears = 0x4B4752FF, line = 0x221F28FF, inner = 0xF3B4B4FF, glow = 0xE4FFC4FF, knobs = 0xE8334FFF, ink = 0x23272BFF, brow = 0x8E8896FF, punk = {h = 0x4B4752FF, ac = 0xE8334FFF, halo = 0xFFFFFFFF, tee = 0xFDFAF5FF}},
       {id = "tabby", name = "Tabby", fur = F.pattern{0xB99C7CFF, stripes(0x6B5443FF), limb = 0x6B5443FF}, light = 0xF8ECD8FF, accent = 0x6B5443FF, ears = 0xA5876AFF, line = 0x4A382EFF, inner = 0xF0BFAEFF, glow = 0xE8F5A8FF, punk = {h = 0x9BE03CFF, ac = 0xFF5A2BFF, halo = 0x9BE03CFF, tee = 0xF4EFE2FF}},
       {id = "siamese", name = "Siamese", fur = F.pattern{0xF5E8D2FF, {spot(0, 16, 36, 27, 0xA07A64FF), spot(0, 18, 27, 20, 0x7E5C4CFF)}}, light = 0xFFF8EAFF, sock = 0x7E5C4CFF, accent = 0x7E5C4CFF, ears = 0x7E5C4CFF, line = 0x4E3A34FF, inner = 0xC79A88FF, glow = 0x9AD8FFFF, punk = {h = 0x7E5C4CFF, ac = 0x35B6FFFF, halo = 0x35B6FFFF, tee = 0x2F5FA8FF}},
     },
@@ -271,7 +272,7 @@ return function(F)
   end
   CONVERT["Gearhead.lua"] = function(l, animal)
     return {case = l.fur, body = l.body or (animal == "penguin" and l.light) or (animal == "redpanda" and l.belly) or (animal == "dog" and not finished(l.fur) and l.light) or (animal == "otter" and l.head and l.fur) or nil,
-      accent = l.knobs or l.accent or l.ears or l.sock, ear = animal == "raccoon" and l.mask or l.ears, glow = l.glow, light = l.light, patch = l.patch}
+      accent = l.knobs or l.accent or l.ears or l.sock, ear = animal == "raccoon" and l.mask or l.ears, glow = l.glow, light = l.light, patch = l.patch, ink = l.ink}
   end
   CONVERT["Punk.lua"] = function(l, animal)
     local s = {b = loud(l.fur), light = l.light, paw = l.sock and loud(l.sock), mask = l.mask and loud(l.mask), ear = animal == "pig" and l.accent or l.ears, patch = l.patch, ring = animal == "redpanda" and l.accent or nil, finished = finished(l.fur)}
