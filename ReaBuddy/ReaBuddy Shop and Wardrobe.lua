@@ -1,10 +1,7 @@
--- @description ReaBuddy: Open Shop and Wardrobe
--- @author Stephen Schappler
--- @version 0.1
 -- @noindex
 -- Opens the shop without right-clicking the buddy. The shop belongs to ReaBuddy.lua, which is
 -- the only one to write the save file, so this asks it to open the window, starting it first
--- if it isn't running. @noindex keeps it out of ReaPack until release.
+-- if it isn't running. Installed with the ReaBuddy package.
 
 local EXT = "SPS_ReaBuddy"
 local main = ({reaper.get_action_context()})[2]:match("^(.*[/\\])") .. "ReaBuddy.lua"

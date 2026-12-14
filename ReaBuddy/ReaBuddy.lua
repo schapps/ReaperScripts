@@ -1,9 +1,32 @@
 -- @description ReaBuddy
 -- @author Stephen Schappler
--- @version 0.1
--- @noindex
--- A small companion that reacts to what you're doing. See SPEC.md for the design. @noindex
--- keeps it out of ReaPack until release.
+-- @version 0.2.0
+-- @about
+--   # ReaBuddy
+--
+--   A small animal that lives in a REAPER window, reacts to what you're doing and cheers you
+--   on. It sways along with playback, puts on headphones while you record and throws confetti
+--   when a render finishes. Time spent working together earns points for new characters,
+--   outfits, skins and emotes.
+--
+--   - Run **ReaBuddy** to open it, and right-click your buddy for the shop, the focus timer
+--     and settings.
+--   - **ReaBuddy Shop and Wardrobe** opens the shop directly.
+--   - It never changes your project.
+--
+--   Requires ReaImGui and Schapps ReaImGUI Theme. js_ReaScriptAPI is optional, for reacting
+--   to other windows.
+--
+--   [Guide with pictures](https://github.com/schapps/ReaperScripts/blob/master/ReaBuddy/README.md)
+-- @link https://www.stephenschappler.com
+-- @provides
+--   [main] ReaBuddy Shop and Wardrobe.lua
+--   [nomain] Lib/*.lua
+--   [nomain] Lib/Characters/*.lua
+-- @changelog
+--   12/14/26 v0.2.0 - First release on ReaPack.
+
+-- See SPEC.md for the design.
 
 local script_path = ({reaper.get_action_context()})[2]
 local script_dir  = script_path:match("^(.*[/\\])")

@@ -10,8 +10,8 @@ Time spent working together earns points for new characters, outfits, skins and
 dances. There's nothing to feed and nothing to lose: come back after a month and
 it's just happy to see you.
 
-> **Still in development.** ReaBuddy isn't in ReaPack yet. See
-> [Installation](#installation) to try it early.
+> **Early version.** ReaBuddy is on ReaPack, and still being worked on. See
+> [Installation](#installation).
 
 **Contents:** [Features](#features) · [Installation](#installation) ·
 [Getting started](#getting-started) · [What it reacts to](#what-it-reacts-to) ·
@@ -37,14 +37,13 @@ ReaBuddy is tested on REAPER 7, and uses these packages from [ReaPack](https://r
 | Package | Needed for |
 | --- | --- |
 | **ReaImGui** 0.10 or newer | Everything |
+| **Schapps ReaImGUI Theme** | Everything |
 | **js_ReaScriptAPI** (optional) | Reacting to other windows, and Cmd+click or Ctrl+click for emotes |
 
-Until it's released on ReaPack:
-
-1. [Download this repository](https://github.com/schapps/ReaperScripts/archive/refs/heads/master.zip) and unzip it somewhere permanent.
-   ReaBuddy uses files from the `Common` folder, so keep the two folders side by side.
-2. In REAPER, open the Action List and choose **New action > Load ReaScript...**
-3. Pick `ReaBuddy/ReaBuddy.lua` and `ReaBuddy/ReaBuddy Shop and Wardrobe.lua`.
+1. In REAPER, choose **Extensions > ReaPack > Import repositories...** and paste this address:
+   `https://github.com/schapps/ReaperScripts/raw/master/index.xml`
+2. Choose **Extensions > ReaPack > Browse packages...** and install **ReaBuddy** and the packages above.
+3. Open the Action List and run **ReaBuddy**.
 
 ## Getting started
 

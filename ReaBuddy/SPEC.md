@@ -301,6 +301,6 @@ The hourglass and flags are drawn by `Props.scene`, on the ground instead of on 
 
 1. A stats window, the rest of the settings, and a name for the buddy.
 2. More props for tools (see the ideas above) and more animals: pig, raccoon, owl.
-3. Release: ReaPack package. The README and its pictures are done; when releasing, update its Installation section.
+3. Version 1.0. It's been on ReaPack since 0.2.0 (2026-12-14); every release needs a new `@version` and `@changelog` in `ReaBuddy.lua`.
 
 Alongside all of this: tune prices and friendship, and pick out characters that need another pass.
