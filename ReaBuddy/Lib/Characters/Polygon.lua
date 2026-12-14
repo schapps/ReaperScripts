@@ -255,7 +255,7 @@ return function(s, dir, finishes)
   end
 
   local char = {
-    name = s.name, family = "Polygons", skins = s.skins, fps = 15,
+    name = s.name, family = "Polygons", skins = s.skins,
     width = s.width or 270, height = s.height or 310, ground = 22,
     face = {0, -HEAD_Y}, top = s.top_y or -188,
     fit = {eyes = {eyes[1], 14}, cans = 62, cans_y = 50}, hearts = {spread = 45, y = -165},

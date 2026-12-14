@@ -618,7 +618,7 @@ local function frame(dt)
   if colors.hat ~= hat then colors.hat, drawn.colors = hat, nil end
   if drawn.gx == gx and drawn.gy == gy and drawn.scale == scale and drawn.colors == colors
     and drawn.spots == show_spots and drawn.prop == buddy.prop and drawn.grab == (grab ~= nil)
-    and (Motion.distance(pose, drawn.pose) * scale < 0.5 or char.fps and now - drawn.t < 1 / char.fps - 0.005) then
+    and Motion.distance(pose, drawn.pose) * scale < 0.5 then
     D.replay(dl)
   else
     D.begin(dl)
@@ -628,7 +628,7 @@ local function frame(dt)
     local function scene() Props.scene(D, pose, buddy.flags, colors) end
     if char.pixelate then char.pixelate(D, 2, scene) else scene() end
     drawn.gx, drawn.gy, drawn.scale, drawn.colors = gx, gy, scale, colors
-    drawn.spots, drawn.prop, drawn.grab, drawn.t = show_spots, buddy.prop, grab ~= nil, now
+    drawn.spots, drawn.prop, drawn.grab = show_spots, buddy.prop, grab ~= nil
     for k, v in pairs(pose) do drawn.pose[k] = v end
     redraws = redraws + 1
   end

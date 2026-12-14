@@ -23,7 +23,6 @@
 --                    thumb = {color, ink, ink width} for Props.thumb
 --   draw(D, c, pose, with_shadow, attach)
 --   pixelate(D, key, f)   draws what f does in the character's big pixels; optional
---   fps              draw at most this often, for a choppy look; optional
 --   hit(pose, x, y)  "head", "body", or nil when the point misses
 --
 -- Units: the ground between the feet is 0,0 and y gets more negative going up. Aim for
@@ -95,10 +94,10 @@ return function(dir)
 
   return {
     order = {"bear", "fox", "rabbit", "frog", "beaver", "shark", "cat", "dog", "otter", "redpanda", "penguin", "axolotl", "owl", "pig", "koala", "raccoon",
+      "poly_bear", "poly_fox", "poly_rabbit", "poly_frog", "poly_beaver", "poly_shark", "poly_cat", "poly_dog", "poly_otter", "poly_redpanda", "poly_penguin", "poly_axolotl", "poly_owl", "poly_pig", "poly_koala", "poly_raccoon",
       "plush_bear", "plush_fox", "plush_rabbit", "plush_frog", "plush_beaver", "plush_shark", "plush_cat", "plush_dog", "plush_otter", "plush_redpanda", "plush_penguin", "plush_axolotl", "plush_owl", "plush_pig", "plush_koala", "plush_raccoon",
       "gear_bear", "gear_fox", "gear_rabbit", "gear_frog", "gear_beaver", "gear_shark", "gear_cat", "gear_dog", "gear_otter", "gear_redpanda", "gear_penguin", "gear_axolotl", "gear_owl", "gear_pig", "gear_koala", "gear_raccoon",
-      "punk_bear", "punk_fox", "punk_rabbit", "punk_frog", "punk_beaver", "punk_shark", "punk_cat", "punk_dog", "punk_otter", "punk_redpanda", "punk_penguin", "punk_axolotl", "punk_owl", "punk_pig", "punk_koala", "punk_raccoon",
-      "poly_bear", "poly_fox", "poly_rabbit", "poly_frog", "poly_beaver", "poly_shark", "poly_cat", "poly_dog", "poly_otter", "poly_redpanda", "poly_penguin", "poly_axolotl", "poly_owl", "poly_pig", "poly_koala", "poly_raccoon"},   -- in the menu
+      "punk_bear", "punk_fox", "punk_rabbit", "punk_frog", "punk_beaver", "punk_shark", "punk_cat", "punk_dog", "punk_otter", "punk_redpanda", "punk_penguin", "punk_axolotl", "punk_owl", "punk_pig", "punk_koala", "punk_raccoon"},   -- in the menu
     free = {bear = true, plush_bear = true, gear_bear = true, punk_bear = true, poly_bear = true},   -- the rest are in the shop
     price = 200,
     bear = round("Bear.lua"),
