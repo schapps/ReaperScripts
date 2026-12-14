@@ -3,19 +3,26 @@
 -- A species supplies its name and skins, and whatever makes it that animal:
 --   head             right half of the head's outline from the top down, {x1, y1, x2, y2...}, y going down
 --   top, bottom      where the head ends above and below, from its middle
---   muzzle = {width, height, depth}, nose = {width, height}
---   smile = {y, width}   a wide one, instead of a muzzle
+--   muzzle = {width, height, depth}, nose = {width, height, color}
+--   smile = {y, width}   a mouth painted on the face itself. cat = true gives it two curves
+--   teeth(t, c, open)    painted over the mouth. open: 0 to 3
 --   beak(m, c, z, lower)   instead of a mouth. z: the face's depth there; lower: the half that opens
 --   eyes = {x, y, z}     z: how far forward glasses sit
+--   rings(t, c, x, y)   around an open eye, under the pupil. lid: name of the color of its eyelid
+--   masked           the eyes are on a dark mask (c.mask)
+--   brows, no_brows  thick eyebrows that always show, or none
 --   markings(t, c)   painted on the face, under the eyes. t is a tile from Raster.lua
 --   nape(t, c)       the same for the back of the head
---   extra(m, c, uv)  more shapes on the head. uv puts the face's paint on them
+--   extra(m, c, uv, depth)   more shapes on the head. uv puts the face's paint on them; depth(y): where the face is
 --   tuft(m, c)       on top of the head, left out under a hat
 --   ear(m, c, side, R), ear_pos, ear_angle, ear_swing, ears_hang
---   belly = {width, height}
---   sole(t, c)       instead of paw pads; accent_feet colors the feet
+--   fold = {y, angle}, folded(m, c)   the outer half of the right ear, bent over until something catches its attention
+--   light_head, dark_ears, accent_ears, accent_feet   colors, for skins that don't set them
+--   belly = {width, height}, chest(t, c)   painted on it
+--   sole(t, c)       instead of paw pads
 --   flippers         flat arms
---   tail(c)          points for Mesh:tube, from the body out
+--   tail(c)          points for Mesh:tube, from the body out; tail_paint(t, c) its pattern
+--   tail_end(m, c)   more shapes on the tail
 --   ear_hit = {x, y, width, height}, fit, hands, width, height, top_y
 -- Colors in c are {r, g, b}; skins are the same as the Classic ones. The face is a texture,
 -- swapped for another when it blinks or opens its mouth.
@@ -23,16 +30,25 @@
 local max, min, sqrt, floor = math.max, math.min, math.sqrt, math.floor
 
 local HEAD_Y, PIXEL = 121, 1.6    -- middle of the head; size of a pixel in units
-local FACE, BACK, BELLY, SPINE, SOLE, FUR = 0, 1, 2, 3, 4, 5   -- tiles
+local FACE, BACK, BELLY, SPINE, SOLE, FUR, TAILS = 0, 1, 2, 3, 4, 5, 6   -- tiles
 local BODY, HEAD, EAR_L, EAR_R, TAIL, FOOT_L, FOOT_R, ARM_L, ARM_R, JAW = 0, 1, 2, 3, 4, 5, 6, 7, 11, 15   -- bones; an arm has 4
 local EYE, BLUSH, WHITE = {0.17, 0.11, 0.12}, {1, 0.44, 0.49}, {1, 1, 1}
-local DPI = reaper.GetOS and reaper.GetOS():match("^[Om][Sa][Xc]") and 2 or 1
+local MAC = reaper.GetOS and reaper.GetOS():match("^[Om][Sa][Xc]")
+-- The screen's pixels per point. Only a Mac has more than one, and not on every screen
+local function density()
+  if not MAC then return 1 end
+  local _, v = reaper.ThemeLayout_GetLayout("tcp", -3)
+  return max(1, (tonumber(v) or 512) / 256)
+end
 
-return function(s, dir)
-  local R = dofile(dir .. "Raster.lua")
-  R.FUR = FUR
+-- Shared by all of them. made: every look there is, at most MOST, since browsing the shop goes through a lot
+local R, raster
+local made, clock, MOST = {}, 0, 32
+
+return function(s, dir, finishes)
+  if not R then R = dofile(dir .. "Raster.lua"); R.FUR, raster = FUR, R.new() end
   local eyes, muzzle = s.eyes or {25, -3}, s.muzzle
-  local raster, ear = R.new(), s.ear_pos or {0, 0}
+  local ear = s.ear_pos or {0, 0}
 
   -- Head, from the outline
   local H, rings = s.head, {{-s.top, 0, 0}}
@@ -48,40 +64,48 @@ return function(s, dir)
   end
 
   local function build(c, sleeves, hat)
-    local m = R.mesh()
+    local shiny = c.head.shiny
+    local m = R.mesh(shiny and 0.85)
+    local function on(bone, lift) m.bone, m.lift = bone, lift end
     local function body(p, front) return front and BELLY or SPINE, 0.5 + p[1] / 108, 0.5 - (p[2] - 50) / 108 end
     local function face(p, front) return front and FACE or BACK, 0.5 + p[1] / 144, 0.5 - p[2] / 144 end
-    m.bone = BODY
+    on(BODY, 0)
     m:loft({{92, 0, 0}, {90, 18, 16}, {82, 31, 27}, {50, 44, 38, 2}, {22, 45, 38, 2}, {5, 30, 28}, {0, 0, 0}}, 10, body)
     for q = -1, 1, 2 do   -- around the ankle
-      m.bone = q < 0 and FOOT_L or FOOT_R
+      on(q < 0 and FOOT_L or FOOT_R, 14)
       m:ball(0, 0, 0, 18, 15, 10, nil, function(p, front)
         if front then return SOLE, 0.5 + p[1] / 44, 0.5 - p[2] / 44 end
         return SOLE, 0.06, 0.06   -- plain
       end, 8, 4)
       m:tube({{-q * 2, 3, -26, 14, c.body}, {0, 0, -2, 13, c.feet}}, 6)
     end
-    if s.tail then m.bone = TAIL; m:tube(s.tail(c), 6) end
-    m.bone = HEAD
+    on(TAIL, 0)
+    if s.tail then m:tube(s.tail(c), 6, s.tail_paint and function(p) return TAILS, 0.5 + p[1] / 108, 0.5 - (p[2] - 50) / 108 end) end
+    if s.tail_end then s.tail_end(m, c) end
+    on(HEAD, HEAD_Y)
     m:loft(rings, 12, face)
     if muzzle then
       local d = depth(-17) - 8
       m:ball(0, -17, d, muzzle[1], muzzle[2], muzzle[3], nil, face, 8, 4)
-      m:ball(0, -11, d + muzzle[3] * 0.9, s.nose[1], s.nose[2], 5, {0.23, 0.15, 0.13}, nil, 6, 3)
+      if s.nose then m:ball(0, -11, d + muzzle[3] * 0.9, s.nose[1], s.nose[2], 5, s.nose[3] or {0.23, 0.15, 0.13}, nil, 6, 3) end
     end
-    if s.extra then s.extra(m, c, face) end
+    if s.extra then s.extra(m, c, face, depth) end
     if s.tuft and not hat then s.tuft(m, c) end
     if s.beak then
       s.beak(m, c, depth(-11), false)
-      m.bone = JAW; s.beak(m, c, depth(-11), true)
+      on(JAW, HEAD_Y); s.beak(m, c, depth(-11), true)
     end
-    if s.ear then for q = -1, 1, 2 do m.bone = q < 0 and EAR_L or EAR_R; s.ear(m, c, q, R) end end
+    if s.ear then for q = -1, 1, 2 do on(q < 0 and EAR_L or EAR_R, HEAD_Y - ear[2]); s.ear(m, c, q, R) end end
+    if s.fold then on(JAW, HEAD_Y - ear[2] + s.fold[1]); s.folded(m, c) end
     local first = #m.d // 36
     local upper = sleeves and {0.43, 0.58, 0.72} or c.arms
     local cuff = sleeves and {0.89, 0.93, 0.96} or c.arms
-    local arm = s.flippers and {{10, upper}, {12.5, upper, 0.6}, {12, cuff, 0.5}, {7, c.paw, 0.5}} or {{11.5, upper}, {11.5, upper}, {11, cuff}, {10, c.paw}}
+    local arm = s.flippers and {{10, upper}, {12.5, upper, 0.6}, {12, cuff, 0.5}, {7, c.paw, 0.5}} or {{11.5, upper}, {11.5, upper}, {11, not sleeves and c.arms.limb or cuff}, {10, c.paw}}
+    for i, y in ipairs({66, 56, 46, 38}) do arm[i][4] = y end
     for _, bone in ipairs({ARM_L, ARM_R}) do m:limb(arm, 7, bone) end
-    return R.model(m.d, first)
+    local model = R.model(m.d, first)
+    model.shiny = shiny
+    return model
   end
 
   -- The face for a pose, rounded off to a few of each thing
@@ -89,21 +113,28 @@ return function(s, dir)
     local t = plain:copy()
     for q = -1, 1, 2 do t:ellipse(q * 41, 15, 10, 6.5, BLUSH, nil, k.blush * 0.13) end
     if muzzle then t:ellipse(0, 17, muzzle[1] + 1, muzzle[2] + 1 + k.mouth * 2, c.light, 0.04) end
+    local dark = c.patch or s.masked and c.mask   -- what the eyes are on, if it's dark
+    local shut = dark and c.light or EYE
     for q = -1, 1, 2 do
       local x, y = q * eyes[1], eyes[2]
-      if k.eye == "happy" then t:line({x - 8, y + 3, x - 3.5, y - 2.5, x + 3.5, y - 2.5, x + 8, y + 3}, 3.4, EYE)
-      elseif k.eye == "closed" then t:line({x - 8, y + 1, x - 3, y + 4, x + 3, y + 4, x + 8, y + 1}, 3.4, EYE)
+      if c.patch then t:ellipse(x + q, y + 3, 15, 18, c.patch, 0.05) end
+      if k.eye == "happy" then t:line({x - 8, y + 3, x - 3.5, y - 2.5, x + 3.5, y - 2.5, x + 8, y + 3}, 3.4, shut)
+      elseif k.eye == "closed" then t:line({x - 8, y + 1, x - 3, y + 4, x + 3, y + 4, x + 8, y + 1}, 3.4, shut)
       else
         local g = k.eye == "wide" and 1.15 or 1
+        if s.rings then s.rings(t, c, x, y) end
+        if dark then t:ellipse(x, y, 9.8 * g, 12.4 * g, {0.5 + dark[1] / 2, 0.5 + dark[2] / 2, 0.5 + dark[3] / 2}) end
         t:ellipse(x, y, 7.6 * g, 10 * g, EYE)
         t:ellipse(x - 2.4, y - 4, 3.2 * g, 3.4 * g, WHITE)
         t:ellipse(x + 3, y + 4.5, 1.7, 1.7, {0.78, 0.74, 0.78})
         if k.eye == "half" then   -- a lid, lower on the outside
-          t:poly({x - 12, y - 13, x + 12, y - 13, x + 12, y + (q > 0 and 1 or -2), x - 12, y + (q < 0 and 1 or -2)}, c.head, 0.05)
+          local wide, high = s.rings and 15 or 12, s.rings and 16 or 13
+          t:poly({x - wide, y - high, x + wide, y - high, x + wide, y + (q > 0 and 1 or -2), x - wide, y + (q < 0 and 1 or -2)}, dark or c[s.lid or "head"], 0.05)
           t:line({x - 8, y + (q < 0 and 1 or -2), x + 8, y + (q > 0 and 1 or -2)}, 2.6, c.line)
         end
       end
       if k.focus then t:line({x - q * 7, y - 13, x + q * 8, y - 17}, 3, c.line)
+      elseif s.brows then t:line({x - 6, y - 17 - q - (k.brow and 3 or 0), x, y - 20 - (k.brow and 4 or 0), x + 6, y - 17 + q - (k.brow and 3 or 0)}, 4, c.brow)
       elseif k.brow and not s.no_brows then t:line({x - 6, y - 19 - q, x, y - 22, x + 6, y - 19 + q}, 2.6, c.line) end
       if k.tear then t:ellipse(x + q * 9, y + 10, 3, 4, {0.66, 0.86, 1}) end
     end
@@ -115,6 +146,7 @@ return function(s, dir)
         local rx, ry = w * (0.55 + k.mouth * 0.12), 2 + k.mouth * 3.4
         t:ellipse(0, y + ry * 0.7, rx, ry, {0.42, 0.16, 0.2})
         t:ellipse(0, y + ry * 1.2, rx * 0.66, ry * 0.45, {0.94, 0.54, 0.56})
+      elseif s.smile.cat then t:line({-w, y - 3, -w * 0.55, y + 1.5, 0, y - 3, w * 0.55, y + 1.5, w, y - 3}, 2.6, c.line)
       else t:line({-w, y - 2, -w * 0.5, y + 2, 0, y + 3.5, w * 0.5, y + 2, w, y - 2}, 2.6, c.line) end
     elseif k.mouth > 0 then
       local o = k.mouth / 3
@@ -124,29 +156,42 @@ return function(s, dir)
     else
       t:line({-8, 19, -4.5, 23, 4.5, 23, 8, 19}, 2.4, c.line)   -- too few pixels for more than a smile
     end
+    if s.teeth then s.teeth(t, c, k.mouth) end
     return t
   end
 
   -- Everything made for a skin, the first time it's needed
-  local looks = setmetatable({}, {__mode = "k"})
+  local looks = {}   -- by skin
   local function look(c)
     local l = looks[c.skin]
-    if l then return l end
+    clock = clock + 1
+    if l then l.used = clock; return l end
     local k = {}
-    for _, n in ipairs({"head", "body", "light", "line", "inner", "ears", "arms", "feet", "tail", "paw", "sock", "accent"}) do k[n] = R.rgb(c[n]) end
-    local function tile(size, oy, color) local t = R.tile(size, 0, oy); t:fill(color, 0.08); return t end
-    local belly, sole = tile(108, -50, k.body), tile(44, 0, k.feet)
-    belly:ellipse(0, -40, s.belly and s.belly[1] or 28, s.belly and s.belly[2] or 30, k.light, 0.04)
+    for _, n in ipairs({"head", "body", "light", "line", "inner", "ears", "arms", "feet", "tail", "paw", "sock", "accent", "belly", "mask", "brow", "patch"}) do k[n] = c[n] and R.rgb(c[n], finishes) end
+    local grain = k.head.shiny and 0.02 or 0.08
+    local function tile(size, oy, color, lift) local t = R.tile(size, 0, oy, lift); t:fill(color, grain); return t end
+    local belly, sole = tile(108, -50, k.body), tile(44, 0, k.feet, 14)
+    belly:ellipse(0, -40, s.belly and s.belly[1] or 28, s.belly and s.belly[2] or 30, k.belly, 0.04)
+    if s.chest then s.chest(belly, k) end
     if s.sole then s.sole(sole, k)
     else
       sole:ellipse(0, 5, 9, 6.5, k.inner)
       for i = -1, 1 do sole:ellipse(i * 8, -6 + math.abs(i) * 2, 3.3, 3.2, k.inner) end
     end
-    local plain, nape = tile(144, 0, k.head), tile(144, 0, k.head)
+    local plain, nape = tile(144, 0, k.head, HEAD_Y), tile(144, 0, k.head, HEAD_Y)
     if s.nape then s.nape(nape, k) end
     if s.markings then s.markings(plain, k) end
-    l = {c = k, faces = {}, models = {}, plain = plain, tiles = R.texture{nape, belly, tile(108, -50, k.body), sole, tile(64, 0, {0.93, 0.93, 0.93})}}
+    local tiles = {nape, belly, tile(108, -50, k.body), sole, tile(64, 0, {0.93, 0.93, 0.93})}
+    if s.tail_paint then tiles[6] = tile(108, -50, {0.93, 0.93, 0.93}); s.tail_paint(tiles[6], k) end
+    l = {c = k, faces = {}, models = {}, plain = plain, tiles = R.texture(tiles)}
     looks[c.skin] = l
+    l.used, l.drop = clock, function() looks[c.skin] = nil end
+    made[#made + 1] = l
+    if #made > MOST then   -- out goes the one that hasn't been drawn the longest
+      local old = 1
+      for i, o in ipairs(made) do if o.used < made[old].used then old = i end end
+      table.remove(made, old).drop()
+    end
     return l
   end
   local function texture(l, p)
@@ -200,6 +245,10 @@ return function(s, dir)
           u * (cx - sx) + t * (x - cx), u * (cy - sy) + t * (y - cy), u * (cz - sz) + t * (z - cz)))
       end
     end
+    if s.fold then
+      bones[#bones + 1] = M(bones[EAR_R + 1], R.move(0, s.fold[1], 0), R.rz(-s.fold[2] * (1 - max(0, min(1, p.ear_perk)))))
+      return bones, root
+    end
     local open = max(0, p.mouth_open)
     bones[#bones + 1] = M(head, R.move(0, -11 - open * 5, 40), R.rx(open * 0.55), R.move(0, 11, -40))
     return bones, root
@@ -223,9 +272,13 @@ return function(s, dir)
   function char.colors(D, skin)
     local fur, line = skin.fur, skin.line or D.mix(skin.fur, 0x2A1420FF, 0.62)
     local arms = skin.arms or fur
-    return {skin = skin, fur = fur, head = skin.head or fur, body = skin.body or fur, ears = skin.ears or fur, arms = arms, tail = skin.tail or fur,
+    local light = skin.light or D.mix(fur, 0xFFF3E0FF, 0.62)
+    local plain = not finishes or not finishes.list[fur]
+    return {skin = skin, fur = fur, head = skin.head or s.light_head and plain and D.mix(fur, light, 0.62) or fur, body = skin.body or fur,
+      ears = skin.ears or s.dark_ears and D.mix(fur, 0x3A2030FF, 0.3) or s.accent_ears and skin.accent or fur, arms = arms, tail = skin.tail or fur,
       accent = skin.accent or fur,
-      feet = skin.sock or skin.feet or s.accent_feet and skin.accent or fur, paw = skin.sock or arms, sock = skin.sock or line, light = skin.light or D.mix(fur, 0xFFF3E0FF, 0.62),
+      feet = skin.sock or skin.feet or s.accent_feet and skin.accent or fur, paw = skin.sock or arms, sock = skin.sock or line, light = light, belly = skin.belly or light,
+      mask = skin.mask or D.mix(fur, 0x2A1420FF, 0.55), patch = skin.patch, brow = skin.brow or 0x2B1C1FFF,
       inner = skin.inner or D.mix(fur, 0xFFB3A7FF, 0.62), line = line, thumb = {skin.sock or arms, line, 2}}
   end
 
@@ -234,6 +287,7 @@ return function(s, dir)
   local caught = {}
   local function start(D)
     local scale, gx, gy = D.place()
+    local DPI = density()
     local up = max(1, floor(PIXEL * scale * DPI + 0.5))
     local px = up / DPI
     local w, h = math.ceil(char.width * scale / px), math.ceil(char.height * scale / px)

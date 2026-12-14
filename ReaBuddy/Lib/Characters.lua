@@ -53,6 +53,12 @@ local SHOP_SKINS = {
     {id = "midnight", name = "Midnight", special = true, price = 150, b = 0x3A4390FF, h = 0xFFD23EFF, ac = 0xFFD23EFF, halo = 0xF6F1FFFF, tee = 0x8A7BE8FF},
     {id = "candy", name = "Candy", special = true, price = 150, b = 0xFF9CC8FF, h = 0x62E0D8FF, ac = 0x62E0D8FF, halo = 0xFFFFFFFF, tee = 0xFFF3A8FF},
   },
+  ["Polygon.lua"] = {
+    {id = "rainbow", name = "Rainbow", special = true, fur = 0xF0AA6CFF, light = 0xFFF4E4FF, line = 0x6A4660FF, inner = 0xFBDCD8FF, accent = 0xE8827FFF,
+      ears = 0xE8827FFF, head = 0xF0AA6CFF, arms = 0xF3D37AFF, body = 0x96CB90FF, feet = 0x7DB5DFFF, tail = 0xA691D6FF},
+    {id = "midnight", name = "Midnight", special = true, price = 150, fur = 0x5A63A0FF, accent = 0xE8C66AFF},
+    {id = "candy", name = "Candy", special = true, price = 150, fur = 0xF2A7C3FF, light = 0xFFF0F0FF, inner = 0xFFD9E2FF, accent = 0x9ED6D2FF},
+  },
 }
 
 return function(dir)
@@ -61,7 +67,7 @@ return function(dir)
   local function family(file)
     local build = dofile(dir .. "Characters/" .. file)
     return function(species)
-      local animal = species:gsub("%.lua$", ""):gsub("^Plush", ""):gsub("^Gear", ""):gsub("^Punk", ""):lower()
+      local animal = species:gsub("%.lua$", ""):gsub("^Plush", ""):gsub("^Gear", ""):gsub("^Punk", ""):gsub("^Polygon", ""):lower()
       species = dofile(dir .. "Characters/" .. species)
       local own, special = Skins.of(file, animal)
       local skins = {}
@@ -69,10 +75,10 @@ return function(dir)
         if s.special then table.move(own, 1, #own, #skins + 1, skins); own = {} end
         skins[#skins + 1] = s
       end
-      for _, list in ipairs({SHOP_SKINS[file], special}) do table.move(list, 1, #list, #skins + 1, skins) end
+      for _, list in ipairs({own, SHOP_SKINS[file], special}) do table.move(list, 1, #list, #skins + 1, skins) end
       species.skins = skins
 
-      local char = build(species)
+      local char = build(species, dir, Finish)
       local draw = char.draw
       function char.draw(D, c, p, ...)   -- finishes work on the character, and on nothing else
         D.finish, Finish.shine = Finish, p.face_x + p.head_tilt * 2
@@ -85,23 +91,16 @@ return function(dir)
   end
   local round, plush, gear = family("RoundBody.lua"), family("Plush.lua"), family("Gearhead.lua")
   local punk = family("Punk.lua")
-  -- Being tried out: only in the right-click menu, and without the shop's skins
-  local function polygon(species) return dofile(dir .. "Characters/Polygon.lua")(dofile(dir .. "Characters/" .. species), dir) end
+  local polygon = family("Polygon.lua")
 
   return {
     order = {"bear", "fox", "rabbit", "frog", "beaver", "shark", "cat", "dog", "otter", "redpanda", "penguin", "axolotl", "owl", "pig", "koala", "raccoon",
       "plush_bear", "plush_fox", "plush_rabbit", "plush_frog", "plush_beaver", "plush_shark", "plush_cat", "plush_dog", "plush_otter", "plush_redpanda", "plush_penguin", "plush_axolotl", "plush_owl", "plush_pig", "plush_koala", "plush_raccoon",
       "gear_bear", "gear_fox", "gear_rabbit", "gear_frog", "gear_beaver", "gear_shark", "gear_cat", "gear_dog", "gear_otter", "gear_redpanda", "gear_penguin", "gear_axolotl", "gear_owl", "gear_pig", "gear_koala", "gear_raccoon",
-      "punk_bear", "punk_fox", "punk_rabbit", "punk_frog", "punk_beaver", "punk_shark", "punk_cat", "punk_dog", "punk_otter", "punk_redpanda", "punk_penguin", "punk_axolotl", "punk_owl", "punk_pig", "punk_koala", "punk_raccoon"},   -- in the menu
-    free = {bear = true, plush_bear = true, gear_bear = true, punk_bear = true, poly_bear = true, poly_fox = true, poly_frog = true, poly_dog = true, poly_penguin = true, poly_axolotl = true},   -- the rest are in the shop
-    trial = {"poly_bear", "poly_fox", "poly_frog", "poly_dog", "poly_penguin", "poly_axolotl"},
+      "punk_bear", "punk_fox", "punk_rabbit", "punk_frog", "punk_beaver", "punk_shark", "punk_cat", "punk_dog", "punk_otter", "punk_redpanda", "punk_penguin", "punk_axolotl", "punk_owl", "punk_pig", "punk_koala", "punk_raccoon",
+      "poly_bear", "poly_fox", "poly_rabbit", "poly_frog", "poly_beaver", "poly_shark", "poly_cat", "poly_dog", "poly_otter", "poly_redpanda", "poly_penguin", "poly_axolotl", "poly_owl", "poly_pig", "poly_koala", "poly_raccoon"},   -- in the menu
+    free = {bear = true, plush_bear = true, gear_bear = true, punk_bear = true, poly_bear = true},   -- the rest are in the shop
     price = 200,
-    poly_bear = polygon("PolygonBear.lua"),
-    poly_fox = polygon("PolygonFox.lua"),
-    poly_frog = polygon("PolygonFrog.lua"),
-    poly_dog = polygon("PolygonDog.lua"),
-    poly_penguin = polygon("PolygonPenguin.lua"),
-    poly_axolotl = polygon("PolygonAxolotl.lua"),
     bear = round("Bear.lua"),
     fox = round("Fox.lua"),
     rabbit = round("Rabbit.lua"),
@@ -166,5 +165,21 @@ return function(dir)
     punk_pig = punk("PunkPig.lua"),
     punk_koala = punk("PunkKoala.lua"),
     punk_raccoon = punk("PunkRaccoon.lua"),
+    poly_bear = polygon("PolygonBear.lua"),
+    poly_fox = polygon("PolygonFox.lua"),
+    poly_rabbit = polygon("PolygonRabbit.lua"),
+    poly_frog = polygon("PolygonFrog.lua"),
+    poly_beaver = polygon("PolygonBeaver.lua"),
+    poly_shark = polygon("PolygonShark.lua"),
+    poly_cat = polygon("PolygonCat.lua"),
+    poly_dog = polygon("PolygonDog.lua"),
+    poly_otter = polygon("PolygonOtter.lua"),
+    poly_redpanda = polygon("PolygonRedPanda.lua"),
+    poly_penguin = polygon("PolygonPenguin.lua"),
+    poly_axolotl = polygon("PolygonAxolotl.lua"),
+    poly_owl = polygon("PolygonOwl.lua"),
+    poly_pig = polygon("PolygonPig.lua"),
+    poly_koala = polygon("PolygonKoala.lua"),
+    poly_raccoon = polygon("PolygonRaccoon.lua"),
   }
 end

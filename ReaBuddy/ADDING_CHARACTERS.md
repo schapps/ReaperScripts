@@ -10,6 +10,7 @@ A character is a **species** in one of the families. The family file does the ha
 | Gearheads | `Gearhead.lua` | `GearBeaver.lua` | Animal built from audio gear, with a screen for a face. Ears or tail should *be* a piece of gear, and ideally do something during playback |
 | Punks | `Punk.lua` | `PunkBear.lua` | Graffiti. Loud flat color, thick ink, neon paint outline, its own outfit. No real logos or political symbols |
 | Classic | `RoundBody.lua` | `Fox.lua` | Round, soft outline, big eyes. Simple shapes; the ears, muzzle and tail do the work |
+| Polygons | `Polygon.lua` | `PolygonBear.lua` | Low-poly 3D, like a PlayStation 1 game. The face is a small painted texture; ears, snout and tail are simple solids |
 
 All in `Lib/Characters/`.
 
@@ -26,6 +27,16 @@ All in `Lib/Characters/`.
 7. **Check it resting**: `HEIGHT=19000 DevTools/ReaBuddy/sheet resting out.png`. The nightcap shouldn't cover an eye (`fit.cap`), and the blanket should cover the feet (`fit.blanket`).
 8. **Check it wearing things**: `HEIGHT=88000 DevTools/ReaBuddy/sheet outfits out.png`. Adjust with `fit`.
 9. **Try it in REAPER**: `rt run ReaBuddy/ReaBuddy.lua`, then use the dev commands below.
+
+### Polygons are checked in REAPER
+
+Their 3D is worked out by ReaImGui (`Lib/Raster.lua`), so the sheets and `media` can't draw them. Use the gallery instead, which opens a window in the test REAPER and takes a picture of it:
+
+```
+DevTools/ReaBuddy/gallery out.png "poly_fox gold" "poly_cat head=crown eyes=shades" "poly_bear yaw:3.1 mouth_open:1"
+```
+
+Each one is a character, then a skin, accessories and pose values if you like. Look at it from the back (`yaw:3.1`), yawning, petted (`eye_happy:1`) and startled (`eye_open:1.3 ear_perk:1.2`). Units are the same, but y goes up and z comes toward you. They redraw 15 times a second, and a redraw takes about 1 to 1.7 ms.
 
 ### What to look for on the sheet
 
@@ -50,7 +61,7 @@ Add an entry to the species' `skins`; the first is the default. Natural colors a
 - With a `price`, it's sold in the shop. One purchase unlocks it for every character, so they all need it.
 - Without a price, it's a level present, listed in `REWARDS` in `Progress.lua`.
 
-To add a look in all four styles at once, use `Lib/Skins.lua` instead: `LOOKS` is for one animal and `SPECIAL` is for everyone. You give it colors by what they're for, and it fills in each style's own names. The comment at the top lists them.
+To add a look in all five styles at once, use `Lib/Skins.lua` instead: `LOOKS` is for one animal and `SPECIAL` is for everyone. You give it colors by what they're for, and it fills in each style's own names. The comment at the top lists them.
 
 A color can also be a finish from `Lib/Finish.lua`: metal, foil, a gradient over the whole figure, or a pattern of marks. Each band or mark is another drawing call, and Softies cost the most because of their scalloped edges. Keep new ones under about 2 ms a frame on `plush_redpanda`.
 
@@ -78,13 +89,13 @@ Draw it in `Lib/Props.lua`, add how it's used to `ACTS` in `Lib/Motion.lua`, and
 
 ## A new expression
 
-The graphics over its head are in `Lib/Expressions.lua`: add a shape to `ICONS`, pixels for the Gearheads to `PIXELS`, how long it shows to `LENGTH`, and its id to `E.IDS`. The four finishes are automatic. Check it with `HEIGHT=19000 DevTools/ReaBuddy/sheet expressions out.png`.
+The graphics over its head are in `Lib/Expressions.lua`: add a shape to `ICONS`, pixels for the Gearheads to `PIXELS`, how long it shows to `LENGTH`, and its id to `E.IDS`. The finish for each style is automatic. Check it with `HEIGHT=19000 DevTools/ReaBuddy/sheet expressions out.png`.
 
 When it shows is decided in `Lib/Brain.lua`; add the case to `DevTools/ReaBuddy/test_brain.lua`.
 
 ## The README's pictures
 
-After changing how something looks, run `DevTools/ReaBuddy/media` to remake them all, or `DevTools/ReaBuddy/media ReaBuddy/images hero skins` for some. New moments and accessories go in `DevTools/ReaBuddy/media.lua`. It runs the real code, so the GIFs match what REAPER shows. The shop, settings and docked pictures are screenshots.
+After changing how something looks, run `DevTools/ReaBuddy/media` to remake them all, or `DevTools/ReaBuddy/media ReaBuddy/images hero skins` for some. `DevTools/ReaBuddy/gallery media` remakes the ones with Polygons. New moments and accessories go in `DevTools/ReaBuddy/media.lua`. It runs the real code, so the GIFs match what REAPER shows. The shop, settings and docked pictures are screenshots.
 
 ## Dev commands
 

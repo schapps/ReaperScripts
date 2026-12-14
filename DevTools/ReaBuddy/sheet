@@ -25,7 +25,7 @@ one() {
 }
 if [ "$1" = all ]; then
   out="${2:-.}"; mkdir -p "$out"
-  for id in $(lua -e "reaper={} for _,i in ipairs(dofile('$lib/Characters.lua')('$lib').order) do print(i) end"); do one "$id" "$(cd "$out" && pwd)/$id.png"; done
+  for id in $(lua -e "reaper={} for _,i in ipairs(dofile('$lib/Characters.lua')('$lib').order) do if not i:match('^poly_') then print(i) end end"); do one "$id" "$(cd "$out" && pwd)/$id.png"; done
 else
   out="${2:-$1.png}"; one "$1" "$(cd "$(dirname "$out")" && pwd)/$(basename "$out")"
 fi

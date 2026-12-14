@@ -45,6 +45,10 @@ local ImGui = {
 
 local D = dofile(lib .. "Draw.lua")(ImGui)
 local Characters = dofile(lib .. "Characters.lua")(lib)
+for i = #Characters.order, 1, -1 do   -- only REAPER can draw these: see gallery
+  if Characters[Characters.order[i]].family == "Polygons" then table.remove(Characters.order, i) end
+end
+assert(not id:match("^poly_"), "Polygons can only be drawn in REAPER: use DevTools/ReaBuddy/gallery")
 local Motion = dofile(lib .. "Motion.lua")
 local Props = dofile(lib .. "Props.lua")
 Motion.EASEL, Motion.ITEM, Motion.GLASS, Motion.FLAG = Props.EASEL, Props.ITEM, Props.GLASS, Props.FLAG   -- for the paws to line up with

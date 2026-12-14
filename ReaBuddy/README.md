@@ -20,7 +20,7 @@ it's just happy to see you.
 
 ## Features
 
-- **64 characters:** sixteen animals, each in four art styles
+- **80 characters:** sixteen animals, each in five art styles
 - **Reacts to your session:** playback, recording, saving, rendering, fast editing and more
 - **A number of accessories for each slot** (head, glasses, neck, back and held) that fit every character, plus 13 special skins and 10 emotes
 - **Loadouts:** save your favorite looks and switch between them
@@ -150,7 +150,7 @@ next round. While paused, it lies on its side. Change the lengths in [Settings](
 
 ## Characters
 
-Every animal comes in four styles. The four bears are free, and the others cost
+Every animal comes in five styles. The five bears are free, and the others cost
 200 points each.
 
 ### Classic
@@ -177,6 +177,13 @@ faders, meters and reels.
 Street art with thick ink, loud outfits and a neon outline that pulses with playback.
 
 ![Punk bear, fox, rabbit, frog, beaver, shark, cat, beagle, sea otter, red panda, penguin, axolotl, owl, pig, koala and raccoon](images/style-punks.png)
+
+### Polygons
+
+Low-poly 3D, like a PlayStation 1 game, with big pixels and choppy movement. What they
+wear and hold is pixelated to match.
+
+![Low-poly bear, fox, rabbit, frog, beaver, shark, cat, beagle, sea otter, red panda, penguin, axolotl, owl, pig, koala and raccoon](images/style-polygons.png)
 
 ## Friendship and points
 
@@ -266,7 +273,7 @@ made for that animal, like a panda, a calico cat, a tiger shark or a strawberry 
 
 ![Fifteen characters in some of their free skins](images/skins.png)
 
-There are also 13 special skins. Each one unlocks for all 64 characters at once. The shine
+There are also 13 special skins. Each one unlocks for all 80 characters at once. The shine
 on the metal ones moves as your buddy looks around.
 
 | Skin | Points |
@@ -280,6 +287,8 @@ on the metal ones moves as your buddy looks around.
 | **Gold** | 500 |
 
 ![The 13 special skins on different characters](images/skins-special.png)
+
+![The 13 special skins on Polygons](images/skins-polygons.png)
 
 ### Emotes
 

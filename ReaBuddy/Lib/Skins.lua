@@ -1,5 +1,5 @@
 -- @noindex
--- Skins shared by the four styles: each animal's extra ones, and the special ones everybody can
+-- Skins shared by the five styles: each animal's extra ones, and the special ones everybody can
 -- wear. A look is described once and translated into what each style's builder wants. The
 -- original colors are still in the species files.
 --
@@ -244,6 +244,7 @@ return function(F)
     return {fur = l.fur, light = l.light, accent = l.accent, ears = l.ears, sock = l.sock, body = l.body, belly = l.belly, head = l.head, tail = l.tail, finished = finished(l.fur),
       arms = l.sleeves, feet = l.feet, mask = l.mask, line = l.line, inner = l.inner, patch = l.patch, brow = l.brow}
   end
+  CONVERT["Polygon.lua"] = CONVERT["RoundBody.lua"]
   -- How a plush is cut from its colors differs a little per animal
   CONVERT["Plush.lua"] = function(l, animal)
     local fur, paw = l.fur, l.sock or l.fur

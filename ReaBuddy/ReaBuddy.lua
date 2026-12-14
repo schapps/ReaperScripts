@@ -370,9 +370,6 @@ local function menu()
     for _, id in ipairs(Characters.order) do   -- the ones you have; the shop shows the rest
       if owns_char(id) and ImGui.MenuItem(ctx, Characters[id].name, nil, id == char_id) then choose(id) end
     end
-    for _, id in ipairs(Characters.trial) do
-      if ImGui.MenuItem(ctx, Characters[id].name .. " (test)", nil, id == char_id) then choose(id) end
-    end
     ImGui.EndMenu(ctx)
   end
   if #char.skins > 1 and ImGui.BeginMenu(ctx, "Skin") then

@@ -103,6 +103,7 @@ return function(ctx, ImGui, theme, host)
   end
 
   local pictures = {}   -- item key -> its drawing
+  local spent = 0       -- seconds on new ones this frame. The rest wait, so opening a tab doesn't hitch
   local palettes = setmetatable({}, {__mode = "k"})
   local function palette(D, char, skin)
     palettes[skin] = palettes[skin] or {}
@@ -117,6 +118,8 @@ return function(ctx, ImGui, theme, host)
     local state = ("%.1f %.1f %s %s"):format(x, y, item.kind == "skin" and item.char or item.kind == "emote" and now.char or "",
       item.kind == "emote" and now.skin or item.kind == "loadout" and progress.look(item.look) or "")
     if pic.state == state then D.replay(dl) return end
+    if not pic.state and spent > 0.015 then return end
+    local began = reaper.time_precise()
     pic.state = state
     D.begin(dl)
     if item.kind == "wear" then
@@ -145,6 +148,7 @@ return function(ctx, ImGui, theme, host)
       D.scale(scale)
       char.draw(D, palette(D, char, skin), still(id, item.kind == "emote" and item.id, (item.check or {0.6})[1]), true, function() end)
     end
+    spent = spent + reaper.time_precise() - began
   end
 
   -- Window -----------------------------------------------------------------------
@@ -442,6 +446,7 @@ return function(ctx, ImGui, theme, host)
   function S.show() S.open, focus = true, true end   -- or brings it to the front
 
   function S.draw()
+    spent = 0
     if not S.open then
       if model then select(nil); model, pictures = nil, {} end   -- nothing kept while closed
       return

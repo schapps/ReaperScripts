@@ -25,6 +25,7 @@ Characters come in **families**, each with its own art style and cast:
   - TESTED: the plush bear is built (`Lib/Characters/Plush.lua`, `PlushBear.lua`) and can be picked in the right-click menu under Buddy. It adds about 6-8% of one CPU core in REAPER, against 4-5% for the original bear, which was over the 5% target. Since then the last drawing is reused until something moves by about half a pixel: about 0.95 ms a frame on average instead of 1.45, or roughly 3% of a core. Compare ms per frame, not CPU %, which shifts with the Mac's clock speed. A ReaImGui context that skips a frame is deleted, so frames can't simply be skipped.
 - **Gearheads**: animals built like studio gear. Knobs, faders and fins for ears, and a screen for a face that can show expressions, meters or symbols.
 - **Punks**: street art. Fat marker lines, spray paint, drips, studs, patches and attitude.
+- **Polygons**: low-poly 3D, like a PlayStation 1 game (`Lib/Characters/Polygon.lua`, drawn by `Lib/Raster.lua`). Corners snap to whole pixels, textures are 64 x 64, light is worked out per corner, colors are 15-bit with a dither, and it moves at 15 frames a second. ReaImGui has no 3D, so a function it compiles to machine code fills in an image: 1 to 1.7 ms a redraw. Accessories, props and graphics are the usual vector drawings, turned into the same pixels. Hats and scarves don't turn along in a twirl.
 
 Concept art: https://claude.ai/artifact/8dzq3DuTaacA9ndhYoa3C3 (Families page, private).
 
@@ -92,7 +93,7 @@ Going from level *n* to *n+1* costs `60 + 30 × (n − 1)` points. Level 2 takes
 
 **Skins** change a character's colors, separately from what it wears, so any accessory goes with any skin. Each character has its own list and remembers which one is on.
 
-- **Natural colors and looks made for one animal are free** from the start: panda, calico, tiger shark, watermelon penguin. Built: 49 looks, each in all four styles (`Lib/Skins.lua`).
+- **Natural colors and looks made for one animal are free** from the start: panda, calico, tiger shark, watermelon penguin. Built: 49 looks, each in all five styles (`Lib/Skins.lua`).
 - **Special skins are earned or bought**, and fit every character: rainbow is a level present and the rest are in the shop. Some are more than flat colors: metal, gradients over the whole figure, and patterns (`Lib/Finish.lua`).
 
 A skin is one fur color, or a list of colors for each body part (ears, head, body, arms, legs). Getting a special skin unlocks it for every character.
@@ -112,7 +113,7 @@ Built (`Lib/Shop.lua`, right-click > Shop and wardrobe). It's one window for buy
 
 | What | Price | Notes |
 |---|---|---|
-| Characters | 200 | The four bears are free, one per style plus the classic one |
+| Characters | 200 | The five bears are free, one per style |
 | Outfits | 30 to 150 | 67 pieces in five slots, each with its own tab: head, glasses, neck, back, held. Any character can wear any of them. Four are earned instead (see Milestones) |
 | Special skins | 150 to 500 | 12, from Midnight to Gold. One purchase unlocks it for every character |
 | Emotes | 40 to 120 | 10, of which Twirl and Wave are free |
@@ -121,7 +122,7 @@ Built (`Lib/Shop.lua`, right-click > Shop and wardrobe). It's one window for buy
 - Rainbow stays a level present and is never sold.
 - One emote is equipped at a time. Double-click does it, and so does Ctrl+click (Cmd on a Mac) when js_ReaScriptAPI is installed. A tooltip lists what clicks do.
 - A hat replaces a character's own hair or headwear. The flower, devil horns and angel halo don't, and they stay on while recording.
-- A day with five active hours earns roughly 300 points. These prices and the four free bears are agreed for now (2026-12-12), to adjust after using it for a while.
+- A day with five active hours earns roughly 300 points. These prices and the free bears are agreed for now (2026-12-12), to adjust after using it for a while.
 
 ## Windows
 
@@ -202,7 +203,7 @@ Sound effects, mini-games, multiple buddies at once, seasonal items, sharing or 
 ## Decisions
 
 - **Name**: ReaBuddy. Roadie was dropped because it leans toward music.
-- **Art**: vector, drawn in code, in three families: Softies, Gearheads and Punks.
+- **Art**: drawn in code, in five families: Classic, Softies, Gearheads and Punks are vector, and Polygons are 3D.
 - **Home**: floating with a transparent background by default.
 - **Break reminders**: on by default, once per 90 minutes.
 - **Speech**: deferred (2026-12-12). Silent, with graphics above the head instead.
@@ -219,7 +220,7 @@ The buddy joins in with what you're doing: in The Last Renamer it takes out a no
 
 ## Cast
 
-Each of the four styles (Classic, Softies, Gearheads, Punks) has the same sixteen animals: bear, fox, rabbit, frog, beaver, shark, cat, dog (a beagle), sea otter, red panda, penguin, axolotl, owl, pig, koala and raccoon. That's 64 characters. The cat is inspired by Toro Inoue, but must stay its own design: it has its own tail, paws, outfits and name. `ADDING_CHARACTERS.md` is the guide for adding more.
+Each of the five styles (Classic, Softies, Gearheads, Punks, Polygons) has the same sixteen animals: bear, fox, rabbit, frog, beaver, shark, cat, dog (a beagle), sea otter, red panda, penguin, axolotl, owl, pig, koala and raccoon. That's 80 characters. The cat is inspired by Toro Inoue, but must stay its own design: it has its own tail, paws, outfits and name. `ADDING_CHARACTERS.md` is the guide for adding more.
 
 ## Development phases
 

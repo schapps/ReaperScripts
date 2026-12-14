@@ -64,6 +64,16 @@ local CODE = [[
           s[3] = q[8] * (0.62 + d * 0.54 + e * 0.35);
           s[4] = q[9] * (0.60 + d * 0.52 + e * 0.14);
           s[5] = q[10] * (0.70 + d * 0.39 + e * 0.16);
+          shiny > 0 ? (   // reflections, by which way it faces: metal has a bright sky and a dark horizon, foil a rainbow
+            nx *= k; ny *= k; d = pow(max(0, -0.42 * nx + 0.62 * ny + 0.66 * nz * k), 24);
+            shiny == 1 ? (
+              e = 0.9 * ny - 0.16 * nx; e = e > -0.1 ? 0.8 + e * 0.6 : e > -0.45 ? 0.74 + (e + 0.1) * 0.75 : 0.48 + min(0.35, (-0.45 - e) * 1.1); d *= 8;
+              s[3] = q[8] * e + d; s[4] = q[9] * e + d; s[5] = q[10] * e + d;
+            ) : (
+              e = (ny * 0.8 + nx * 0.6) * 5; d *= 5;
+              s[3] = q[8] * (0.95 + 0.25 * cos(e)) + d; s[4] = q[9] * (0.95 + 0.25 * cos(e - 2.09)) + d; s[5] = q[10] * (0.98 + 0.2 * cos(e - 4.19)) + d;
+            );
+          );
           s[6] = q[6]; s[7] = q[7];
           q += 12; s += 8;
         );
@@ -202,7 +212,7 @@ function R.model(corners, first)
   return {corners = reaper.new_array(corners), tris = #corners // (STRIDE * 3), first = first}
 end
 
--- One per character. Holds the compiled function and what was last sent to it.
+-- Holds the compiled function and what was last sent to it.
 function R.new() return {bones = {}} end
 
 local function run(r, ImGui, mode) ImGui.Function_SetValue(r.fn, "mode", mode); ImGui.Function_Execute(r.fn) end
@@ -238,6 +248,7 @@ function R.render(r, ImGui, model, face, tiles, bones, x, y, size)
   ImGui.Function_SetValue_Array(fn, "bones", r.bone_array)
   set(fn, "ox", x); set(fn, "oy", y); set(fn, "size", size)
   set(fn, "cam", R.CAMERA); set(fn, "eye", R.EYE)
+  set(fn, "shiny", model.shiny or 0)
   run(r, ImGui, 1)
 end
 function R.layer(r, ImGui, which) ImGui.Function_SetValue(r.fn, "which", which); run(r, ImGui, 3) end
@@ -305,7 +316,8 @@ local WHITE = {1, 1, 1}
 function R.fur(p) return R.FUR, 0.5 + (p[1] + p[3] * 0.6) / 130, 0.5 + (p[2] % 60) / 130 end
 R.FUR = 0
 
-function R.mesh() return setmetatable({d = {}, bone = 0}, Mesh) end
+-- lift: height of the bone's 0,0,0 above the ground, for gradients. flat: how much the facets show
+function R.mesh(flat) return setmetatable({d = {}, bone = 0, lift = 0, flat = flat or 0.55}, Mesh) end
 
 function Mesh:tri(a, b, c, uv)
   local ax, ay, az = a.p[1], a.p[2], a.p[3]
@@ -320,8 +332,9 @@ function Mesh:tri(a, b, c, uv)
   for _, w in ipairs({a, b, c}) do
     local tile, u, v = uv(w.p, n[3] > -0.12)
     local col = w.c or WHITE
+    if col.up then col = col.up(w.h or w.p[2] + self.lift) end
     for i = 1, 3 do d[#d + 1] = w.p[i] end
-    for i = 1, 3 do d[#d + 1] = n[i] * 0.55 + w.n[i] * 0.45 end   -- partly flat, so the facets show
+    for i = 1, 3 do d[#d + 1] = n[i] * self.flat + w.n[i] * (1 - self.flat) end
     d[#d + 1] = max(E, min(1 - E, u)) * T
     d[#d + 1] = (tile + max(E, min(1 - E, v))) * T
     for i = 1, 3 do d[#d + 1] = col[i] end
@@ -388,7 +401,7 @@ local function join(self, V, caps, seg, uv)
   for k = 1, #V - 1 do
     for i = 0, seg - 1 do
       local j, c, q = (i + 1) % seg, V[k + 1][0].c, {}
-      for n, v in ipairs({V[k][i], V[k][j], V[k + 1][j], V[k + 1][i]}) do q[n] = {p = v.p, n = v.n, b = v.b, c = c, at = v.at} end
+      for n, v in ipairs({V[k][i], V[k][j], V[k + 1][j], V[k + 1][i]}) do q[n] = {p = v.p, n = v.n, b = v.b, c = c, h = v.h} end
       self:quad(q[1], q[2], q[3], q[4], uv)
     end
   end
@@ -417,11 +430,11 @@ function Mesh:tube(P, seg, uv)
   join(self, V, caps, seg, uv or R.fur)
 end
 
--- Tube that bends: each ring {radius, color, flatness} has a bone of its own, made with R.ring, counting up from bone
+-- Tube that bends: each ring {radius, color, flatness, height} has a bone of its own, made with R.ring, counting up from bone
 function Mesh:limb(rings, seg, bone)
   -- Built straight, so the triangles can be sorted out, then each ring is moved to its own bone
   local V, caps, gap = {}, {}, 30
-  local function corner(k, x, y, z, n, c) return {p = {x, y + k * gap, z}, n = n, c = c, b = bone + k - 1} end
+  local function corner(k, x, y, z, n, c) return {p = {x, y + k * gap, z}, n = n, c = c, b = bone + k - 1, h = rings[k][4] or 50} end
   for k, r in ipairs(rings) do
     V[k] = {}
     for i = 0, seg - 1 do
@@ -436,33 +449,36 @@ function Mesh:limb(rings, seg, bone)
   for i = from, #self.d - 1, STRIDE do self.d[i + 2] = self.d[i + 2] - (self.d[i + 12] - bone + 1) * gap end
 end
 
--- Flat outline {x1, y1, x2, y2...} with a raised middle. inner: color of a smaller one on its front
-function Mesh:slab(O, z, thick, c, inner)
+-- Flat outline {x1, y1, x2, y2...} with a raised middle. inner: color of a smaller one on its front.
+-- turn: radians around the y axis
+function Mesh:slab(O, z, thick, c, inner, turn)
+  local C, S = math.cos(turn or 0), math.sin(turn or 0)
+  local function T(x, y, z) return {x * C + z * S, y, z * C - x * S} end
   local n, cx, cy = #O // 2, 0, 0
   for i = 1, #O, 2 do cx, cy = cx + O[i] / n, cy + O[i + 1] / n end
-  local F, B = {0, 0, 1}, {0, 0, -1}
+  local F, B = T(0, 0, 1), T(0, 0, -1)
   for i = 0, n - 1 do
     local j = (i + 1) % n
     local ax, ay, bx, by = O[i * 2 + 1], O[i * 2 + 2], O[j * 2 + 1], O[j * 2 + 2]
-    self:tri({p = {ax, ay, z}, n = F, c = c}, {p = {bx, by, z}, n = F, c = c}, {p = {cx, cy, z + thick}, n = F, c = c}, R.fur)
-    self:tri({p = {ax, ay, z}, n = B, c = c}, {p = {bx, by, z}, n = B, c = c}, {p = {cx, cy, z - thick}, n = B, c = c}, R.fur)
+    self:tri({p = T(ax, ay, z), n = F, c = c}, {p = T(bx, by, z), n = F, c = c}, {p = T(cx, cy, z + thick), n = F, c = c}, R.fur)
+    self:tri({p = T(ax, ay, z), n = B, c = c}, {p = T(bx, by, z), n = B, c = c}, {p = T(cx, cy, z - thick), n = B, c = c}, R.fur)
     if inner then
-      local function s(x, y) return {p = {cx + (x - cx) * 0.6, cy + (y - cy) * 0.6 - 1, z + thick * 0.4 + 1.6}, n = F, c = inner} end
-      self:tri(s(ax, ay), s(bx, by), {p = {cx, cy - 1, z + thick + 1.6}, n = F, c = inner}, R.fur)
+      local function s(x, y) return {p = T(cx + (x - cx) * 0.6, cy + (y - cy) * 0.6 - 1, z + thick * 0.4 + 1.6), n = F, c = inner} end
+      self:tri(s(ax, ay), s(bx, by), {p = T(cx, cy - 1, z + thick + 1.6), n = F, c = inner}, R.fur)
     end
   end
 end
 
 -- Painting textures ----------------------------------------------------------
 -- A tile covers size x size units around ox,oy, with y going down like the 2D characters.
--- Nothing is smoothed, so the pixels show.
+-- Nothing is smoothed, so the pixels show. lift: height of 0,0 above the ground, for gradients.
 local Tile = {}
 Tile.__index = Tile
 local seed = 7
 local function noise() seed = seed * 16807 % 2147483647; return seed / 2147483647 - 0.5 end
 
-function R.tile(size, ox, oy)
-  local t = setmetatable({size = size, x = ox or 0, y = oy or 0}, Tile)
+function R.tile(size, ox, oy, lift)
+  local t = setmetatable({size = size, x = ox or 0, y = oy or 0, lift = lift or 0}, Tile)
   return t
 end
 -- f(x, y) returns a color {r, g, b} or nil. grain: how uneven it is. alpha: see through
@@ -476,7 +492,9 @@ function Tile:each(f, grain, alpha, x0, y0, x1, y1)
     local y = ((j + 0.5) / T - 0.5) * self.size + self.y
     local k = (j * T + i0) * 3 + 1
     for i = i0, i1 do
-      local c = f(((i + 0.5) / T - 0.5) * self.size + self.x, y)
+      local x = ((i + 0.5) / T - 0.5) * self.size + self.x
+      local c = f(x, y)
+      if c and c.at then c = c.at(x, y, self.lift) end
       if c then
         local n = grain and noise() * grain or 0
         for q = 0, 2 do
@@ -489,7 +507,7 @@ function Tile:each(f, grain, alpha, x0, y0, x1, y1)
   end
 end
 function Tile:copy()
-  local t = R.tile(self.size, self.x, self.y)
+  local t = R.tile(self.size, self.x, self.y, self.lift)
   return table.move(self, 1, R.TILE * R.TILE * 3, 1, t)
 end
 local function bounds(P, r)
@@ -513,6 +531,11 @@ function Tile:poly(P, c, grain)
     return odd and c
   end, grain, nil, bounds(P, 0))
 end
+function Tile:pair(P, c, grain)   -- and its mirror image
+  local Q = {}
+  for i = 1, #P, 2 do Q[i], Q[i + 1] = -P[i], P[i + 1] end
+  self:poly(P, c, grain); self:poly(Q, c, grain)
+end
 function Tile:line(P, w, c)
   self:each(function(x, y)
     for i = 1, #P - 2, 2 do
@@ -535,7 +558,48 @@ function R.texture(tiles)
   return a
 end
 
--- 0xRRGGBBAA -> {r, g, b}
-function R.rgb(c) return {(c >> 24 & 255) / 255, (c >> 16 & 255) / 255, (c >> 8 & 255) / 255} end
+-- 0xRRGGBBAA -> {r, g, b}. For a finish (see Finish.lua) it also has:
+--   up(height)         its color that far above the ground, if it's a gradient
+--   at(x, y, lift)     its color at a point of a tile, if it's a gradient or a pattern
+--   limb, shiny        color of the bars on the limbs; 1 for metal, 2 for foil
+function R.rgb(c, finishes)
+  local t = {(c >> 24 & 255) / 255, (c >> 16 & 255) / 255, (c >> 8 & 255) / 255}
+  local f = finishes and finishes.list[c]
+  if not f then return t end
+  t.shiny = f.foil and (f.still and 1 or 2)
+  t.limb = f.limb and R.rgb(f.limb)
+  if f.bands then
+    local colors, top, step = {}, f.bands[1][1], f.bands[2][1] - f.bands[1][1]
+    for i, b in ipairs(f.bands) do colors[i] = R.rgb(b[2]) end
+    function t.up(height)
+      local k = max(1, min(#colors, (-height - top) / step + 0.5))
+      local i = min(#colors - 1, floor(k))
+      local a, b = colors[i], colors[i + 1]
+      k = k - i
+      return {a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k}
+    end
+  end
+  if not f.bands and not f.marks then return t end
+  local marks = {}
+  for i, m in ipairs(f.marks or {}) do marks[i] = {R.rgb(m.color), m.pts, m[1], m[2], m[3], m[4], (m[1] + m[3]) / 2, (m[2] + m[4]) / 2} end
+  local plain = {t[1], t[2], t[3]}
+  function t.at(x, y, lift)
+    for i = #marks, 1, -1 do
+      local m = marks[i]
+      if abs(x - m[7]) < 1.2 and abs(y - m[8]) < 1.2 then return m[1] end   -- a tiny one is still a pixel
+      if x > m[3] and x < m[5] and y > m[4] and y < m[6] then
+        local P, inside = m[2], true
+        local n = #P
+        for k = 1, n, 2 do   -- clockwise and convex
+          local j = (k + 1) % n + 1
+          if (P[j] - P[k]) * (y - P[k + 1]) - (P[j + 1] - P[k + 1]) * (x - P[k]) < 0 then inside = false; break end
+        end
+        if inside then return m[1] end
+      end
+    end
+    return t.up and t.up(lift - y) or plain
+  end
+  return t
+end
 
 return R
