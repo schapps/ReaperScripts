@@ -342,6 +342,7 @@ return function(s, dir, finishes)
     end
     local lean = p.lean
     at("back", root, lean, 0, 0, 0)
+    if fit.behind then at("head_back", bones[2], lean + p.head_tilt, 0, 48, 0) end   -- hats behind the head, see fit.behind in Accessories.lua
 
     R.shapes(raster, D.ImGui, caught)
     R.layer(raster, D.ImGui, 1)

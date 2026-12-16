@@ -1,6 +1,6 @@
 -- @description ReaBuddy
 -- @author Stephen Schappler
--- @version 0.10.5
+-- @version 0.10.6
 -- @about
 --   # ReaBuddy
 --
@@ -24,6 +24,13 @@
 --   [nomain] Lib/*.lua
 --   [nomain] Lib/Characters/*.lua
 -- @changelog
+--   12/16/26 v0.10.6 - New held item: Skeleton key sword (130 points), a giant silver key with a brass handle.
+--   12/16/26 v0.10.6 - New necklace: Clear green memory card (60 points), see-through with the board inside.
+--   12/16/26 v0.10.6 - The way too big sword sits lower across the back, so more of it shows.
+--   12/16/26 v0.10.6 - Renamed the Cargo pack to Porter pack, and the Save point crystal to Save crystal.
+--   12/16/26 v0.10.6 - The galactic wrench is simpler: a shorter shaft held inside its loop guard, and two plain upright jaws.
+--   12/16/26 v0.10.6 - Hats on frogs sit on the head behind the eyes (and the robot frog's meters), bigger than before.
+--   12/16/26 v0.10.6 - The hunter's tricorne sits lower on the head, more so on Classic, Softies and Polygons.
 --   12/16/26 v0.10.5 - New emote: Double dab (80 points), a dab to each side.
 --   12/16/26 v0.10.5 - Fixed arms flashing into long spikes when a paw passes over the shoulder, as in the dab.
 --   12/16/26 v0.10.4 - Lots of quick edits: it now squints and mashes at a keyboard instead of rolling up its sleeves.

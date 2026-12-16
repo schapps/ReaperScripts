@@ -252,8 +252,8 @@ Christmas and New Year. They're there all year, so you can wear a Santa hat in J
 
 #### Game night
 
-After the holidays, each slot has a **Game night** section: 22 nods to favorite games,
-like a sneaky bandana, a way too big sword, a save point crystal that floats beside your
+After the holidays, each slot has a **Game night** section: 24 nods to favorite games,
+like a sneaky bandana, a way too big sword, a save crystal that floats beside your
 buddy, and a singing blob that bounces along with playback. See if you can spot them all.
 
 #### Head

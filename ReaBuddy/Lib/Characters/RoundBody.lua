@@ -239,6 +239,9 @@ local function draw(D, species, c, p, with_shadow, attach)
   D.translate(hx, hy + 40)   -- the head tilts around the neck
   D.rotate(p.head_tilt)
   D.translate(0, -40)
+  if species.fit and species.fit.behind then   -- hats behind what sticks up, see fit.behind in Accessories.lua
+    D.push(); D.translate(-p.face_x * 4, -48); attach("head_back"); D.pop()
+  end
   if not species.ears_front then draw_ears(D, species, c, p) end
   if species.behind then species.behind(D, c, p) end
   D.blob(species.head, c.head, c.line, 2.6)

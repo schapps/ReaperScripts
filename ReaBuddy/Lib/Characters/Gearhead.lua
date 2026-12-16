@@ -209,6 +209,9 @@ return function(species)
     D.translate(p.head_x, HEAD_Y + p.head_y - pop + 40)
     D.rotate(p.head_tilt)
     D.translate(0, -40)
+    if species.fit and species.fit.behind then   -- hats behind the ears, see fit.behind in Accessories.lua
+      D.push(); D.translate(0, -44); attach("head_back"); D.pop()
+    end
     for side = -1, 1, 2 do
       D.push()
       species.ear(D, c, p, side, side < 0 and p.ear_l or p.ear_r, knob, box)

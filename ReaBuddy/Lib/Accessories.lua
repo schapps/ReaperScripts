@@ -11,6 +11,9 @@
 --   from the head spot to the right earbud (angle turns its stem out), turns = true for a head
 --   that really turns with p.yaw, face = {x, y} how far the face slides as it looks around.
 --   buds.side = true for ones on the sides of the head rather than in ears, in the ear or on the side of the head. All optional.
+--   behind = like head, for hats drawn behind what sticks up from the head (the character
+--   attaches "head_back" before drawing those), hats = {[id] = {x, y, scale}} moves one hat on
+--   this character from where it would sit, and front = true in one keeps it in front.
 --
 -- To add one: an id (goes in the save file, so never rename one), name, slot, price, and
 -- draw(D, p, fit). Hats sit on y = 0 with the head below. Neckwear centers on y = 10. Held
@@ -21,7 +24,8 @@
 -- puts expressions beside it instead of on top. cans = true marks headphones, which go around
 -- the head. buds = true marks earbuds, drawn in each ear at fit.buds. turns = true keeps p.turn going, for things that spin. both = true is for something in each
 -- paw, which scales itself by p.held. holiday = true puts it with the others at the end of its tab
--- in the shop, and group = "Game night" does the same for another group.
+-- in the shop, and group = "Game night" does the same for another group. nudge = {[family] =
+-- {x, y}} moves it on the characters of one style (a family in Characters.lua), like "Classic".
 --
 -- Things whose color isn't the point of them come in several: colors = shades(its own first,
 -- then others), and draw gets the one to use as c. They're free with the item. Wearing one in
@@ -1541,8 +1545,10 @@ A.list = {
     D.blob({-8, -40, -7, -49, 0, -53, 7, -49, 8, -40}, on and 0xFF4A4AFF or 0xA33A3AFF, 0x6B1E1EFF, 1.6)
     D.ellipse(-2.5, -49, 2, 3, on and 0xFFE0E0FF or 0xE08A8AFF)
   end},
-  {id = "tricorne", name = "Hunter's tricorne", slot = "head", price = 110, group = "Game night", draw = function(D, p)
+  {id = "tricorne", name = "Hunter's tricorne", slot = "head", price = 110, group = "Game night",
+    nudge = {Classic = {0, 8}, Softies = {0, 8}, Polygons = {0, 8}}, draw = function(D, p)
     local HAT, EDGE = 0x2E2A2CFF, 0x141213FF
+    D.translate(0, 8)   -- down onto the head
     D.scale(1.15)
     D.blob({-50, 2, -46, -16, -30, -16, -18, -34, 0, -38, 18, -34, 30, -16, 46, -16, 50, 2, 26, -2, 0, 8, -26, -2}, HAT, EDGE, 2.4)
     D.curve(-44, -6, -22, -14, 0, 0, 0x4A4446FF, 2.4)   -- the brim, turned up
@@ -1597,6 +1603,22 @@ A.list = {
     D.line({-3, 12, 3, 12}, 0x5E636CFF, 1.2); D.line({-3, 14.5, 1, 14.5}, 0x5E636CFF, 1.2)
     D.ellipse(0, -1, 3, 3, nil, 0x3A3F47FF, 1.6)
   end},
+  {id = "memory_card_green", name = "Clear green memory card", slot = "neck", price = 60, group = "Game night", draw = function(D, p)
+    local CASE, EDGE = 0x3BC46CA6, 0x1E7A40FF
+    D.line({-19, 0, -3, 18}, 0x3A3F47FF, 3)
+    D.line({19, 0, 3, 18}, 0x3A3F47FF, 3)
+    D.translate(0, 20)
+    D.rotate(-p.lean - p.head_tilt * 0.5)
+    D.scale(1.3)
+    D.shape({-8, 0, 4, 0, 8, 4, 8, 20, -8, 20}, CASE, EDGE, 1.4)   -- see-through
+    box(D, -6.5, 10.5, 13, 8, 0x1B5E3480)   -- the board inside, and its chip
+    box(D, -3.5, 12, 6, 4, 0x1F2A24C0)
+    D.line({3.5, 12.5, 5.5, 12.5, 5.5, 16}, 0x9FE8B8A0, 0.8)
+    for i = 0, 3 do D.line({-6 + i * 3.4, 17.5, -6 + i * 3.4, 19.5}, 0xE2B24AFF, 1.4) end   -- contacts
+    box(D, -6, 2.5, 11.5, 5.5, 0xEFFFF470)   -- a frosted label, blank
+    D.line({-6.8, 1.5, -6.8, 18.5}, 0xFFFFFF70, 1)   -- light along the edge
+    D.ellipse(0, -1, 3, 3, nil, 0x3A3F47FF, 1.6)
+  end},
   {id = "desert_scarf", name = "Desert scarf", slot = "neck", price = 90, group = "Game night", icon = {-14, -14, 0.7}, draw = function(D, p)
     local RED, EDGE, GLYPH = 0xC23A3AFF, 0x7E1F25FF, 0xF2C94CFF
     local f = -p.lean * 80 - p.head_tilt * 20 - p.y * 0.3
@@ -1615,9 +1637,9 @@ A.list = {
     D.curve(-30, 6, 0, 15, 30, 6, GLYPH, 2)
   end},
 
-  {id = "big_sword", name = "Way too big sword", slot = "back", price = 150, group = "Game night", icon = {-6, 30, 0.42}, draw = function(D, p)
-    D.translate(4, -84)
-    D.rotate(0.75 - p.lean * 0.4)
+  {id = "big_sword", name = "Way too big sword", slot = "back", price = 150, group = "Game night", icon = {-8, 26, 0.41}, draw = function(D, p)
+    D.translate(-8, -84)   -- left of middle, so the hilt stays inside the canvas
+    D.rotate(1.0 - p.lean * 0.4)   -- low enough to show the blade past the body
     D.translate(0, -22)   -- the guard and holes peek over the shoulder
     D.shape({-19, -46, 19, -46, 19, 128, -19, 94}, 0xB7C0CAFF, 0x4F5862FF, 2.2)   -- broad and straight, the tip cut on a slant
     D.shape({-19, -46, -8, -46, -8, 104, -19, 94}, 0x98A2AEFF)   -- the flat, in shade
@@ -1647,7 +1669,7 @@ A.list = {
       D.line({4, q * 30, 14, q * 50}, D.alpha(0x8FF0FFFF, 0.5 + 0.4 * glow), 2)
     end
   end},
-  {id = "save_crystal", name = "Save point crystal", slot = "back", price = 120, group = "Game night", turns = true, icon = {64, 104}, draw = function(D, p)
+  {id = "save_crystal", name = "Save crystal", slot = "back", price = 120, group = "Game night", turns = true, icon = {64, 104}, draw = function(D, p)
     local bob = sin(p.turn * 1.5) * 5
     local c = cos(p.turn)   -- spinning, seen from the side
     D.translate(-76 - p.lean * 40, -128 + bob)
@@ -1660,7 +1682,7 @@ A.list = {
     D.line({-w, -6, w, -6}, 0x2C6E9E90, 1.2)
     D.shape(star(-6 * c, -14, 3.5, 0.35), 0xFFFFFFE0, nil, nil, true)
   end},
-  {id = "cargo_pack", name = "Cargo pack", slot = "back", price = 110, group = "Game night", icon = {0, 150, 0.42}, draw = function(D, p)
+  {id = "cargo_pack", name = "Porter pack", slot = "back", price = 110, group = "Game night", icon = {0, 150, 0.42}, draw = function(D, p)
     local sway = -p.lean * 30
     local function crate(x, y, w, h, fill, edge)
       box(D, x, y, w, h, fill, edge, 1.8)
@@ -1755,35 +1777,56 @@ A.list = {
     for i = 0, 3 do D.line({-3, 16 - i * 7, 3, 12 - i * 7}, 0xC23A3AFF, 1.8) end   -- wrapped grip
     D.ellipse(0, 21, 3.6, 2.4, 0xC9A04AFF)
   end},
-  {id = "wrench", name = "Galactic wrench", slot = "hand", price = 110, group = "Game night", icon = {6, 4, 0.66}, draw = function(D, p)
-    local STEEL, DARK, NAVY, EDGE, GLOW = 0xA9B4BFFF, 0x4F5862FF, 0x2C3E66FF, 0x16203AFF, 0x5FE3F0FF
+  {id = "key_sword", name = "Skeleton key sword", slot = "hand", price = 130, group = "Game night", icon = {-22, -12, 0.52}, draw = function(D, p)
+    local BRASS, DARK, LIGHT = 0xD9A93EFF, 0x6B4A12FF, 0xF6DE8AFF
+    local SILVER, SHADE, SHINE = 0xC9D2DBFF, 0x4F5862FF, 0xF4F7FAFF   -- the top half
+    D.rotate(0.2 - p.lean * 0.5)
+    local s = -p.lean * 40 + p.breath * 1.2   -- a tassel on the bow, swinging
+    D.curve(0, 38, 2 + s * 0.2, 46, -1 + s * 0.4, 54, SHADE, 2.4)
+    D.shape({-4 + s * 0.4, 53, 2 + s * 0.4, 53, 4 + s * 0.45, 64, -6 + s * 0.45, 64}, SILVER, SHADE, 1.2)
+    D.line({0, -24, 0, -92}, SHADE, 10)   -- the shank, long enough to swing
+    D.line({0, -24, 0, -92}, SILVER, 6.6)
+    D.line({-1.4, -28, -1.4, -88}, SHINE, 1.4)
+    D.line({0, 14, 0, -24}, DARK, 10)
+    D.line({0, 14, 0, -24}, BRASS, 6.6)
+    D.line({-1.4, 10, -1.4, -24}, LIGHT, 1.4)
+    -- The bit: square teeth on one side, near the tip
+    D.shape({3, -92, 25, -92, 25, -85, 13, -85, 13, -80, 25, -80, 25, -71, 18, -71, 18, -66, 25, -66, 25, -59, 3, -59}, SILVER, SHADE, 1.8, true)
+    D.line({5, -88, 22, -88}, SHINE, 1.4)
+    D.ellipse(0, -94, 5.5, 5.5, SILVER, SHADE, 1.6)
+    box(D, -7, -20, 14, 6, BRASS, DARK, 1.6)   -- collars above the paw
+    box(D, -6, -29, 12, 5, BRASS, DARK, 1.4)
+    -- The bow, below the paw, with an eighth note cut through it
+    D.ellipse(0, 27, 12, 12, BRASS, DARK, 1.8)
+    D.ellipse(0, 27, 8.5, 8.5, nil, LIGHT, 1)
+    D.ellipse(-2, 31, 3, 2.2, DARK)
+    D.line({1, 31, 1, 21}, DARK, 1.6)
+    D.curve(1, 21, 4, 23, 4.5, 26, DARK, 1.6)
+  end},
+  {id = "wrench", name = "Galactic wrench", slot = "hand", price = 110, group = "Game night", icon = {5, 12, 0.8}, draw = function(D, p)
+    local STEEL, DARK, NAVY, EDGE = 0xA9B4BFFF, 0x4F5862FF, 0x3A5590FF, 0x16203AFF
     D.rotate(0.16 - p.lean * 0.5)
-    D.bezier(0, 14, -17, 16, -16, 40, 0, 42, DARK, 6.5)   -- a loop at the bottom of the handle
-    D.bezier(0, 14, -17, 16, -16, 40, 0, 42, STEEL, 3.5)
-    D.line({0, 44, 0, -64}, DARK, 7.5)   -- the long shaft
-    D.line({0, 44, 0, -64}, STEEL, 4.5)
-    D.line({-1, 40, -1, -60}, 0xE4E9EFFF, 1.2)
-    D.ellipse(0, 44, 4.5, 4.5, STEEL, DARK, 1.4)
-    box(D, -5.5, -12, 11, 26, 0x2A2E36FF, 0x15171CFF, 1.4)   -- rubber grip
-    for k = 0, 3 do D.line({-5, -7 + k * 6, 5, -7 + k * 6}, 0x15171CFF, 1.6) end
+    D.line({0, 16, 0, -50}, DARK, 7.5)   -- the shaft
+    D.line({0, 16, 0, -50}, STEEL, 4.5)
+    D.line({-1, -16, -1, -48}, 0xE4E9EFFF, 1.2)
+    box(D, -5.5, -13, 11, 26, 0x2A2E36FF, 0x15171CFF, 1.4)   -- rubber grip, in the paw
+    for k = 0, 3 do D.line({-5, -8 + k * 6, 5, -8 + k * 6}, 0x15171CFF, 1.6) end
+    D.bezier(0, -14, -18, -12, -18, 12, 0, 14, DARK, 6.5)   -- a loop around the paw
+    D.bezier(0, -14, -18, -12, -18, 12, 0, 14, STEEL, 3.5)
+    D.ellipse(0, 17, 4.5, 4.5, STEEL, DARK, 1.4)
     box(D, -6.5, -20, 13, 6, 0xC9D2DBFF, DARK, 1.2)   -- collar
-    D.translate(-2, -72); D.scale(0.8); D.rotate(-0.12)   -- the head: two boxy jaws either side of a hub
+    D.translate(0, -56); D.scale(0.8)   -- the head: two plain jaws on a crossbar, square to the shaft
+    D.line({-22, 0, 22, 0}, DARK, 7)
+    D.line({-22, 0, 22, 0}, STEEL, 4)
     for q = -1, 1, 2 do
       D.push(); D.scale(q, 1)
-      for k = 0, 4 do   -- teeth along the top
-        local x = 12 + k * 5
-        D.shape({x, -11, x + 2.5, -16, x + 5, -11}, 0xC9D2DBFF, DARK, 1)
-      end
-      D.shape({8, -11, 36, -11, 38, 10, 8, 12}, NAVY, EDGE, 1.8)   -- in screen order either side, so the edges stay smooth
-      D.shape({10, -9, 35, -9, 35.5, -5, 10, -5}, 0x4A5F8AFF)
-      for _, r in ipairs({{12, 7}, {33, 7}}) do D.ellipse(r[1], r[2], 1.4, 1.4, 0xC9D2DBFF) end   -- rivets
-      D.ellipse(22, 1, 4.6, 4.6, GLOW, EDGE, 1.2)
-      D.ellipse(22, 1, 7.5, 7.5, D.alpha(GLOW, 0.22))
-      D.ellipse(21, 0, 1.4, 1.4, 0xFFFFFFE0)
+      box(D, 19, -24, 15, 44, NAVY, EDGE, 1.8)
+      D.line({23.5, -19, 23.5, 15}, 0x6C86BAFF, 2.4)
       D.pop()
     end
-    box(D, -9, -14, 18, 28, 0x3A4658FF, EDGE, 1.8)   -- the hub
-    D.line({-9, -4, 9, -4}, STEEL, 2); D.line({-9, 4, 9, 4}, STEEL, 2)
+    box(D, -8, -11, 16, 22, 0x3A4658FF, EDGE, 1.8)   -- the hub, with one screw
+    D.ellipse(0, 0, 4.2, 4.2, STEEL, DARK, 1.2)
+    D.line({-2.6, 1, 2.6, -1}, DARK, 1.3)
   end},
   {id = "monkey_net", name = "Monkey net", slot = "hand", price = 80, group = "Game night", icon = {-12, 12, 0.8}, draw = function(D, p)
     D.rotate(0.18 - p.lean * 0.5)
@@ -1921,15 +1964,22 @@ end
 
 -- Called at every accessory spot. worn: {head = id, eyes = id...}, c: the character's palette
 function A.draw(D, worn, spot, p, char, c)
-  local item = A.by_id[worn[spot]]
   local fit = char.fit or NONE
-  local at = fit[spot] or NONE
+  -- Hats can sit behind what sticks up from a head, like a frog's eyes: the character attaches
+  -- "head_back" before drawing those, and its fit.behind places hats there instead of on top.
+  local back = spot == "head_back"
+  if back then spot = "head" end
+  local item = A.by_id[worn[spot]]
+  local own = item and fit.hats and fit.hats[item.id]
+  local behind = spot == "head" and fit.behind ~= nil and real_hat(worn.head) and not (own and own.front)
+  if back and not behind then return end
+  local at = back and fit.behind or fit[spot] or NONE
   local cans = item ~= nil and item.cans == true
   local size = 1   -- headwear shrinks away to make room
   if spot == "head" then
-    if p.cans > 0.04 and not cans then studio(D, fit, p.cans, p) end
+    if not back and p.cans > 0.04 and not cans then studio(D, fit, p.cans, p) end
     local cap = p.cap * max(0, 1 - p.cans * 2.5)
-    if cap > 0.04 then
+    if not back and cap > 0.04 then
       D.push()
       local on = fit.cap or at
       D.translate(on[1] or 0, on[2] or 0); D.scale((on[3] or 1) * cap)
@@ -1942,6 +1992,7 @@ function A.draw(D, worn, spot, p, char, c)
   end
   if spot == "hand" then size = p.held end   -- how far out it is
   if not item or size <= 0.02 then return end
+  if behind and not back then return end   -- it's been drawn already, further back
   if item.buds then return earbuds(D, item, p, fit, size) end
   D.push()
   if cans then   -- goes around the head, wherever hats sit
@@ -1949,10 +2000,13 @@ function A.draw(D, worn, spot, p, char, c)
   elseif spot == "head" then
     D.translate(at[1] or 0, at[2] or 0)
     D.scale((at[3] or 1) * min(1, size))
+    if own then D.translate(own[1] or 0, own[2] or 0); D.scale(own[3] or 1) end
   elseif spot == "neck" or spot == "back" then
     D.translate(0, at[1] or 0)
     D.scale(at[2] or 1)
   elseif spot == "hand" and not item.both then D.scale(size * 1.15) end
+  local nudge = item.nudge and item.nudge[char.family]
+  if nudge then D.translate(nudge[1], nudge[2]) end
   item.draw(D, p, fit, item.color)
   D.pop()
   if spot == "hand" and size > 0.5 then grip(D, c, p, item.both) end

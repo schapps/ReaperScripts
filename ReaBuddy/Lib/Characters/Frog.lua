@@ -27,7 +27,7 @@ return {
     for i = -1, 1 do D.ellipse(i * 11, -ry + 6 + math.abs(i) * 4, 6, 6, c.feet) end
     D.ellipse(0, 3, 9, 6, c.inner)
   end,
-  fit = {cap = {-4, -1, 0.5}, head = {0, 5, 0.6}, cans = 66, cans_arch = 62, halo = 20, mask = 30},
+  fit = {cap = {-4, -1, 0.5}, head = {0, 5, 0.6}, behind = {0, -2, 0.9}, hats = {beanie = {0, 5}, party = {0, 6}, windscreen = {0, 4}, crown = {0, 6}, beret = {0, 10}, chef = {0, 8}, frog_hat = {0, 9}, side_cap = {0, 10, 1.25}, pirate = {0, 5, 1.25}, pumpkin = {0, 6}, santa = {0, 5, 1.25}, race_helmet = {0, 8}, boppers = {0, 4}, antlers = {0, 3}, bunny_ears = {0, 3}, tricorne = {0, -12}}, cans = 66, cans_arch = 62, halo = 20, mask = 30},
   hands = {peer = {-33, -33, 49, -126}},
   ear_hit = {33, -40, 21, 21},
   top = -182,

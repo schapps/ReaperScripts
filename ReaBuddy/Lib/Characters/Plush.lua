@@ -450,6 +450,9 @@ return function(species)
       end
     end
     end
+    if species.fit and species.fit.behind then   -- hats behind what sticks up, see fit.behind in Accessories.lua
+      D.push(); D.translate(-p.face_x * 3, species.head[2] - 1); attach("head_back"); D.pop()
+    end
     if not species.ears_front then draw_ears() end
     draw_piece(D, head, p.puff, c.head, c.mark, c.dark)
     if extra.face then D.push(); extra.face(D, c, p); D.pop() end   -- markings, under the eyes
