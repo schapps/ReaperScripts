@@ -1,6 +1,6 @@
 -- @description ReaBuddy
 -- @author Stephen Schappler
--- @version 0.10.6
+-- @version 0.10.7
 -- @about
 --   # ReaBuddy
 --
@@ -24,6 +24,9 @@
 --   [nomain] Lib/*.lua
 --   [nomain] Lib/Characters/*.lua
 -- @changelog
+--   12/16/26 v0.10.7 - New wig: Soldier spikes (120 points), one big spike sweeping up to the side, with smaller ones flaring out, in six hair colors. Ears poke through it.
+--   12/16/26 v0.10.7 - New wig: Huntress braids (120 points), a big wavy mane with two beaded braids, in six hair colors.
+--   12/16/26 v0.10.7 - The singing blob floats up where the little ghost does, so held items don't hide it.
 --   12/16/26 v0.10.6 - New held item: Skeleton key sword (130 points), a giant silver key with a brass handle.
 --   12/16/26 v0.10.6 - New necklace: Clear green memory card (60 points), see-through with the board inside.
 --   12/16/26 v0.10.6 - The way too big sword sits lower across the back, so more of it shows.

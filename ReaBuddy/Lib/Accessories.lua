@@ -13,7 +13,8 @@
 --   buds.side = true for ones on the sides of the head rather than in ears, in the ear or on the side of the head. All optional.
 --   behind = like head, for hats drawn behind what sticks up from the head (the character
 --   attaches "head_back" before drawing those), hats = {[id] = {x, y, scale}} moves one hat on
---   this character from where it would sit, and front = true in one keeps it in front.
+--   this character from where it would sit, and front = true in one keeps it in front. For a
+--   wig, behind = true in one puts all of it behind the head, for heads with eyes on top.
 --
 -- To add one: an id (goes in the save file, so never rename one), name, slot, price, and
 -- draw(D, p, fit). Hats sit on y = 0 with the head below. Neckwear centers on y = 10. Held
@@ -26,6 +27,10 @@
 -- paw, which scales itself by p.held. holiday = true puts it with the others at the end of its tab
 -- in the shop, and group = "Game night" does the same for another group. nudge = {[family] =
 -- {x, y}} moves it on the characters of one style (a family in Characters.lua), like "Classic".
+-- draw_back(D, p, fit, c) makes headwear a wig: it's the hair behind the head, drawn at
+-- "head_back" (which every character attaches before its head) from where the rest sits.
+-- ears = true has the character's ears poke through it (not on Polygons), and draw_over then
+-- goes over the ears.
 --
 -- Things whose color isn't the point of them come in several: colors = shades(its own first,
 -- then others), and draw gets the one to use as c. They're free with the item. Wearing one in
@@ -74,6 +79,26 @@ local function shades(...)
     c.shade = c.shade or c.edge and mix(c.fill, c.edge, 0.4)
   end
   return list
+end
+
+-- A lock of spiky hair: from one side of its base, out along a curve to the tip, and back
+-- along another to the other side. sw sways the tip.
+local function spike(D, c, sw, x0, y0, c1x, c1y, tx, ty, c2x, c2y, x1, y1)
+  tx = tx + sw
+  local pts = {x0, y0}
+  for i = 1, 7 do
+    local t = i / 7
+    local u = 1 - t
+    pts[#pts + 1] = u * u * x0 + 2 * u * t * c1x + t * t * tx; pts[#pts + 1] = u * u * y0 + 2 * u * t * c1y + t * t * ty
+  end
+  for i = 1, 7 do
+    local t = i / 7
+    local u = 1 - t
+    pts[#pts + 1] = u * u * tx + 2 * u * t * c2x + t * t * x1; pts[#pts + 1] = u * u * ty + 2 * u * t * c2y + t * t * y1
+  end
+  D.shape(pts, c.fill, c.edge, 2, true)
+  local mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+  D.curve(mx, my, (c1x + c2x) / 2, (c1y + c2y) / 2, tx * 0.75 + mx * 0.25, ty * 0.75 + my * 0.25, c.shade, 1.6)
 end
 
 local function glasses(D, gap, r, frame, bridge)
@@ -1569,6 +1594,101 @@ A.list = {
     D.curve(-34, -24, -20, -32, 0, -34, c.light, 3)
   end},
 
+  -- A wig: a big wavy mane, with two braids over the top that hang down one side. draw_back is the
+  -- hair that hangs behind the head; the rest goes over it, like a hat.
+  {id = "red_braids", name = "Huntress braids", slot = "head", price = 120, group = "Game night", icon = {0, -66, 0.5},
+    colors = shades({id = "copper", name = "Copper", fill = 0xC8572CFF, edge = 0x7E2E16FF, light = 0xEC8C55FF},
+      {id = "blonde", name = "Blonde", fill = 0xE5BE5AFF, edge = 0x9E7A28FF, light = 0xFFE69CFF},
+      {id = "brown", name = "Brown", fill = 0x7A4A2AFF, edge = 0x45260FFF, light = 0xA8703FFF},
+      {id = "black", name = "Black", fill = 0x34303AFF, edge = 0x141218FF, light = 0x605A6AFF},
+      {id = "pink", name = "Pink", fill = 0xEE88B6FF, edge = 0xAE4C7EFF, light = 0xFFBCD9FF},
+      {id = "blue", name = "Blue", fill = 0x5A8CDCFF, edge = 0x2C58A4FF, light = 0x9CBEF5FF}),
+    draw_back = function(D, p, fit, c)
+      local sw = -p.lean * 12   -- the ends swing a little
+      -- The right half, top to tips and back in; the left is its mirror
+      local half = {0, -48, 34, -44, 58, -26, 72, 6, 76, 40, 80, 74, 78, 102, 72, 128, 64, 112, 58, 130, 50, 108, 44, 120, 40, 92, 36, 62, 24, 42, 0, 34}
+      local pts, n = {}, #half // 2
+      for i = 1, n do
+        local x, y = half[i * 2 - 1], half[i * 2]
+        pts[#pts + 1] = x + (y > 60 and sw * (y - 60) / 70 or 0); pts[#pts + 1] = y
+      end
+      for i = n - 1, 2, -1 do
+        local x, y = -half[i * 2 - 1], half[i * 2]
+        pts[#pts + 1] = x + (y > 60 and sw * (y - 60) / 70 or 0); pts[#pts + 1] = y
+      end
+      D.blob(pts, c.fill, c.edge, 2)
+      for q = -1, 1, 2 do   -- waves
+        D.bezier(q * 64, 0, q * 72, 40, q * 62, 70, q * 66 + sw, 116, c.shade, 2)
+        D.bezier(q * 50, 40, q * 56, 70, q * 46, 90, q * 50 + sw * 0.8, 110, c.shade, 1.8)
+      end
+    end,
+    draw = function(D, p, fit, c)
+      D.blob({-58, -6, -54, -28, -36, -42, -12, -48, 12, -48, 36, -42, 54, -28, 60, -4, 62, 24, 60, 52, 54, 76, 48, 62, 44, 74, 42, 46, 38, 22,
+              26, 4, 8, -2, -6, 0, -16, -10, -28, 0, -38, 18, -44, 44, -48, 72, -54, 58, -60, 30}, c.fill, c.edge, 2)
+      D.bezier(-16, -44, -40, -36, -52, -6, -54, 34, c.shade, 1.8)   -- waves from the part
+      D.bezier(-14, -44, -26, -30, -36, -6, -42, 30, c.shade, 1.6)
+      D.bezier(-12, -42, 10, -24, 30, -6, 44, 30, c.shade, 1.6)
+      D.curve(-46, -22, -34, -38, -18, -42, c.light, 3)
+      -- Two braids from the part, over the top and down the side, with beads at the ends
+      for k = 0, 1 do
+        local x0, y0, cx1, cy1, cx2, cy2, x1, y1 = -8 + k * 7, -46 + k * 9, 26, -48 + k * 11, 52 - k * 9, -24 + k * 6, 54 - k * 9, 18
+        local pts = {}
+        for i = 0, 10 do
+          local t = i / 10
+          local u = 1 - t
+          pts[#pts + 1] = u * u * u * x0 + 3 * u * u * t * cx1 + 3 * u * t * t * cx2 + t * t * t * x1
+          pts[#pts + 1] = u * u * u * y0 + 3 * u * u * t * cy1 + 3 * u * t * t * cy2 + t * t * t * y1
+        end
+        for i = 1, 6 do pts[#pts + 1] = x1 - p.lean * i * 1.6; pts[#pts + 1] = y1 + i * 9 end   -- then down, swinging a little
+        D.line(pts, c.edge, 9)
+        D.line(pts, mix(c.fill, c.light, 0.45), 6.4)
+        for i = 2, #pts // 2 - 1 do   -- the weave
+          local x, y = pts[i * 2 - 1], pts[i * 2]
+          local dx, dy = x - pts[i * 2 - 3], y - pts[i * 2 - 2]
+          local l = math.sqrt(dx * dx + dy * dy)
+          dx, dy = dx / l, dy / l
+          D.line({x - dy * 3 - dx * 2.2, y + dx * 3 - dy * 2.2, x, y, x + dy * 3 - dx * 2.2, y - dx * 3 - dy * 2.2}, c.edge, 1.5)
+        end
+        local bx, by = pts[#pts - 1], pts[#pts]
+        D.ellipse(bx, by + 3, 4.2, 3.6, k == 0 and 0x3FA7A0FF or 0xC8433AFF, k == 0 and 0x1F6862FF or 0x7A2420FF, 1.2)
+        D.ellipse(bx, by + 10, 3.2, 3.6, 0xEDE2C6FF, 0xA89C80FF, 1.2)
+        D.shape({bx - 2.5, by + 13, bx + 2.5, by + 13, bx + 4, by + 22, bx, by + 19, bx - 4, by + 22}, c.fill, c.edge, 1.2)
+      end
+    end},
+
+  -- A wig: big spikes swept up and back, with spiky bangs in front
+  {id = "spiky_hair", name = "Soldier spikes", slot = "head", price = 120, group = "Game night", ears = true, nudge = {Classic = {0, 16}, Softies = {0, 14}, Gearheads = {0, 10}, Punks = {0, 10}, Polygons = {0, 4}}, icon = {0, -50, 0.5},
+    colors = shades({id = "blonde", name = "Blonde", fill = 0xF2CF55FF, edge = 0xA9842AFF, light = 0xFFF0A8FF},
+      {id = "silver", name = "Silver", fill = 0xD9DCE3FF, edge = 0x8A8F9CFF, light = 0xFFFFFFFF},
+      {id = "black", name = "Black", fill = 0x34303AFF, edge = 0x141218FF, light = 0x605A6AFF},
+      {id = "brown", name = "Brown", fill = 0x7A4A2AFF, edge = 0x45260FFF, light = 0xA8703FFF},
+      {id = "red", name = "Red", fill = 0xD8483AFF, edge = 0x8A2218FF, light = 0xF58A78FF},
+      {id = "blue", name = "Blue", fill = 0x5A8CDCFF, edge = 0x2C58A4FF, light = 0x9CBEF5FF}),
+    draw_back = function(D, p, fit, c)
+      local sw = -p.lean * 10   -- the tips sway a little
+      D.translate(0, 10)   -- down onto the head
+      spike(D, c, sw, 10, -30, 72, -70, 86, 40, 50, -6, 30, 10)        -- arcs over the right and hangs down beside the face
+      spike(D, c, sw, -20, -20, -70, -42, -82, 8, -50, 0, -30, 10)     -- under the big one, on the left
+    end,
+    draw = function(D, p, fit, c)
+      -- Only spikes, all growing from the crown: two lying over the top, the big one up to the
+      -- left, a narrow one standing up, and separate ones hanging over the forehead and face.
+      local sw = -p.lean * 8
+      D.translate(0, 10)   -- down onto the head
+      spike(D, c, sw * 0.4, 2, -46, 34, -60, 64, -26, 38, -30, 8, -30)          -- over the top, to the right
+      spike(D, c, sw * 0.4, 4, -44, -30, -58, -60, -12, -30, -26, -6, -28)      -- over the top, to the left
+      spike(D, c, sw, -6, -40, -4, -58, 6, -76, 12, -54, 16, -38)               -- standing up in the middle
+      spike(D, c, sw, -46, -16, -70, -44, -74, -74, -30, -52, -4, -42)          -- the big one, up to the left
+    end,
+    draw_over = function(D, p, fit, c)   -- the hanging ones go over the ears
+      local sw = -p.lean * 8
+      D.translate(0, 10)
+      spike(D, c, sw * 0.5, 40, -36, 62, -14, 48, 26, 36, -8, 14, -42)            -- down the right side of the face
+      spike(D, c, sw * 0.5, 0, -44, 0, -16, 4, 4, 14, -14, 18, -42)              -- short, over the forehead
+      spike(D, c, sw * 0.5, -20, -42, -32, -14, -28, 16, -12, -10, 2, -44)         -- long, over the forehead
+      spike(D, c, sw * 0.5, -16, -44, -30, -4, -50, 36, -60, -20, -40, -36)     -- down the left side of the face
+    end},
+
   {id = "thief_mask", name = "Master thief mask", slot = "eyes", price = 60, group = "Game night", draw = function(D, p, fit)
     local gap, r = fit.eyes[1], fit.eyes[2]
     local MASK = 0x262A3AFF
@@ -1700,11 +1820,11 @@ A.list = {
     end
     for q = -1, 1, 2 do D.blob({q * 46, -60, q * 62, -56, q * 64, -30, q * 46, -24}, 0x5C636CFF, 0x2C3036FF, 1.6) end
   end},
-  {id = "singing_blob", name = "Singing blob", slot = "back", price = 90, group = "Game night", icon = {-74, 104}, draw = function(D, p)
+  {id = "singing_blob", name = "Singing blob", slot = "back", price = 90, group = "Game night", icon = {-78, 144}, draw = function(D, p)
     local beat = abs(sin(p.roll * 2)) * min(1, p.level * 2)   -- hops along with playback
     local hop, sing = beat * 14, min(1, p.level * 1.6)
     local s = 1 + beat * 0.12 - (1 - beat) * min(1, p.level * 2) * 0.08
-    D.translate(76 - p.lean * 30, -100 - hop)
+    D.translate(80 - p.lean * 30, -140 - hop)   -- up where the little ghost floats, clear of held items
     D.scale(1 / s, s)
     D.ellipse(0, 22 + hop / s, 15 * (1 - beat * 0.4), 3, 0x00000030)
     D.blob({0, -21, 17, -15, 23, 2, 17, 18, 0, 22, -17, 18, -23, 2, -17, -15}, 0xFFD23EFF, 0xC9971EFF, 2)
@@ -1940,9 +2060,14 @@ local function earbuds(D, item, p, fit, size)
     ::behind::
   end
 end
+-- "ears" for headwear with ears = true, which characters draw their ears over (unless
+-- species.wig_ears = false).
 function A.hides_hair(worn, p)
   if p and p.cans >= 0.4 then return false end
-  return p ~= nil and p.cap > 0.4 or real_hat(worn.head)
+  if p and p.cap > 0.4 then return true end
+  local item = A.by_id[worn.head or ""]
+  if item and item.ears then return "ears" end
+  return real_hat(worn.head)
 end
 -- Whether something is in the way of expressions over the head
 function A.over_head(worn, p)
@@ -1967,11 +2092,40 @@ function A.draw(D, worn, spot, p, char, c)
   local fit = char.fit or NONE
   -- Hats can sit behind what sticks up from a head, like a frog's eyes: the character attaches
   -- "head_back" before drawing those, and its fit.behind places hats there instead of on top.
-  local back = spot == "head_back"
-  if back then spot = "head" end
+  -- A wig's hair behind the head goes there too, and with ears = true, its draw_over goes at
+  -- "head_over", which characters attach after drawing their ears over it.
+  local back, over = spot == "head_back", spot == "head_over"
+  if back or over then spot = "head" end
   local item = A.by_id[worn[spot]]
   local own = item and fit.hats and fit.hats[item.id]
-  local behind = spot == "head" and fit.behind ~= nil and real_hat(worn.head) and not (own and own.front)
+  local function placed(f)   -- where the wig sits
+    local size = min(1 - p.cap * 2.5, 1 - p.cans * 2.5)
+    if size <= 0.02 then return end
+    local at = fit.head or NONE
+    D.push()
+    D.translate(at[1] or 0, at[2] or 0)
+    D.scale((at[3] or 1) * min(1, size))
+    if own then D.translate(own[1] or 0, own[2] or 0); D.scale(own[3] or 1) end
+    local nudge = item.nudge and item.nudge[char.family]
+    if nudge then D.translate(nudge[1], nudge[2]) end
+    f(D, p, fit, item.color)
+    D.pop()
+  end
+  if over then
+    if item and item.draw_over and not (own and own.behind) then placed(item.draw_over) end
+    return
+  end
+  if back and item and item.draw_back then
+    placed(function(...)
+      item.draw_back(...)
+      if own and own.behind then   -- all of it, behind a frog's eyes
+        item.draw(...)
+        if item.draw_over then item.draw_over(...) end
+      end
+    end)
+    return
+  end
+  local behind = spot == "head" and fit.behind ~= nil and real_hat(worn.head) and not (item and item.draw_back) and not (own and own.front)
   if back and not behind then return end
   local at = back and fit.behind or fit[spot] or NONE
   local cans = item ~= nil and item.cans == true
@@ -1992,7 +2146,7 @@ function A.draw(D, worn, spot, p, char, c)
   end
   if spot == "hand" then size = p.held end   -- how far out it is
   if not item or size <= 0.02 then return end
-  if behind and not back then return end   -- it's been drawn already, further back
+  if (behind or item.draw_back and own and own.behind) and not back then return end   -- it's been drawn already, further back
   if item.buds then return earbuds(D, item, p, fit, size) end
   D.push()
   if cans then   -- goes around the head, wherever hats sit
@@ -2008,6 +2162,7 @@ function A.draw(D, worn, spot, p, char, c)
   local nudge = item.nudge and item.nudge[char.family]
   if nudge then D.translate(nudge[1], nudge[2]) end
   item.draw(D, p, fit, item.color)
+  if item.draw_over and not (char.wig_ears and item.ears) then item.draw_over(D, p, fit, item.color) end   -- no "head_over" coming
   D.pop()
   if spot == "hand" and size > 0.5 then grip(D, c, p, item.both) end
 end
@@ -2023,7 +2178,11 @@ function A.icon(D, item, p)
   if item.icon then D.scale(item.icon[3] or 1); D.translate(item.icon[1], item.icon[2]) end
   if item.buds then
     for side = -1, 1, 2 do D.push(); D.translate(side * 13, 0); item.draw(D, p, ICON_FIT, item.color, side); D.pop() end
-  else item.draw(D, p, ICON_FIT, item.color) end
+  else
+    if item.draw_back then item.draw_back(D, p, ICON_FIT, item.color) end
+    item.draw(D, p, ICON_FIT, item.color)
+    if item.draw_over then item.draw_over(D, p, ICON_FIT, item.color) end
+  end
   D.pop()
 end
 

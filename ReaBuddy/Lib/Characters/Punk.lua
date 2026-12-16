@@ -214,9 +214,7 @@ return function(species)
     D.translate(p.head_x, HEAD_Y + p.head_y + 42)
     D.rotate(p.head_tilt + 0.04)
     D.translate(0, -42)
-    if species.fit and species.fit.behind then   -- hats behind the ears, see fit.behind in Accessories.lua
-      D.push(); D.translate(0, -44); P.attach("head_back"); D.pop()
-    end
+    D.push(); D.translate(0, -44); P.attach("head_back"); D.pop()   -- wig hair, and hats behind the ears (fit.behind)
     species.behind(D, c, p, P)
     P.shape(species.head, c.b, 7)
     if P.fine then
@@ -258,6 +256,10 @@ return function(species)
     if P.fine then
       D.push(); D.translate(p.face_x * 6, species.eyes[2] + p.face_y * 4); P.attach("eyes"); D.pop()
       D.push(); D.translate(0, -44); P.attach("head"); D.pop()
+      if c.hat == "ears" and species.wig_ears ~= false then   -- ears poking through the hair, under what hangs down
+        species.behind(D, c, p, P)
+        D.push(); D.translate(0, -44); P.attach("head_over"); D.pop()
+      end
       if p.puff > 0.3 then   -- !!
         for i = 0, 1 do
           local x = 78 + i * 12
@@ -378,6 +380,7 @@ return function(species)
     name = species.name,
     family = "Punks",
     skins = species.skins,
+    wig_ears = species.wig_ears ~= false,   -- draws its ears over wigs with ears = true, then "head_over"
     width = species.width or 250, height = species.height or 300, ground = 32,
     face = {0, HEAD_Y - 10},
     top = HEAD_Y - (species.ear_height or 72),

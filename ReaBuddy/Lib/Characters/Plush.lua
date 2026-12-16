@@ -450,9 +450,7 @@ return function(species)
       end
     end
     end
-    if species.fit and species.fit.behind then   -- hats behind what sticks up, see fit.behind in Accessories.lua
-      D.push(); D.translate(-p.face_x * 3, species.head[2] - 1); attach("head_back"); D.pop()
-    end
+    D.push(); D.translate(-p.face_x * 3, species.head[2] - 1); attach("head_back"); D.pop()   -- wig hair, and hats behind what sticks up (fit.behind)
     if not species.ears_front then draw_ears() end
     draw_piece(D, head, p.puff, c.head, c.mark, c.dark)
     if extra.face then D.push(); extra.face(D, c, p); D.pop() end   -- markings, under the eyes
@@ -462,6 +460,10 @@ return function(species)
     draw_face(D, c, p)
     D.push(); D.translate(p.face_x * 6, species.eyes[2] + p.face_y * 4); attach("eyes"); D.pop()
     D.push(); D.translate(-p.face_x * 3, species.head[2] - 1); attach("head"); D.pop()
+    if c.hat == "ears" and species.wig_ears ~= false then   -- poking through the hair, under what hangs down
+      draw_ears()
+      D.push(); D.translate(-p.face_x * 3, species.head[2] - 1); attach("head_over"); D.pop()
+    end
     D.pop()
 
     draw_arms(D, c, p, true)
@@ -526,6 +528,7 @@ return function(species)
     name = species.name,
     family = "Softies",
     skins = species.skins,
+    wig_ears = species.wig_ears ~= false,   -- draws its ears over wigs with ears = true, then "head_over"
     width = species.width or 240, height = species.height or 296, ground = 32,   -- room below for dangling feet
     face = {0, -126 + species.eyes[2]},
     top = -126 - (species.ear_height or 58),

@@ -3,7 +3,8 @@
 
 return {
   name = "Robot frog",
-  W = 46, height = 304, fit = {behind = {0, -12, 1.1}, hats = {beanie = {0, 3}, party = {0, 3}, crown = {0, 4}, beret = {0, 8}, chef = {0, 5}, frog_hat = {0, 7}, side_cap = {0, 9}, pirate = {0, 3}, pumpkin = {0, 4}, santa = {0, 2}, race_helmet = {0, 6}}},
+  W = 46, height = 304, wig_ears = false,   -- wigs go behind its meters
+  fit = {behind = {0, -12, 1.1}, hats = {spiky_hair = {0, -20, 1, behind = true}, beanie = {0, 3}, party = {0, 3}, crown = {0, 4}, beret = {0, 8}, chef = {0, 5}, frog_hat = {0, 7}, side_cap = {0, 9}, pirate = {0, 3}, pumpkin = {0, 4}, santa = {0, 2}, race_helmet = {0, 6}}},
   skins = {
     {id = "green", name = "Green", case = 0x86BF5AFF, shade = 0x629640FF, accent = 0xF3C14BFF, glow = 0xD9FF9BFF},
     {id = "brown", name = "Brown", case = 0xA98B62FF, shade = 0x836944FF, accent = 0x9CC46BFF, glow = 0xFFE3A3FF},

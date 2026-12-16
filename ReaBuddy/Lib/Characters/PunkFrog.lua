@@ -7,13 +7,14 @@ local BRACES = {[-1] = {-25, -94, -17, -95, -14, -30, -22, -30}, [1] = {25, -94,
 
 return {
   name = "Punk frog",
-  W = 37, fit = {cap = {-9, -20, 0.7}, head = {0, -6, 0.8}, behind = {0, -18, 0.9}, hats = {antlers = {0, 2}}, cans = 64, cans_arch = 62, mask = 34}, height = 316, width = 266, ear_height = 70,
+  W = 37, fit = {cap = {-9, -20, 0.7}, head = {0, -6, 0.8}, behind = {0, -18, 0.9}, hats = {antlers = {0, 2}, spiky_hair = {0, -20, 1.05, behind = true}}, cans = 64, cans_arch = 62, mask = 34}, height = 316, width = 266, ear_height = 70,
   skins = {
     {id = "green", name = "Green", b = 0x5FD14AFF, s = 0x2F9A3CFF, hi = 0xC4F59AFF, h = 0xFF3DA0FF, ac = 0xFF3DA0FF, halo = 0x35D6FFFF, tee = 0xF4EFE2FF},
     {id = "toad", name = "Toad", b = 0xA88A4EFF, h = 0x8CF03CFF, ac = 0x8CF03CFF, halo = 0xFF8A3CFF, tee = 0xF4EFE2FF},
     {id = "rainbow", name = "Rainbow", special = true, b = 0xF4F0FAFF, s = 0xC9BFE0FF, h = 0x5FD96AFF, ac = 0xFF5A5AFF, halo = 0xFF4FA3FF,
       bands = {0xFF5A5AFF, 0xFF9A3CFF, 0xFFE22EFF, 0x5FD96AFF, 0x35B6FFFF, 0xA45CFFFF}},
   },
+  wig_ears = false,   -- its eye bumps are its ears, and wigs go behind them
   head = HEAD, eyes = {31, -35}, eye_bump = 18.5, hands = {peer = {-41, -38, 46, -137}}, mouth = 17, mouth_width = 1.75, fangs = {{-9, 6, 8}},
   shade = {38, -26, 54, -14, 60, 6, 54, 26, 34, 38, 46, 18, 48, -4},
   behind = function(D, c, p, P)

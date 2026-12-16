@@ -319,7 +319,7 @@ return function(s, dir, finishes)
 
   function char.draw(D, c, p, with_shadow, attach)
     local l = look(c)
-    local hat = s.tuft ~= nil and c.hat == true
+    local hat = s.tuft ~= nil and (c.hat == true or c.hat == "ears")
     local which = hat and 2 or 0
     local model = l.models[which]
     if not model then model = build(l.c, hat); l.models[which] = model end
@@ -342,7 +342,7 @@ return function(s, dir, finishes)
     end
     local lean = p.lean
     at("back", root, lean, 0, 0, 0)
-    if fit.behind then at("head_back", bones[2], lean + p.head_tilt, 0, 48, 0) end   -- hats behind the head, see fit.behind in Accessories.lua
+    at("head_back", bones[2], lean + p.head_tilt, 0, 48, 0)   -- wig hair, and hats behind the head (fit.behind)
 
     R.shapes(raster, D.ImGui, caught)
     R.layer(raster, D.ImGui, 1)
