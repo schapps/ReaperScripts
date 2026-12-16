@@ -3,6 +3,7 @@
 
 return {
   name = "Robot cat",
+  fit = {buds = {40, -4}},   -- earbuds, in the ear
   W = 40, width = 274, height = 318, ear_height = 86,
   cheeks = 0xFF8FA3FF, brows = true,
   skins = {

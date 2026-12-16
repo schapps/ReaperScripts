@@ -11,7 +11,7 @@ local TEETH = {-8, 4, 8, 4, 7, 15, 1, 15, 0.5, 13, -1, 14, -7, 14}
 
 return {
   name = "Punk rabbit",
-  W = 33, fit = {head = {-4, 6, 0.9}}, height = 346, width = 304, ear_height = 118,
+  W = 33, fit = {buds = {22, -10}, head = {-4, 6, 0.9}}, height = 346, width = 304, ear_height = 118,
   skins = {
     {id = "teal", name = "Teal", b = 0x19C9B8FF, s = 0x0C8F8BFF, hi = 0x7DF0DFFF, h = 0xFF3D9AFF, ac = 0xFFE22EFF, halo = 0xFF6DB3FF, boots = 0xD92A68FF, nose = 0xFF3D7FFF},
     {id = "grey", name = "Grey", b = 0xA79FB0FF, h = 0x35D6FFFF, ac = 0xFF8A3CFF, halo = 0xFF8A3CFF, nose = 0xFF7FA6FF},

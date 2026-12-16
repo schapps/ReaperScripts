@@ -293,8 +293,10 @@ return function(species)
   species.belly = species.belly or {28, 28}
   species.mouth_width = species.mouth_width or 1
   if species.muzzle == nil then species.muzzle = {24, 17} end
-  local own, fit = species.hands or {}, {eyes = {species.eyes[1], 14}, cans = 62, cans_y = 50}
+  local own, fit = species.hands or {}, {eyes = {species.eyes[1], 14}, cans = 62, cans_y = 50, face = {9, 6}}
+  if species.ear_pos then fit.buds = {species.ear_pos[1] + 2, species.ear_pos[2] + 40} end   -- in the ear
   for k, v in pairs(species.fit or {}) do fit[k] = v end
+  if fit.buds and not fit.buds.side and fit.ear_cans ~= false then fit.cans, fit.cans_y, fit.ear_cans = fit.buds[1] + 2, fit.buds[2] - 4, true end   -- headphones over the ears
   local char = {
     name = species.name,
     family = "Classic",
@@ -316,7 +318,7 @@ return function(species)
       wide    = {-62, -88, 62, -88},
       dangle  = {-58, -70, 58, -70},
       rub     = {-27, -38, species.eyes[1] + 5, -113 + species.eyes[2]},   -- right paw on an eye
-      cans    = {-fit.cans + 2, -169 + fit.cans_y, fit.cans - 2, -169 + fit.cans_y},   -- on headphones
+      cans    = {-fit.cans - (fit.ear_cans and 14 or -2), -169 + fit.cans_y, fit.cans + (fit.ear_cans and 14 or -2), -169 + fit.cans_y},   -- on headphones, from outside
       yawn    = {-66, -104, 21, -84},   -- left stretches out, right covers the mouth
     },
     colors = function(D, skin) return colors(D, skin, species) end,

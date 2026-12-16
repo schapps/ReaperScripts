@@ -21,7 +21,7 @@ return {
       bands = {0xFF5A5AFF, 0xFF9A3CFF, 0xFFE22EFF, 0x5FD96AFF, 0x35B6FFFF, 0xA45CFFFF}},
   },
   head = HEAD, eyes = {25, -8}, mouth = 17, cat_mouth = 17, brows = true,
-  fit = {head = {0, 2, 0.95}},
+  fit = {buds = {46, -6}, head = {0, 2, 0.95}},
   shade = {40, -34, 54, -24, 57, 2, 50, 26, 32, 40, 44, 18, 46, -8},
   behind = function(D, c, p, P)
     for q = -1, 1, 2 do

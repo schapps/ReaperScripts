@@ -21,7 +21,7 @@ return {
       bands = {0xFF5A5AFF, 0xFF9A3CFF, 0xFFE22EFF, 0x5FD96AFF, 0x35B6FFFF, 0xA45CFFFF}},
   },
   head = HEAD, eyes = {24, -6}, light_face = true, mouth = 18,
-  fit = {head = {0, 2, 1}, halo = 14},
+  fit = {buds = {46, -6}, head = {0, 2, 1}, halo = 14},
   behind = function(D, c, p, P)
     for q = -1, 1, 2 do
       D.push()

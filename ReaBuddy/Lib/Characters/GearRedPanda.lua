@@ -12,6 +12,7 @@ end
 
 return {
   name = "Robot red panda",
+  fit = {buds = {46, -2}},   -- earbuds, in the ear
   W = 44, width = 286, height = 306,
   skins = {
     {id = "russet", name = "Russet", case = 0xC75F33FF, shade = 0x984321FF, body = 0x7A463AFF, accent = 0xF6E7D2FF, glow = 0xFFD9A0FF},

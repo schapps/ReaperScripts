@@ -510,8 +510,10 @@ return function(species)
     for spot, at in pairs(species.hands or {}) do hands[spot] = at end
     return hands
   end
-  local fit = {eyes = {species.eyes[1], 11}, neck = {5}, back = {0, 1.1}, head = {0, 3, 0.9}, cans = 53, cans_y = 46, blanket = 86}
+  local fit = {eyes = {species.eyes[1], 11}, neck = {5}, back = {0, 1.1}, head = {0, 3, 0.9}, cans = 53, cans_y = 46, blanket = 86, face = {6, 4},
+    buds = not species.hat_hides_ears and {species.ear_pos[1] + 2, species.ear_pos[2] - species.head[2] - 6} or nil}   -- in the ear
   for k, v in pairs(species.fit or {}) do fit[k] = v end
+  if fit.buds and not fit.buds.side and fit.ear_cans ~= false then fit.cans, fit.cans_y, fit.ear_cans = fit.buds[1] + 2, fit.buds[2] - 4, true end   -- headphones over the ears
 
   return {
     name = species.name,
@@ -534,7 +536,7 @@ return function(species)
       wide    = {-72, -98, 72, -98},
       dangle  = {-62, -66, 62, -66},
       rub     = {-33, -33, species.eyes[1] + 5, -119 + species.eyes[2]},   -- right paw on an eye
-      cans    = {-fit.cans + 2, -127 + species.head[2] + fit.cans_y, fit.cans - 2, -127 + species.head[2] + fit.cans_y},   -- on headphones
+      cans    = {-fit.cans - (fit.ear_cans and 14 or -2), -127 + species.head[2] + fit.cans_y, fit.cans + (fit.ear_cans and 14 or -2), -127 + species.head[2] + fit.cans_y},   -- on headphones, from outside
       yawn    = {-74, -124, 26, -98},   -- left stretches out, right covers the mouth
     },
     colors = colors,

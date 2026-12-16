@@ -21,7 +21,7 @@ return {
       bands = {0xFF5A5AFF, 0xFF9A3CFF, 0xFFE22EFF, 0x5FD96AFF, 0x35B6FFFF, 0xA45CFFFF}},
   },
   head = HEAD, eyes = {26, -8}, mouth = 34, mouth_width = 0.85,
-  fit = {head = {0, 3, 1}, cans = 60, halo = 12},
+  fit = {buds = {60, -2}, head = {0, 3, 1}, cans = 60, halo = 12},
   teeth = function() end,
   behind = function(D, c, p, P)
     for q = -1, 1, 2 do

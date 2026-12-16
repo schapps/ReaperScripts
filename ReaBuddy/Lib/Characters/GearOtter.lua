@@ -24,6 +24,7 @@ end
 
 return {
   name = "Robot sea otter",
+  fit = {buds = {49, 10}},   -- earbuds, in the ear
   W = 48, width = 272,
   skins = {
     {id = "brown", name = "Brown", case = 0x9A7561FF, shade = 0x735443FF, accent = 0x4FC3C9FF, glow = 0xB5F5EEFF},

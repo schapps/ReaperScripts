@@ -10,6 +10,7 @@ local TIP = {65, -86, 67, -97, 78, -108, 88, -92, 87, -78, 76, -84}
 
 return {
   name = "Punk beagle",
+  fit = {buds = {52, 10}, ear_cans = false},   -- earbuds in the ear, headphones over the floppy ears
   W = 41, height = 316, width = 284, ear_height = 66,
   skins = {
     {id = "tricolor", name = "Tricolor", b = 0xE8923AFF, s = 0xB9641EFF, hi = 0xFFC98AFF, h = 0x3CF0A0FF, ac = 0xFF3D5EFF, halo = 0x3CF0A0FF, ear = 0x6A3420FF, paw = 0xFBF7ECFF, tee = 0x3A3350FF},

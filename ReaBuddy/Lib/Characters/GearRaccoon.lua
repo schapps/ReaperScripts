@@ -5,6 +5,7 @@ local CELLS = {{16, 9, 1.75}, {41, 5, 1.25}, {59, -14, 0.5}, {64, -41, 0}}   -- 
 
 return {
   name = "Robot raccoon",
+  fit = {buds = {44, -2}},   -- earbuds, in the ear
   W = 46, width = 288, height = 304,
   skins = {
     {id = "grey", name = "Grey", case = 0x9A9CA6FF, shade = 0x70727DFF, accent = 0xE0843CFF, glow = 0xB8F2D0FF, ear = 0x4A464FFF},

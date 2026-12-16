@@ -26,7 +26,7 @@ return {
   },
   head = HEAD, eyes = {25, -6}, nose = {-10, 14, 10, 14, 4, 22, -4, 22}, mouth = 31, mouth_width = 0.8,
   fangs = {{-9, 7, -7}, {9, 7, -7}},   -- little tusks
-  fit = {head = {0, 3, 1}, halo = 14},
+  fit = {buds = {50, -2}, head = {0, 3, 1}, halo = 14},
   behind = function(D, c, p, P)
     for q = -1, 1, 2 do
       D.push()

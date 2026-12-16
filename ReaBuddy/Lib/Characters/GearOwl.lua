@@ -11,6 +11,7 @@ local WING = {38, -78, 52, -74, 62, -52, 62, -28, 52, -8, 44, -14, 38, -30}
 
 return {
   name = "Robot owl",
+  fit = {buds = {42, -2}},   -- earbuds, in the ear
   W = 46, width = 280, height = 304, accent_feet = true,
   skins = {
     {id = "tawny", name = "Tawny", case = 0xA87447FF, shade = 0x7E5230FF, accent = 0xF2A93CFF, glow = 0xFFDB70FF},

@@ -16,6 +16,7 @@ local OUTER, INNER = fluff(31, 12, 0.86, 77), fluff(19, 9, 0.78, 41)
 
 return {
   name = "Robot koala",
+  fit = {buds = {62, 18}},   -- earbuds, in the ear
   W = 48, width = 302, height = 302,
   skins = {
     {id = "grey", name = "Grey", case = 0xA0A9BBFF, shade = 0x767F93FF, accent = 0x6FBF8BFF, glow = 0xC9FFD9FF},

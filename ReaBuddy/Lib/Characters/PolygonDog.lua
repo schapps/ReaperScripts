@@ -3,6 +3,7 @@
 
 return {
   name = "Polygon beagle",
+  fit = {ear_cans = false},   -- headphones over the floppy ears
   skins = {
     {id = "tricolor", name = "Tricolor", fur = 0xC98848FF, light = 0xFFF8EEFF, line = 0x4E3029FF, inner = 0xE9A9A0FF,
       ears = 0x8F5530FF, body = 0x6B534AFF, sock = 0xFFF8EEFF},

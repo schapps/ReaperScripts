@@ -27,7 +27,7 @@ return {
   },
   head = HEAD, eyes = {25, -13}, mouth = 37, mouth_width = 0.8,
   fangs = {{-11, 8, -9}, {12, 7, -7}},   -- tusks
-  fit = {head = {0, 3, 1}},
+  fit = {buds = {38, -2}, head = {0, 3, 1}},
   behind = function(D, c, p, P)
     if c.hat then return end
     D.push()

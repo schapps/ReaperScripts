@@ -230,6 +230,9 @@ Many of them come in six colors, like the beanie, the scarf, the guitar and the 
 sword. Click a dot on the card to change the color. All the colors come with the item, so
 there's nothing more to buy, and loadouts remember which one you picked.
 
+The earbuds and headphones go on each character's own ears, wherever those are. Animals
+without ears, like the frog, wear them on the sides of the head.
+
 ![Twelve characters wearing different combinations of accessories](images/outfits.png)
 
 Some of them move: propellers and wind-up keys turn, jetpacks fire in the air, and

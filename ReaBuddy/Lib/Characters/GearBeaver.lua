@@ -15,6 +15,7 @@ end
 
 return {
   name = "Robot beaver",
+  fit = {buds = {45, 6}},   -- earbuds, in the ear
   W = 52, width = 264,
   skins = {
     {id = "walnut", name = "Walnut", case = 0x9E6640FF, shade = 0x754628FF, accent = 0xF0B94FFF, glow = 0xFFDB94FF},

@@ -3,6 +3,7 @@
 
 return {
   name = "Robot beagle",
+  fit = {buds = {54, 16}, ear_cans = false},   -- earbuds in the ear, headphones over the floppy ears
   W = 46, width = 274, height = 306,
   skins = {
     {id = "tricolor", name = "Tricolor", case = 0xC98A50FF, body = 0xF0E9DBFF, ear = 0x7B4A30FF, accent = 0x7B4A30FF, glow = 0xFFE7B8FF},

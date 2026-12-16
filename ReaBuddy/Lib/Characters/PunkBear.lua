@@ -13,6 +13,7 @@ local VEST = {
 
 return {
   name = "Punk bear",
+  fit = {buds = {47, -8}},   -- earbuds, in the ear
   W = 42, height = 344, width = 270, ear_height = 104,
   skins = {
     {id = "violet", name = "Violet", b = 0x8A52F0FF, s = 0x5F2FC0FF, hi = 0xB893FFFF, h = 0xB8F52EFF, ac = 0xFF3D7FFF, halo = 0xB8F52EFF},

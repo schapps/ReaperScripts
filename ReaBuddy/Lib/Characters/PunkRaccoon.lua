@@ -26,7 +26,7 @@ return {
   },
   head = HEAD, eyes = {26, -6}, nose = {-10, 15, 10, 15, 4, 23, -4, 23}, mouth = 32, mouth_width = 0.8, masked = true,
   fangs = {{13, 7, 10, 0xFFD23EFF}},   -- a gold one
-  fit = {head = {0, 3, 1}},
+  fit = {buds = {48, -4}, head = {0, 3, 1}},
   behind = function(D, c, p, P)
     for q = -1, 1, 2 do
       D.push()

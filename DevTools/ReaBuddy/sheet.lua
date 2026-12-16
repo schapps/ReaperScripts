@@ -55,7 +55,7 @@ Motion.EASEL, Motion.ITEM, Motion.GLASS, Motion.FLAG = Props.EASEL, Props.ITEM, 
 local Accessories = dofile(lib .. "Accessories.lua")
 local Expressions = dofile(lib .. "Expressions.lua")
 local dressed = id:match("^skins_(.+)")   -- an animal
-local lineup = dressed or id == "finishes" or id == "timer" or id == "props" or id == "lineup" or id == "outfits" or id == "held" or id == "items" or id == "colors" or id == "expressions" or id == "working" or id == "resting"
+local lineup = dressed or id == "finishes" or id == "timer" or id == "props" or id == "lineup" or id == "outfits" or id == "buds" or id == "held" or id == "items" or id == "colors" or id == "expressions" or id == "working" or id == "resting"
 local char = assert(Characters[lineup and Characters.order[1] or id], "no character called " .. id)
 
 -- Poses ----------------------------------------------------------------------
@@ -165,6 +165,7 @@ if id == "outfits" then   -- everyone, wearing things
     {head = "turkey", neck = "leaves", back = "turkey_tail", hand = "pie"}, {head = "santa", eyes = "snow_glasses", back = "sack", hand = "candy_cane"},
     {head = "antlers", neck = "lights", hand = "gingerbread"}, {head = "bunny_ears", back = "sack", hand = "dreidel", pose = 12},
     {head = "cap", eyes = "round_glasses", neck = "necktie"}, {head = "side_cap", eyes = "shades", neck = "cable", pose = 12},
+    {head = "earbuds", neck = "bowtie"},
   }
   for _, cid in ipairs(Characters.order) do
     char = Characters[cid]
@@ -255,6 +256,23 @@ if id == "items" then   -- every accessory by itself and on one of each style, a
     put("", (draw(POSES[12], char.skins[1], {[a.slot] = a.id})), 0.85)
     html[#html + 1] = "</div>"
   end
+  local f = assert(io.open(out_path, "w")); f:write(table.concat(html)); f:close()
+  for _, p in ipairs(problems) do print("  ! " .. p) end
+  return
+end
+if id == "buds" then   -- everyone in earbuds, looking about and with the ears moving
+  html[#html + 1] = "<div>"
+  for _, cid in ipairs(Characters.order) do
+    char = Characters[cid]
+    if os.getenv("HEADS") then   -- close up, at rest and looking left
+      for _, k in ipairs({1, 3}) do
+        local y0 = char.top - 30
+        html[#html + 1] = ('<figure style="width:185px"><svg width="180" height="150" viewBox="-96 %g 192 160">%s</svg><figcaption>%s</figcaption></figure>'):format(
+          y0, (draw(POSES[k], char.skins[1], {head = os.getenv("ITEM") or "earbuds"})), k == 1 and char.name or "")
+      end
+    else for _, k in ipairs({1, 3, 8, 15}) do put(k == 1 and char.name or "", (draw(POSES[k], char.skins[1], {head = os.getenv("ITEM") or "earbuds"})), 0.5) end end
+  end
+  html[#html + 1] = "</div>"
   local f = assert(io.open(out_path, "w")); f:write(table.concat(html)); f:close()
   for _, p in ipairs(problems) do print("  ! " .. p) end
   return

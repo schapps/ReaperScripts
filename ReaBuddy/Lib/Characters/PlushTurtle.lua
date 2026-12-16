@@ -37,7 +37,7 @@ return {
     stitches(D, -30, -60, 30, -60, 7, ink)
     stitches(D, -33, -34, 33, -34, 7, ink)
   end,
-  fit = {head = {0, 6, 0.86}},
+  fit = {head = {0, 6, 0.86}, buds = {44, 44, side = true}},   -- no ears: earbuds on the sides
   extra = function(kit)
     local mirrored = kit.mirrored
     local shell = kit.piece(mirrored{0, -110, 30, -104, 52, -82, 61, -50, 58, -22, 42, -5, 0, -1}, 41, 4, 10, 2)

@@ -1,6 +1,6 @@
 -- @description ReaBuddy
 -- @author Stephen Schappler
--- @version 0.8.0
+-- @version 0.9.0
 -- @about
 --   # ReaBuddy
 --
@@ -24,6 +24,9 @@
 --   [nomain] Lib/*.lua
 --   [nomain] Lib/Characters/*.lua
 -- @changelog
+--   12/15/26 v0.9.0 - Added earbuds to the shop. They go in each character's own ears.
+--   12/15/26 v0.9.0 - Headphones now go over the ears too, for animals with ears on top.
+--   12/15/26 v0.9.0 - Lights, fireworks and propellers no longer race while you drag the buddy.
 --   12/14/26 v0.8.0 - New Opacity setting makes your buddy see-through while floating, so you can see REAPER behind it (needs js_ReaScriptAPI). With "Solid while it reacts" on, it turns solid while it reacts, talks or is under the mouse, then fades back.
 --   12/14/26 v0.8.0 - Fixed ReaBuddy closing with an "ImGui programming error" when a polygon-style buddy was docked or floated again.
 --   12/14/26 v0.7.2 - Fixed an "ImGui_EndChild: Missing EndTabBar()" error in the shop when its window was very short, for example docked in a thin docker.

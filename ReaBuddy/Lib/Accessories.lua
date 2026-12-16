@@ -4,9 +4,13 @@
 -- adjusts placement with its fit table:
 --   head = {x, y, scale}, eyes = {distance from the middle, lens radius}, neck = {y, scale},
 --   back = {y, scale}, cans = middle of the head to each headphone cup, cans_y = down to
---   them, cans_arch = extra height for the band, blanket = half its width, cap
+--   them, cans_arch = extra height for the band, ear_cans = true when the cups are over ears
+--   on top of the head (set by the families from buds; false keeps them on the sides), blanket = half its width, cap
 --   = like head, for the nightcap, halo = how much higher it floats,
---   mask = from the eyes to a sleep mask that's pushed out of the way. All optional.
+--   mask = from the eyes to a sleep mask that's pushed out of the way, buds = {x, y, angle, scale}
+--   from the head spot to the right earbud (angle turns its stem out), turns = true for a head
+--   that really turns with p.yaw, face = {x, y} how far the face slides as it looks around.
+--   buds.side = true for ones on the sides of the head rather than in ears, in the ear or on the side of the head. All optional.
 --
 -- To add one: an id (goes in the save file, so never rename one), name, slot, price, and
 -- draw(D, p, fit). Hats sit on y = 0 with the head below. Neckwear centers on y = 10. Held
@@ -15,7 +19,7 @@
 -- Optional: icon = {x, y} or {x, y, scale}, moves its shop picture. For headwear, small = true sits with the
 -- character's own hair and stays on for recording, and tall = true (only needed with small)
 -- puts expressions beside it instead of on top. cans = true marks headphones, which go around
--- the head. turns = true keeps p.turn going, for things that spin. both = true is for something in each
+-- the head. buds = true marks earbuds, drawn in each ear at fit.buds. turns = true keeps p.turn going, for things that spin. both = true is for something in each
 -- paw, which scales itself by p.held. holiday = true puts it with the others at the end of its tab
 -- in the shop.
 --
@@ -73,14 +77,49 @@ local function glasses(D, gap, r, frame, bridge)
   for q = -1, 1, 2 do D.line({q * (gap + r), -2, q * (gap + r + 8), -5}, frame, bridge) end
 end
 
-local function headphones(D, fit, band, shine, cup, pad)
+-- On the sides of the head, or with fit.ear_cans, over ears on top: there the cups face front,
+-- the band only has to clear the top of the head, and they go along as the face turns.
+-- on_cup(q) draws on each cup, q = -1 left, 1 right.
+local function headphones(D, fit, band, shine, cup, pad, p, on_cup)
   local w, drop, arch = fit.cans, fit.cans_y, fit.cans_arch or 0
-  D.curve(-w, drop - 10, 0, -drop - 18 - arch, w, drop - 10, band, 8)
-  D.curve(-w + 4, drop - 24, 0, -drop - 4 - arch, w - 4, drop - 24, shine, 3)
-  for q = -1, 1, 2 do
-    D.blob({q * (w - 9), drop - 17, q * (w + 5), drop - 15, q * (w + 8), drop, q * (w + 5), drop + 15, q * (w - 9), drop + 17}, cup, pad, 2.4)
-    D.ellipse(q * (w - 9), drop, 6, 17, pad)
+  D.push()
+  if fit.ear_cans then
+    local face = fit.face or {0, 0}
+    if p then D.translate(p.face_x * face[1] * 0.45, p.face_y * face[2] * 0.45) end
+    local top = drop - 13
+    local over = 2 * (min(-18, top - 14) - arch) - top
+    D.curve(-w, top, 0, over, w, top, band, 8)
+    D.curve(-w + 3, top - 3, 0, over - 2, w - 3, top - 3, shine, 3)
+    for q = -1, 1, 2 do
+      D.push()
+      D.translate(q * w, drop)
+      D.ellipse(0, 0, 16, 16.5, pad)
+      D.ellipse(0, -0.5, 12.5, 13, cup)
+      D.ellipse(-4, -5, 4.5, 3, 0xFFFFFF40)
+      if on_cup then on_cup(q) end
+      D.pop()
+    end
+  elseif arch > 0 then   -- over something tall, like eye bumps: up from the cups, then a round top
+    local peak = (drop - 10) * 0.5 + (-drop - 18 - arch) * 0.5 + arch * 0.16
+    local top = (peak - (drop - 10) * 0.25) / 0.75
+    D.bezier(-w, drop - 10, -w * 0.92, top, w * 0.92, top, w, drop - 10, band, 8)
+    D.bezier(-w + 4, drop - 24, -w * 0.86, top + 14, w * 0.86, top + 14, w - 4, drop - 24, shine, 3)
   end
+  if not fit.ear_cans then
+    if arch <= 0 then
+      D.curve(-w, drop - 10, 0, -drop - 18 - arch, w, drop - 10, band, 8)
+      D.curve(-w + 4, drop - 24, 0, -drop - 4 - arch, w - 4, drop - 24, shine, 3)
+    end
+    for q = -1, 1, 2 do
+      D.push()
+      D.translate(q * w, drop)
+      D.blob({q * -9, -17, q * 5, -15, q * 8, 0, q * 5, 15, q * -9, 17}, cup, pad, 2.4)
+      D.ellipse(q * -9, 0, 6, 17, pad)
+      if on_cup then on_cup(q) end
+      D.pop()
+    end
+  end
+  D.pop()
 end
 
 -- Points along joined quadratic curves: a start, then {control x, y, end x, y} for each
@@ -224,7 +263,15 @@ A.list = {
   end},
   {id = "cans", name = "Headphones", slot = "head", price = 100, cans = true, icon = {0, -22},
     colors = shades({id = "red", name = "Red", fill = 0xE0584FFF}, "yellow", "teal", "blue", "pink", "white"), draw = function(D, p, fit, c)
-    headphones(D, fit, 0x4A525AFF, 0x8C959EFF, c.fill, 0x2F363CFF)
+    headphones(D, fit, 0x4A525AFF, 0x8C959EFF, c.fill, 0x2F363CFF, p)
+  end},
+  {id = "earbuds", name = "Earbuds", slot = "head", price = 80, small = true, buds = true, icon = {0, -14, 1.6}, draw = function(D, p, fit, c, side)
+    D.rotate(-side * 0.3)   -- the stem leans out
+    D.blob({-3.6, 2, 3.6, 2, 3.3, 17, 0, 19.5, -3.3, 17}, 0xF4F5F7FF, 0xB9BEC6FF, 1.4)
+    D.ellipse(0, 18, 2.6, 1.6, 0xC9CDD3FF)
+    D.ellipse(-side * 1.2, 0, 7.6, 6.8, 0xFFFFFFFF, 0xB9BEC6FF, 1.4)
+    D.ellipse(-side * 3.6, 0.4, 2.6, 2.2, 0x6B717BFF)   -- the speaker, in the ear
+    D.ellipse(side * 2.2, -2.6, 2, 1.4, 0xFFFFFFFF)
   end},
   {id = "flower", name = "Flower", slot = "head", price = 40, small = true, icon = {-22, -16},
     colors = shades({id = "white", name = "White", fill = 0xFFFFFFFF, edge = 0xE3C7D6FF}, "pink", "red", "orange", "blue", "purple"), draw = function(D, p, fit, c)
@@ -382,8 +429,7 @@ A.list = {
     D.ellipse(0, -15, 6.8, 6.8, p.doze < 0.5 and 0xFFF9D8FF or 0xA9A78EFF)
   end},
   {id = "gold_cans", name = "Golden headphones", slot = "head", cans = true, icon = {0, -22}, draw = function(D, p, fit)
-    headphones(D, fit, 0xD9A02EFF, 0xFFF0B8FF, 0xF6C94FFF, 0x6B4A12FF)
-    for q = -1, 1, 2 do D.shape(star(q * (fit.cans + 1), fit.cans_y, 5.5, 0.5), 0xFFF6D0FF, nil, nil, true) end
+    headphones(D, fit, 0xD9A02EFF, 0xFFF0B8FF, 0xF6C94FFF, 0x6B4A12FF, p, function(q) D.shape(star(q, 0, 5.5, 0.5), 0xFFF6D0FF, nil, nil, true) end)
   end},
 
   {id = "round_glasses", name = "Round glasses", slot = "eyes", price = 40,
@@ -1463,12 +1509,13 @@ end
 local NONE = {}
 
 -- Studio headphones for recording, put on from above. on: 0 off .. 1 on
-local function studio(D, fit, on)
+local function studio(D, fit, on, p)
   D.push()
   D.translate(0, -34 * (1 - on))
   D.scale(0.75 + 0.25 * on)
-  headphones(D, fit, 0x2F363CFF, 0x8C959EFF, 0x66717CFF, 0x24292EFF)
-  for q = -1, 1, 2 do D.ellipse(q * (fit.cans + 2), fit.cans_y, 2.6, 3.4, 0xFF5A4FFF) end   -- recording light
+  headphones(D, fit, 0x2F363CFF, 0x8C959EFF, 0x66717CFF, 0x24292EFF, p, function(q)
+    D.ellipse(q * 2, 0, 2.6, 3.4, 0xFF5A4FFF)   -- recording light
+  end)
   D.pop()
 end
 
@@ -1486,6 +1533,27 @@ end
 local function real_hat(id)
   local item = A.by_id[id or ""]
   return item ~= nil and not item.small and not item.cans
+end
+
+-- Earbuds, one in each ear at fit.buds, put away for the studio headphones and the nightcap
+local function earbuds(D, item, p, fit, size)
+  local at = fit.buds or {(fit.cans or 60) - 8, (fit.cans_y or 50) - 2, side = true}
+  local across = fit.turns and cos(p.yaw) or 1   -- a head that really turns takes them around with it
+  -- A drawn head turns by sliding its face: they go along, less in the ears than on the sides
+  local face, k = fit.face or {0, 0}, at.side and 0.75 or 0.45
+  local fx, fy = p.face_x * face[1] * k, p.face_y * face[2] * k
+  for side = -1, 1, 2 do
+    if fit.turns and (across < -0.2 or side * sin(p.yaw) > 0.3) then goto behind end
+    D.push()
+    local twitch = at.side and 0 or side < 0 and p.ear_l or p.ear_r   -- the ear swings from below
+    D.translate(side * at[1] * across + fx + twitch * 10, at[2] + fy - p.ear_perk * 4)
+    D.rotate(-side * (at[3] or 0) + twitch + p.face_x * 0.12)   -- more out, and leaning into the turn
+    local away = max(0, side * p.face_x)   -- the side turning away narrows
+    D.scale((at[4] or 1) * min(1, size) * (1 - away * (at.side and 0.35 or 0.2)), (at[4] or 1) * min(1, size))
+    item.draw(D, p, fit, item.color, side)
+    D.pop()
+    ::behind::
+  end
 end
 function A.hides_hair(worn, p)
   if p and p.cans >= 0.4 then return false end
@@ -1517,7 +1585,7 @@ function A.draw(D, worn, spot, p, char, c)
   local cans = item ~= nil and item.cans == true
   local size = 1   -- headwear shrinks away to make room
   if spot == "head" then
-    if p.cans > 0.04 and not cans then studio(D, fit, p.cans) end
+    if p.cans > 0.04 and not cans then studio(D, fit, p.cans, p) end
     local cap = p.cap * max(0, 1 - p.cans * 2.5)
     if cap > 0.04 then
       D.push()
@@ -1527,11 +1595,12 @@ function A.draw(D, worn, spot, p, char, c)
       D.pop()
     end
     size = 1 - p.cap * 2.5
-    if real_hat(worn.head) then size = min(size, 1 - p.cans * 2.5)
+    if real_hat(worn.head) or item and item.buds then size = min(size, 1 - p.cans * 2.5)
     elseif cans then size = max(size, p.cans) end
   end
   if spot == "hand" then size = p.held end   -- how far out it is
   if not item or size <= 0.02 then return end
+  if item.buds then return earbuds(D, item, p, fit, size) end
   D.push()
   if cans then   -- goes around the head, wherever hats sit
     D.scale(min(1, size))
@@ -1556,7 +1625,9 @@ function A.icon(D, item, p)
   D.translate(at[1], at[2] * (at[3] or 1))
   D.scale(at[3] or 1)
   if item.icon then D.scale(item.icon[3] or 1); D.translate(item.icon[1], item.icon[2]) end
-  item.draw(D, p, ICON_FIT, item.color)
+  if item.buds then
+    for side = -1, 1, 2 do D.push(); D.translate(side * 13, 0); item.draw(D, p, ICON_FIT, item.color, side); D.pop() end
+  else item.draw(D, p, ICON_FIT, item.color) end
   D.pop()
 end
 

@@ -21,7 +21,7 @@ return {
   nose = function(D, c)
     for q = -1, 1, 2 do D.ellipse(q * 5, -18, 1.7, 1.3, 0x33241FFF) end
   end,
-  fit = {cap = {-4, 5, 0.48}, head = {0, 10, 0.62}, eyes = {29, 12}, cans = 57, cans_y = 48, cans_arch = 56, halo = 34, mask = 24},
+  fit = {buds = {50, 44, side = true}, cap = {-4, 5, 0.48}, head = {0, 10, 0.62}, eyes = {29, 12}, cans = 57, cans_y = 48, cans_arch = 56, halo = 34, mask = 24},
   hands = {peer = {-33, -33, 46, -124}},
   extra = function(kit)
     return {

@@ -23,9 +23,9 @@ All in `Lib/Characters/`.
    ```
    It shows every pose, emote and skin, plus small sizes, using the real code. Fix anything it prints as leaving the canvas with `width` and `height`.
 5. **Check the graphics over its head**: `HEIGHT=19000 DevTools/ReaBuddy/sheet expressions out.png`. They sit above `top`.
-6. **Check it working**: `HEIGHT=19000 DevTools/ReaBuddy/sheet working out.png`. Headphones shouldn't cross the eyes (`fit.cans`, `cans_y`, `cans_arch`), and paws should meet when clapping.
+6. **Check it working**: `HEIGHT=19000 DevTools/ReaBuddy/sheet working out.png`. Headphones should sit over the ears, which comes from `fit.buds`, or for animals without ears on the sides without crossing the eyes (`fit.cans`, `cans_y`, `cans_arch`), and paws should meet when clapping.
 7. **Check it resting**: `HEIGHT=19000 DevTools/ReaBuddy/sheet resting out.png`. The nightcap shouldn't cover an eye (`fit.cap`), and the blanket should cover the feet (`fit.blanket`).
-8. **Check it wearing things**: `HEIGHT=88000 DevTools/ReaBuddy/sheet outfits out.png`. Adjust with `fit`.
+8. **Check it wearing things**: `HEIGHT=88000 DevTools/ReaBuddy/sheet outfits out.png`. Adjust with `fit`. Earbuds go in the ears (`fit.buds`): `HEADS=1 HEIGHT=3000 DevTools/ReaBuddy/sheet buds out.png` shows them close up.
 9. **Try it in REAPER**: `rt run ReaBuddy/ReaBuddy.lua`, then use the dev commands below.
 
 ### Polygons are checked in REAPER

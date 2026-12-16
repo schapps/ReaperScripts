@@ -3,6 +3,7 @@
 
 return {
   name = "Robot bear",
+  fit = {buds = {43, 6}},   -- earbuds, in the ear
   W = 52,
   skins = {
     {id = "ivory",    name = "Ivory",    case = 0xDDD8CCFF, accent = 0xF0642FFF, glow = 0x8FF3E8FF},

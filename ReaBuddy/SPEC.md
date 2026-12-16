@@ -114,7 +114,7 @@ Built (`Lib/Shop.lua`, right-click > Shop and wardrobe). It's one window for buy
 | What | Price | Notes |
 |---|---|---|
 | Buddies | 200 | The five bears are free, one per style |
-| Outfits | 30 to 150 | 100 pieces in five slots, each with its own tab: head, glasses, neck, back, held. Any character can wear any of them. Four are earned instead (see Milestones) |
+| Outfits | 30 to 150 | 103 pieces in five slots, each with its own tab: head, glasses, neck, back, held. Any character can wear any of them. Four are earned instead (see Milestones) |
 | Special skins | 150 to 500 | 12, from Midnight to Gold. One purchase unlocks it for every character |
 | Emotes | 40 to 120 | 10, of which Twirl and Wave are free |
 
@@ -124,6 +124,8 @@ Built (`Lib/Shop.lua`, right-click > Shop and wardrobe). It's one window for buy
 - Rainbow stays a level present and is never sold.
 - One emote is equipped at a time. Double-click does it, and so does Ctrl+click (Cmd on a Mac) when js_ReaScriptAPI is installed. A tooltip lists what clicks do.
 - A hat replaces a character's own hair or headwear. The flower, devil horns and angel halo don't, and they stay on while recording.
+- Earbuds go in each ear, at `fit.buds`, or on the sides of the head for animals without ears. They come out for the recording headphones and the nightcap.
+- Headphones, including the recording ones, go over ears on top of the head (`fit.ear_cans`, worked out from `fit.buds`), with the band over the top. Animals without ears and the dogs, whose ears hang down, wear them on the sides.
 - A day with five active hours earns roughly 300 points. These prices and the free bears are agreed for now (2026-12-12), to adjust after using it for a while.
 
 ## Windows

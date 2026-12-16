@@ -261,8 +261,9 @@ return function(species)
   end
 
   local arm = W + 12
-  local fit = {eyes = {21, 16}, cans = 63, cans_y = 44, back = {0, 1.05}}
+  local fit = {eyes = {21, 16}, cans = 63, cans_y = 44, back = {0, 1.05}, face = {9, 6}}
   for k, v in pairs(species.fit or {}) do fit[k] = v end
+  if fit.buds and not fit.buds.side and fit.ear_cans ~= false then fit.cans, fit.cans_y, fit.ear_cans = fit.buds[1] + 2, fit.buds[2] - 4, true end   -- headphones over the ears
   return {
     name = species.name,
     family = "Gearheads",
@@ -279,7 +280,7 @@ return function(species)
       wide    = {-arm - 18, -92, arm + 18, -92},
       dangle  = {-arm - 12, -50, arm + 12, -50},
       rub     = {-arm, -25, 26, HEAD_Y - 3},   -- right hand on an eye
-      cans    = {-fit.cans, HEAD_Y - 44 + fit.cans_y, fit.cans, HEAD_Y - 44 + fit.cans_y},   -- on headphones
+      cans    = {-fit.cans - (fit.ear_cans and 14 or 0), HEAD_Y - 44 + fit.cans_y, fit.cans + (fit.ear_cans and 14 or 0), HEAD_Y - 44 + fit.cans_y},   -- on headphones, from outside
       yawn    = {-arm - 14, -120, 24, -108},
       write   = {-36, -34, -3, -61},
       think   = {-36, -34, 30, -94},

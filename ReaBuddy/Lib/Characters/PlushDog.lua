@@ -28,7 +28,7 @@ return {
     D.blob({-7.5, -11.4, 0, -13.4, 7.5, -11.4, 6, -6, 0, -4, -6, -6}, 0x2B1F1FFF)
     D.ellipse(-2.4, -10.4, 2.2, 1.1, 0xFFFFFF70)
   end,
-  fit = {cans = 56},
+  fit = {cans = 56, ear_cans = false},   -- headphones over the floppy ears
   extra = function(kit)
     local blaze = kit.piece({-4, -37, 4, -37, 6, -18, 7, -2, 17, 12, -17, 12, -7, -2, -6, -18}, 31, 2, 8, 1.8)
     local tail = kit.piece({-6, 8, 20, 4, 40, -14, 48, -44, 44, -56, 35, -54, 30, -34, 16, -16, -6, -10}, 43, 3)

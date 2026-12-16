@@ -757,9 +757,10 @@ function M:update(dt, i)
     and not (self.cans_t and self.cans_t < CLAP_AFTER)
   q.held = i.holding and free and not asleep and 1 or 0
 
-  -- Propellers and keys: slow by themselves, fast when there's something going on
+  -- Propellers, keys, lights and fireworks: slow by themselves, faster with the music and when
+  -- it reacts. Not while it is carried or set down, which shakes things about enough already.
   if i.turning then
-    local speed = (i.recording or asleep) and 0 or (i.dragging or self.clip) and 13 or 0.7 + lv * 7
+    local speed = (i.recording or asleep) and 0 or self.clip and self.clip ~= "land" and not i.dragging and 13 or 0.7 + lv * 7
     self.turn_v = self.turn_v + (speed - self.turn_v) * (1 - exp(-dt * 3))
     self.turn = (self.turn + self.turn_v * dt) % (2 * pi)
   end

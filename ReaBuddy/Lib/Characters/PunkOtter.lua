@@ -19,7 +19,7 @@ return {
   },
   light_face = true,
   head = HEAD, eyes = {27, -9}, nose = {-14, 7, 14, 7, 9, 17, 0, 20, -9, 17}, mouth = 27, cat_mouth = 12,
-  fit = {head = {0, 3, 1}, halo = 14},
+  fit = {buds = {60, 18}, head = {0, 3, 1}, halo = 14},
   behind = function(D, c, p, P)
     for q = -1, 1, 2 do
       D.push()

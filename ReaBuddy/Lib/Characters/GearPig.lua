@@ -12,6 +12,7 @@ local PX, PY = COIL[#COIL - 1], COIL[#COIL]
 
 return {
   name = "Robot pig",
+  fit = {buds = {44, 0}},   -- earbuds, in the ear
   W = 52, width = 284, height = 302,
   skins = {
     {id = "pink", name = "Pink", case = 0xF4B5A9FF, shade = 0xCB887EFF, accent = 0xE06F6BFF, glow = 0xFFE0D2FF},

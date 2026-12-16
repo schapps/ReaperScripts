@@ -268,7 +268,13 @@ return function(s, dir, finishes)
       cans = {-60, -119, 60, -119}, yawn = {-66, -104, 21, -84},
     },
   }
+  char.fit.turns = true   -- earbuds go around with the head
+  if s.ear_pos then char.fit.buds = {ear[1] + 2, ear[2] + 40} end   -- in the ear
   for k, v in pairs(s.fit or {}) do char.fit[k] = v end
+  local fit = char.fit
+  if fit.buds and not fit.buds.side and fit.ear_cans ~= false then fit.cans, fit.cans_y, fit.ear_cans = fit.buds[1] + 2, fit.buds[2] - 4, true end   -- headphones over the ears
+  local out = fit.ear_cans and 14 or -2   -- on headphones, from outside
+  char.hands.cans = {-fit.cans - out, -169 + fit.cans_y, fit.cans + out, -169 + fit.cans_y}
   for k, v in pairs(s.hands or {}) do char.hands[k] = v end
 
   function char.colors(D, skin)

@@ -346,11 +346,12 @@ return function(species)
   }
   for spot, at in pairs(species.hands or {}) do hands[spot] = at end
 
-  local fit = {eyes = {species.eyes[1], 18}, cans = 62, cans_y = 46, back = {0, 1.2}}
+  local fit = {eyes = {species.eyes[1], 18}, cans = 62, cans_y = 46, back = {0, 1.2}, face = {6, 4}}
   for k, v in pairs(species.fit or {}) do fit[k] = v end
+  if fit.buds and not fit.buds.side and fit.ear_cans ~= false then fit.cans, fit.cans_y, fit.ear_cans = fit.buds[1] + 2, fit.buds[2] - 4, true end   -- headphones over the ears
 
   hands.rub = {-w - 4, -38, species.eyes[1] + 5, HEAD_Y + species.eyes[2] + 8}   -- right fist on an eye
-  hands.cans = {-fit.cans, HEAD_Y - 44 + fit.cans_y, fit.cans, HEAD_Y - 44 + fit.cans_y}   -- on headphones
+  hands.cans = {-fit.cans - (fit.ear_cans and 14 or 0), HEAD_Y - 44 + fit.cans_y, fit.cans + (fit.ear_cans and 14 or 0), HEAD_Y - 44 + fit.cans_y}   -- on headphones, from outside
 
   local function colors(D2, s)
     local dark = s.s or D2.mix(s.b, 0x2A1040FF, 0.32)
