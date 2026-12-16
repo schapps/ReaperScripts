@@ -130,9 +130,8 @@ return function(species)
     local open, happy = p.eye_open, p.eye_happy
     if happy > 0.5 then D.curve(-10 * s, 5 * s, 0, -13 * s, 10 * s, 5 * s, c.glow, 5 * s)
     elseif open < 0.22 then D.line({-10 * s, 3 * s, 10 * s, 3 * s}, c.glow, 4.6 * s)
-    elseif open > 1.12 then   -- wide: rings
-      D.ellipse(0, 0, 12 * s, 13 * s, c.glow)
-      D.ellipse(p.face_x * 3 * s, p.face_y * 3 * s, 5.5 * s, 6.5 * s, SCREEN)
+    elseif open > 1.12 then   -- wide: a bigger solid oval. Screen eyes never get pupils
+      D.ellipse(0, 0, 11.5 * s, 14 * s, c.glow)
     else   -- a block that lowers from the top
       local h = 23 * min(1, open)
       D.shape({-9 * s, (11.5 - h) * s, 9 * s, (11.5 - h) * s, 9 * s, 11.5 * s, -9 * s, 11.5 * s}, c.glow)

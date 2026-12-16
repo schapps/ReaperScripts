@@ -1,6 +1,6 @@
 -- @description ReaBuddy
 -- @author Stephen Schappler
--- @version 0.10.2
+-- @version 0.10.3
 -- @about
 --   # ReaBuddy
 --
@@ -24,6 +24,7 @@
 --   [nomain] Lib/*.lua
 --   [nomain] Lib/Characters/*.lua
 -- @changelog
+--   12/16/26 v0.10.3 - Robots' eyes stay solid when startled or picked up: no more pupils.
 --   12/15/26 v0.10.2 - Added the Burlap skin: warm brown, with a coarse woven texture.
 --   12/15/26 v0.10.2 - Everything now earns three times as many points. Levels come at the same pace.
 --   12/15/26 v0.10.1 - The galactic wrench has a new shape: a long shaft, a loop grip, and a wide toothed head.
