@@ -1,6 +1,6 @@
 -- @description ReaBuddy
 -- @author Stephen Schappler
--- @version 0.10.7
+-- @version 0.10.8
 -- @about
 --   # ReaBuddy
 --
@@ -24,6 +24,7 @@
 --   [nomain] Lib/*.lua
 --   [nomain] Lib/Characters/*.lua
 -- @changelog
+--   12/16/26 v0.10.8 - Buddies in the shop show the skin they'll come back in, not always their first one.
 --   12/16/26 v0.10.7 - New wig: Soldier spikes (120 points), one big spike sweeping up to the side, with smaller ones flaring out, in six hair colors. Ears poke through it.
 --   12/16/26 v0.10.7 - New wig: Huntress braids (120 points), a big wavy mane with two beaded braids, in six hair colors.
 --   12/16/26 v0.10.7 - The singing blob floats up where the little ghost does, so held items don't hide it.
@@ -325,6 +326,12 @@ shop = dofile(script_dir .. "Lib/Shop.lua")(ctx, ImGui, theme, {
   characters = Characters, accessories = Accessories, motion = Motion, progress = progress,
   newdraw = function() return dofile(script_dir .. "Lib/Draw.lua")(ImGui) end,
   now = function() return {char = char_id, skin = skin.id, worn = worn_items, emote = emote} end,
+  skin_of = function(id)   -- the skin a character goes back to, for its picture
+    if id == char_id then return skin.id end
+    local want = reaper.GetExtState(EXT, "skin_" .. id)
+    for _, s in ipairs(Characters[id].skins) do if s.id == want and not locked(s) then return s.id end end
+    return Characters[id].skins[1].id
+  end,
   dyed = dyed, dye = dye,
   typing = function(on)
     ImGui.SetConfigVar(ctx, ImGui.ConfigVar_Flags, on and ImGui.ConfigFlags_None or ImGui.ConfigFlags_NoKeyboard)

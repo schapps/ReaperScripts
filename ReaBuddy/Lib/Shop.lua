@@ -124,7 +124,7 @@ return function(ctx, ImGui, theme, host)
     if not pic then pic = {D = host.newdraw()}; pictures[item.key] = pic end
     local D = pic.D
     local state = ("%.1f %.1f %s %s"):format(x, y, item.kind == "skin" and item.char or item.kind == "emote" and now.char or "",
-      item.kind == "emote" and now.skin or item.kind == "loadout" and progress.look(item.look)
+      item.kind == "emote" and now.skin or item.kind == "char" and host.skin_of(item.id) or item.kind == "loadout" and progress.look(item.look)
       or item.colors and host.dyed(item.id) or "")
     if pic.state == state then D.replay(dl) return end
     if not pic.state and spent > 0.015 then return end
@@ -151,7 +151,8 @@ return function(ctx, ImGui, theme, host)
     else
       local id = item.kind == "char" and item.id or item.char or now.char
       local char = Characters[id]
-      local skin = item.kind == "skin" and skin_by_id(char, item.id) or item.kind == "emote" and skin_by_id(char, now.skin) or char.skins[1]
+      local skin = item.kind == "skin" and skin_by_id(char, item.id) or item.kind == "emote" and skin_by_id(char, now.skin)
+        or item.kind == "char" and skin_by_id(char, host.skin_of(id)) or char.skins[1]   -- a character in the skin it'll come back in
       local scale = min((h - 6) / (40 - char.top), w / 214)
       D.translate(x + w / 2, y + h - 12 * scale)
       D.scale(scale)
@@ -177,7 +178,7 @@ return function(ctx, ImGui, theme, host)
       local l = selected.look
       return {char = l.char, skin = l.skin, worn = l.worn}
     end
-    if selected.kind == "char" and selected.id ~= now.char then t.char, t.skin = selected.id, nil
+    if selected.kind == "char" and selected.id ~= now.char then t.char, t.skin = selected.id, host.skin_of(selected.id)
     elseif selected.kind == "skin" then t.skin = selected.id
     elseif selected.kind == "wear" then t.worn[selected.slot] = selected.id and host.dyed(selected.id)
     elseif selected.kind == "emote" then t.emote = selected.id end
