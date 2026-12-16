@@ -17,7 +17,7 @@ local PARTY_OVER = 5          -- shorter renders get a short cheer
 local PARTY_EVERY = 60        -- and so do ones right after a party, like a render queue
 local CURIOUS_AFTER, CURIOUS_EVERY = 2.5, 45
 local CLAP_OVER = 5           -- seconds of recording, the same as for points
-local FOCUS_EDITS, FOCUS_WITHIN, FOCUS_FOR = 20, 60, 20   -- this many edits in this long, until this long without one
+local FOCUS_EDITS, FOCUS_WITHIN, FOCUS_FOR = 20, 60, 8   -- this many edits in this long, until this long without one
 local SWEAT_AFTER, SWEAT_EVERY = 6, 40
 local RUB_EVERY, NOD_EVERY = {180, 360}, {240, 480}   -- late at night, somewhere between these
 

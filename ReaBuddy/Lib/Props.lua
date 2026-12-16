@@ -229,6 +229,38 @@ Props.split = {
   end,
 }
 
+-- A keyboard held in front, for mashing at during lots of quick edits. Keys under a paw
+-- that's down on them light up.
+local CASE, CASE_EDGE, KEY, KEY_TOP, KEY_LIT = 0x3A3F47FF, 0x1E2228FF, 0x5A616CFF, 0xDDE2E8FF, 0x7FD8FFFF
+Props.focus = {
+  front = function(D, p)
+    D.translate(0, -29)
+    D.scale(p.prop)
+    D.shape({-45, -14, 45, -14, 51, 14, -51, 14}, CASE, CASE_EDGE, 1.8)   -- tipped toward us
+    D.line({-50, 12.4, 50, 12.4}, 0x00000050, 2.6)
+    local down = {}
+    for _, h in ipairs({{p.hand_lx, p.hand_ly}, {p.hand_rx, p.hand_ry}}) do
+      if h[2] > -34 then down[#down + 1] = h[1] end
+    end
+    local function key(x0, y0, x1, y1, wide)
+      local lit = false
+      if not wide then for _, x in ipairs(down) do if x > x0 - 2 and x < x1 + 2 then lit = true end end end
+      D.shape({x0, y0 + 1.4, x1, y0 + 1.4, x1, y1 + 1.4, x0, y1 + 1.4}, KEY)
+      D.shape({x0, y0, x1, y0, x1, y1, x0, y1}, lit and KEY_LIT or KEY_TOP)
+    end
+    for row = 0, 2 do
+      local y, w = -10.5 + row * 6.2, 43 + row * 1.5
+      for k = 0, 9 do
+        local x = -w + 1.5 + k * (2 * w - 3) / 10
+        key(x + 0.6, y, x + (2 * w - 3) / 10 - 0.6, y + 4.4)
+      end
+    end
+    key(-46, 8.4, -28, 11.6, true)
+    key(-25, 8.4, 25, 11.6, true)   -- space bar
+    key(28, 8.4, 46, 11.6, true)
+  end,
+}
+
 -- The thumb of a thumbs up, on top of the right paw. c.thumb = {color, ink, ink width}
 function Props.thumb(D, spot, p, c)
   if spot ~= "hand" or p.thumb < 0.05 then return end

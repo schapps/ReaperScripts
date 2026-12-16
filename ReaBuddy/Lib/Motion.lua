@@ -38,7 +38,7 @@ M.REST = {
   peer = 0,                -- looking through a magnifying glass
   thumb = 0,               -- right paw gives a thumbs up
   cans = 0,                -- recording headphones: 0 off, 1 on
-  sleeves = 0, focus = 0,  -- rolled-up sleeves, and concentrating: brows down a little
+  focus = 0,               -- concentrating: brows down a little
   doze = 0,                -- asleep or nodding off
   cap = 0, blanket = 0,    -- nightcap on, tucked in
   held = 1,                -- how far out the held accessory is: put away while the paw is busy
@@ -73,7 +73,7 @@ local SPRING = {
   ear_perk = {20, 0.42}, ear_l = {24, 0.35}, ear_r = {24, 0.35},
   head_tilt = {9, 0.65}, lean = {10, 0.45}, squash = {20, 0.38},
   face_x = {10, 1}, face_y = {10, 1}, puff = {16, 0.5}, prop = {17, 0.5}, peer = {16, 1}, thumb = {22, 0.6},
-  cans = {15, 0.75}, sleeves = {12, 0.6}, focus = {14, 1},
+  cans = {15, 0.75}, focus = {14, 1},
   doze = {6, 1}, cap = {11, 0.6}, blanket = {8, 0.75},
   glass = {15, 0.6}, calm = {8, 1}, tip = {11, 0.5},
   flag1 = {19, 0.5}, flag2 = {19, 0.5}, flag3 = {19, 0.5}, flag_up = {15, 0.7},
@@ -286,22 +286,27 @@ function ACTS.await(self, q, n, dt)
   q.head_y = q.head_y + 2
 end
 
--- Lots of quick edits: rolls up its sleeves and works along, a few taps for every edit
+-- Lots of quick edits: takes out a keyboard and mashes away at it, squinting. Each edit
+-- sets it off hard for a moment; in between, its paws rest on the keys.
 function ACTS.focus(self, q, n, dt, i)
   local s = self.spots.gift
-  if i.edited then self.tap = 0.7 end
+  if i.edited then self.tap = 0.9 end
   self.tap = max(0, (self.tap or 0) - dt)
-  q.sleeves, q.focus = n > 0.25 and 1 or 0, 1
-  q.smile, q.ear_perk, q.eye_open = 0.45, 0.2, min(q.eye_open, 0.98)
-  q.face_x, q.face_y = q.face_x * 0.3, 0.6
-  q.head_y = q.head_y + 2
-  if n < 0.7 then hands(q, {s[1] + 8, s[2] - 4, s[1] + 4, s[2] - 18})        -- one sleeve
-  elseif n < 1.4 then hands(q, {s[3] - 4, s[4] - 18, s[3] - 8, s[4] - 4})    -- and the other
-  else
-    local w = self.tap > 0 and sin(self.t * 15) * 6 or 0
-    hands(q, {s[1] + 10, s[2] - 4 + w, s[3] - 10, s[4] - 4 - w})
-    q.head_tilt = q.head_tilt + w * 0.004
-  end
+  q.focus, q.brow = 1, 0
+  q.smile, q.ear_perk = 0.1, 0.15
+  q.eye_open = min(q.eye_open, 0.64)   -- squinting at it
+  q.face_x, q.face_y = q.face_x * 0.3, 0.8
+  q.head_y = q.head_y + 3
+  local y = s[2] + 7   -- paws on the keys
+  if n < 0.45 then hands(q, {s[1] + 8, y, s[3] - 8, y}); return end
+  local hard = self.tap > 0 and 1 or 0
+  local speed = 14 + 10 * hard
+  local l = max(0, sin(self.t * speed)) * 11 * hard   -- up off the keys
+  local r = max(0, sin(self.t * speed + 2.4)) * 11 * hard
+  local roam = sin(self.t * 2.1) * 7 * hard
+  hands(q, {s[1] + 10 + roam, y - l, s[3] - 10 + roam * 0.7, y - r})
+  q.head_tilt = q.head_tilt + sin(self.t * speed * 0.5) * 0.025 * hard
+  q.squash = q.squash + (l + r) * 0.0018
 end
 
 -- Holds out a present until it's opened, with a little shake now and then
@@ -811,7 +816,7 @@ local REACH = {
   lean = 170, head_tilt = 60, squash = 170, spin = 80, yaw = 60, breath = 1.2, face_x = 8, face_y = 6,
   eye_open = 10, eye_happy = 14, brow = 8, mouth_open = 20, smile = 5, blush = 6, tear = 4,
   ear_perk = 8, ear_l = 22, ear_r = 22, feet_drop = 40, feet_swing = 45, puff = 6,
-  peer = 40, prop = 45, thumb = 20, cans = 45, sleeves = 30, focus = 10, doze = 25, held = 60, turn = 12, cap = 50, blanket = 70, ink = 30, level = 25, roll = 8,
+  peer = 40, prop = 45, thumb = 20, cans = 45, focus = 10, doze = 25, held = 60, turn = 12, cap = 50, blanket = 70, ink = 30, level = 25, roll = 8,
   glass = 60, sand = 40, calm = 20, flip = 90, tip = 50, flag1 = 70, flag2 = 70, flag3 = 70, flag_up = 45, flag_grip = 20,
 }
 

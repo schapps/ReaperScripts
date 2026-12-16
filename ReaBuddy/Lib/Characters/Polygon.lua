@@ -64,7 +64,7 @@ return function(s, dir, finishes)
     return 0
   end
 
-  local function build(c, sleeves, hat)
+  local function build(c, hat)
     local shiny = c.head.shiny
     local m = R.mesh(shiny and 0.85)
     local function on(bone, lift) m.bone, m.lift = bone, lift end
@@ -100,9 +100,8 @@ return function(s, dir, finishes)
     if s.ear then for q = -1, 1, 2 do on(q < 0 and EAR_L or EAR_R, HEAD_Y - ear[2]); s.ear(m, c, q, R) end end
     if s.fold then on(JAW, HEAD_Y - ear[2] + s.fold[1]); s.folded(m, c) end
     local first = #m.d // 36
-    local upper = sleeves and {0.43, 0.58, 0.72} or c.arms
-    local cuff = sleeves and {0.89, 0.93, 0.96} or c.arms
-    local arm = s.flippers and {{10, upper}, {12.5, upper, 0.6}, {12, cuff, 0.5}, {7, c.paw, 0.5}} or {{11.5, upper}, {11.5, upper}, {11, not sleeves and c.arms.limb or cuff}, {10, c.paw}}
+    local upper = c.arms
+    local arm = s.flippers and {{10, upper}, {12.5, upper, 0.6}, {12, upper, 0.5}, {7, c.paw, 0.5}} or {{11.5, upper}, {11.5, upper}, {11, c.arms.limb}, {10, c.paw}}
     for i, y in ipairs({66, 56, 46, 38}) do arm[i][4] = y end
     for _, bone in ipairs({ARM_L, ARM_R}) do m:limb(arm, 7, bone) end
     local model = R.model(m.d, first)
@@ -243,7 +242,7 @@ return function(s, dir, finishes)
       local x, y = q < 0 and p.hand_lx or p.hand_rx, -(q < 0 and p.hand_ly or p.hand_ry)
       local sx, sy, sz, z = q * 33, 66, 6, reach(x, y)
       local long = sqrt((x - sx) ^ 2 + (y - sy) ^ 2 + (z - sz) ^ 2)
-      local bow = max(3, 24 - long * 0.3)
+      local bow = min(max(3, 24 - long * 0.3), long * 3)   -- a short arm can only bend so far
       local cx, cy, cz = (sx + x) / 2 + q * bow, (sy + y) / 2 - 5, (sz + z) / 2 + 2
       for _, t in ipairs({0, 0.36, 0.64, 0.94}) do
         local u = 1 - t
@@ -320,10 +319,10 @@ return function(s, dir, finishes)
 
   function char.draw(D, c, p, with_shadow, attach)
     local l = look(c)
-    local sleeves, hat = p.sleeves > 0.5, s.tuft ~= nil and c.hat == true
-    local which = (sleeves and 1 or 0) + (hat and 2 or 0)
+    local hat = s.tuft ~= nil and c.hat == true
+    local which = hat and 2 or 0
     local model = l.models[which]
-    if not model then model = build(l.c, sleeves, hat); l.models[which] = model end
+    if not model then model = build(l.c, hat); l.models[which] = model end
     local bones, root = pose_bones(p)
 
     local scale, x0, y0, px = start(D)

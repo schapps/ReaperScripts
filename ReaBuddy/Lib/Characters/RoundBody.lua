@@ -47,7 +47,7 @@ local function draw_eye(D, c, p, x, y, side)
     local top = y - ry + 2 * ry * (1 - open) * 0.92
     D.push()
     D.translate(x, y)
-    D.rotate(side * 0.3 * min(1, (1 - open) * 2.5))
+    D.rotate(side * (0.3 - 0.75 * p.focus) * min(1, (1 - open) * 2.5))   -- sleepy droop, or a determined squint
     D.ellipse_cut(0, 0, rx, ry, top - y, c.eye)
     D.curve(-8, top - y + 1.5, 0, top - y - 2.5, 8, top - y + 1.5, c.line, 2.6)
     D.pop()
@@ -184,10 +184,9 @@ local function draw_arms(D, c, p, raised)
       local sx, sy = side * 33, -64
       -- The elbow bows outward, less as the arm stretches out
       local reach = math.sqrt((x - sx) ^ 2 + (y - sy) ^ 2)
-      local bow = max(3, 24 - reach * 0.3)
+      local bow = min(max(3, 24 - reach * 0.3), reach * 3)   -- a short arm can only bend so far
       local cx, cy = (sx + x) / 2 + side * bow, (sy + y) / 2 + 5
       D.limb(sx, sy, cx, cy, x, y, 11, c.arms, c.line, 2.6)
-      D.sleeve(sx, sy, cx, cy, x, y, 11.5, p.sleeves, c.line, 2.6)
       if c.sock then   -- the last part of the same curve
         local t = 0.62
         local ax, ay, bx, by = sx + (cx - sx) * t, sy + (cy - sy) * t, cx + (x - cx) * t, cy + (y - cy) * t

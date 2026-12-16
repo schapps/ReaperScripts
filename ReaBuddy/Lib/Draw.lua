@@ -259,24 +259,6 @@ return function(ImGui)
     end
   end
 
-  -- A rolled-up shirt sleeve over the top of a limb on the same curve, with a thick cuff.
-  -- amount: 0 none .. 1 rolled up
-  local SHIRT, CUFF, SEAM = 0x6E93B8FF, 0xE3ECF4FF, 0x33496AFF
-  function D.sleeve(x0, y0, cx, cy, x1, y1, r, amount, ink, w)
-    if amount < 0.05 then return end
-    ink, w = ink or SEAM, w or 2
-    local t = 0.5 * math.min(1.1, amount)
-    local ax, ay = x0 + (cx - x0) * t, y0 + (cy - y0) * t
-    local bx, by = cx + (x1 - cx) * t, cy + (y1 - cy) * t
-    local x, y = ax + (bx - ax) * t, ay + (by - ay) * t
-    local l = math.max(0.01, math.sqrt((bx - ax) ^ 2 + (by - ay) ^ 2))
-    local nx, ny = -(by - ay) / l * (r + 0.6), (bx - ax) / l * (r + 0.6)
-    D.limb(x0, y0, ax, ay, x, y, r, SHIRT, ink, w)
-    local k = 1 + w * 0.5 / r
-    D.line({x - nx * k, y - ny * k, x + nx * k, y + ny * k}, ink, 7.5 + w)
-    D.line({x - nx, y - ny, x + nx, y + ny}, CUFF, 7.5)
-  end
-
   -- A picture made of pixels, for Raster.lua. It's w x h, from x0,y0 to x1,y1 on screen, and
   -- fill(array) supplies the pixels (0xRRGGBBAA). key: 1, 2... for each one in a drawing
   local pictures = {}

@@ -1,6 +1,6 @@
 -- @description ReaBuddy
 -- @author Stephen Schappler
--- @version 0.10.3
+-- @version 0.10.4
 -- @about
 --   # ReaBuddy
 --
@@ -24,6 +24,9 @@
 --   [nomain] Lib/*.lua
 --   [nomain] Lib/Characters/*.lua
 -- @changelog
+--   12/16/26 v0.10.4 - Lots of quick edits: it now squints and mashes at a keyboard instead of rolling up its sleeves.
+--   12/16/26 v0.10.4 - Fixed arms flashing into long spikes for a frame when petted.
+--   12/16/26 v0.10.4 - Rapid edits, like splitting over and over, now each count toward it, and it puts the keyboard away 8 seconds after the last edit.
 --   12/16/26 v0.10.3 - Robots' eyes stay solid when startled or picked up: no more pupils.
 --   12/15/26 v0.10.2 - Added the Burlap skin: warm brown, with a coarse woven texture.
 --   12/15/26 v0.10.2 - Everything now earns three times as many points. Levels come at the same pace.

@@ -102,9 +102,8 @@ return function(species)
       if (y < -78) == raised then
         local sx, sy = side * (W - 3), -66
         local reach = math.sqrt((x - sx) ^ 2 + (y - sy) ^ 2)
-        local bow = max(6, 36 - reach * 0.3)
+        local bow = min(max(6, 36 - reach * 0.3), reach * 3)   -- a short arm can only bend so far
         hose(D, sx, sy, (sx + x) / 2 + side * bow, (sy + y) / 2 + 3, x, y, 9)
-        D.sleeve(sx, sy, (sx + x) / 2 + side * bow, (sy + y) / 2 + 3, x, y, 8, p.sleeves, DARK, 2)
         D.ellipse(x, y, 10, 10, c.accent)
         D.ellipse(x, y, 4, 4, DARK)
       end

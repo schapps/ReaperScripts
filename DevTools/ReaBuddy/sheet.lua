@@ -73,7 +73,7 @@ local POSES = {
   {"Thumbs up", clip = "thumbs", hold = 0.5}, {"Nod", clip = "nod", hold = 0.5}, {"Render: watching", secs = 2, i = {activity = "await"}},
   {"Proud 12%", clip = "proud", hold = 0.12}, {"Proud 25%", clip = "proud", hold = 0.25}, {"Proud 90%", clip = "proud", hold = 0.9},
   {"Recording", secs = 2, i = {recording = true}}, {"Putting them on", secs = 0.2, i = {recording = true}}, {"Taking them off", secs = 2.3, i = {recording = true}, stop = 2},
-  {"Clap, together", clip = "clap", hold = 0.38}, {"Clap, apart", clip = "clap", hold = 0.45}, {"Rolling up sleeves", secs = 0.65, i = {activity = "focus"}}, {"Focused", secs = 3, i = {activity = "focus"}},
+  {"Clap, together", clip = "clap", hold = 0.38}, {"Clap, apart", clip = "clap", hold = 0.45}, {"Taking out the keyboard", secs = 0.3, i = {activity = "focus"}}, {"Focused", secs = 3, i = {activity = "focus"}}, {"Mashing", secs = 3.05, i = {activity = "focus", edited = true}},
   {"Asleep", secs = 4, i = {asleep = true}, still = true}, {"Stretch", clip = "stretch", hold = 0.36}, {"Stretch, other side", clip = "stretch", hold = 0.58},
   {"Pajamas", secs = 2, i = {sleepy = 0.55, cap = true}}, {"Rubs an eye", clip = "rub", hold = 0.5, i = {sleepy = 0.55, cap = true}},
   {"Nods off", clip = "nodoff", hold = 0.62, i = {sleepy = 0.85, cap = true}}, {"Catches itself", clip = "nodoff", hold = 0.72, i = {sleepy = 0.85, cap = true}}, {"Wide awake, honest", clip = "nodoff", hold = 0.82, i = {sleepy = 0.85, cap = true}},
@@ -329,9 +329,11 @@ if id == "working" or id == "resting" then   -- everyone, recording and editing,
   local HAT, FLOWER = {head = "crown", eyes = "shades"}, {head = "flower", neck = "scarf"}
   for _, cid in ipairs(Characters.order) do
     char = Characters[cid]
-    for k, o in ipairs(id == "resting" and {{"Asleep", nil, "zzz"}, {"Stretch"}, {"Stretch, other side", nil, "tea"}, {"Pajamas", HAT}, {"Rubs an eye"}, {"Nods off", nil, "zzz"}, {"Catches itself", nil, "surprise"}, {"Wide awake, honest"}, {"Sleepy dance"}, {"Tucked in", nil, "zzz"}} or {{"Recording"}, {"Recording", HAT}, {"Recording", FLOWER}, {"Putting them on"}, {"Taking them off", HAT}, {"Clap, together"}, {"Clap, apart"}, {"Rolling up sleeves"}, {"Focused"}, {"Focused", nil, "sweat"}}) do
+    if os.getenv("CHAR") and not cid:find(os.getenv("CHAR")) then goto skip end   -- CHAR=bear: those with it in their id
+    for k, o in ipairs(id == "resting" and {{"Asleep", nil, "zzz"}, {"Stretch"}, {"Stretch, other side", nil, "tea"}, {"Pajamas", HAT}, {"Rubs an eye"}, {"Nods off", nil, "zzz"}, {"Catches itself", nil, "surprise"}, {"Wide awake, honest"}, {"Sleepy dance"}, {"Tucked in", nil, "zzz"}} or {{"Recording"}, {"Recording", HAT}, {"Recording", FLOWER}, {"Putting them on"}, {"Taking them off", HAT}, {"Clap, together"}, {"Clap, apart"}, {"Taking out the keyboard"}, {"Focused"}, {"Mashing"}, {"Focused", nil, "sweat"}}) do
       put(k == 1 and char.name or o[1], (draw(pose[o[1]], char.skins[1], o[2], o[3])), 0.6)
     end
+    ::skip::
   end
   local f = assert(io.open(out_path, "w")); f:write(table.concat(html)); f:close()
   for _, p in ipairs(problems) do print("  ! " .. p) end

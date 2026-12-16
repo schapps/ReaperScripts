@@ -117,10 +117,9 @@ return function(species)
       if (y < -84) == raised then
         local sx, sy = q * (w - 1), -75
         local reach = sqrt((x - sx) ^ 2 + (y - sy) ^ 2)
-        local bow = max(5, 46 - reach * 0.42)
+        local bow = min(max(5, 46 - reach * 0.42), reach * 3)   -- a short arm can only bend so far
         local ex, ey = (sx + x) / 2 + q * bow, (sy + y) / 2 + 2
         P.limb(sx, sy, ex, ey, x, y, q < 0 and c.b or c.s, 11)
-        if P.fine then D.sleeve(sx, sy, ex, ey, x, y, 8, p.sleeves, INK, 4) end
         -- Horns, when the fist goes up
         local up = max(0, min(1, (-104 - y) / 8)) * max(0, 1 - p.prop * 2)
         if up > 0.05 then

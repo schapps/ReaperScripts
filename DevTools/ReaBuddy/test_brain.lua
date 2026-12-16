@@ -92,9 +92,10 @@ end
 local at
 o, b = edit(19); is("not focused yet", b.activity, nil)
 o, b, at = edit(20); is("focused", b.activity, "focus"); is("no sweat yet", o.show, nil)
-is("sweat", run({{at + 7, {}}}, b).show, "sweat"); is("not again soon", run({{at + 15, {}}}, b).show, nil)
-run({{at + 19, {}}}, b); is("still focused", b.activity, "focus")
-run({{at + 20, {}}}, b); is("relaxes", b.activity, nil)
+is("sweat", run({{at + 7, {}}}, b).show, "sweat"); is("not again soon", run({{at + 7.5, {edited = true}}}, b).show, nil)
+at = at + 7.5
+run({{at + 7.9, {}}}, b); is("still focused", b.activity, "focus")
+run({{at + 8, {}}}, b); is("relaxes", b.activity, nil)
 o, b = edit(19, 1, b, 100); is("starts counting again", b.activity, nil)
 o, b = edit(40, 4); is("slow edits don't count", b.activity, nil)
 o, b, at = edit(20); run({{at + 1, {tool = "notes"}}}, b); is("tool over focus", b.activity, "notes")

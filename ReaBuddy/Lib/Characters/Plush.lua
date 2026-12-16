@@ -314,9 +314,8 @@ return function(species)
       if (y < -62) == raised then
         local sx, sy = side * 27, -78
         local reach = math.sqrt((x - sx) ^ 2 + (y - sy) ^ 2)
-        local bow = max(4, 30 - reach * 0.28)
+        local bow = min(max(4, 30 - reach * 0.28), reach * 3)   -- a short arm can only bend so far
         draw_limb(D, arms[side], p.puff, sx, sy, (sx + x) / 2 + side * bow, (sy + y) / 2 + 2, x, y, 10, 12.5, c, c.arms)
-        D.sleeve(sx, sy, (sx + x) / 2 + side * bow, (sy + y) / 2 + 2, x, y, 12.5, p.sleeves)
       end
     end
   end

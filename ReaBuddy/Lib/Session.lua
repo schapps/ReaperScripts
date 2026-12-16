@@ -6,6 +6,7 @@ local S = {}
 S.__index = S
 
 local CHECK = 0.25   -- seconds between looking for a save
+local RUN_EVERY = 0.5   -- a run of changes counts again after this long, when not playing
 
 -- Clicking around changes the project too, but isn't editing. Either the undo point says so
 -- (in English), or there's no new one, and nothing but the selection is different.
@@ -63,9 +64,18 @@ function S:update(now)
     local dirty, change = reaper.IsProjectDirty(p) ~= 0, reaper.GetProjectStateChangeCount(p)
     local same = p == self.tab
     if same and change == self.change and self.dirty and not dirty then e.saved = true end
-    -- A long fader move or automation being written changes it constantly, and is one edit
+    -- Quick edits in a row change it at every check too, so a run of changes counts once at
+    -- the start, then again for each new undo point or track or item count, or every
+    -- RUN_EVERY. Automation written during playback changes it constantly: only the first counts.
     local moving = same and change ~= self.change
-    if moving and not self.moving and not self:only_selected(p) then e.edited = true end
+    if moving then
+      local undo, size = self.undo, self.size
+      if not self:only_selected(p) then
+        local new = self.undo ~= undo or self.size ~= size
+        local again = now - (self.edit_t or -1e9) >= RUN_EVERY and self.play & 1 == 0
+        if not self.moving or new or again then e.edited, self.edit_t = true, now end
+      end
+    end
     self.moving = moving
     -- More markers than before, which scripts can add without changing the count above.
     -- Opening a project into this tab brings its own.

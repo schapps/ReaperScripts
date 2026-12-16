@@ -46,7 +46,7 @@ What's built and what's still to come is under "Development phases".
 | Render ends | Confetti and a proud dance |
 | Marker or region added | Plants a flag; the next few pop up next to it |
 | Focus timer | Turns over an hourglass, stretches when a round is done and waves when the break is over |
-| Lots of edits in a short time | Focused face, sleeves rolled up |
+| Lots of edits in a short time | Squints and mashes at a keyboard |
 | About 90 minutes of continuous work | Stretches and suggests a break, once |
 | No activity for 5 minutes | Dozes off, then wakes happily when you return |
 | Late at night | Gets sleepier as the night goes on (see below) |
@@ -275,7 +275,7 @@ Also built: one confetti party a minute at most, so a render queue gets short ch
 
 - **Recording**: puts on studio headphones and sits still, with no expressions. Shop hats come off until recording ends; the flower, horns and halo stay. If it's already wearing the shop headphones, it keeps them.
 - **Recording finished**: takes them off and claps, with a star. Only after recordings over 5 seconds, the same rule as for points. After shorter ones it just takes the headphones off.
-- **Quick edits**: focused face, sleeves rolled up, and a sweat drop now and then. Its paws tap along with every edit. Starts at 20 edits in a minute and ends after 20 seconds without one. Tool props take priority.
+- **Quick edits**: takes out a keyboard and mashes at it with a determined squint, and a sweat drop now and then. Each edit sets its paws off hard for a moment; keys under a paw light up. (Rolling up sleeves was tried first and didn't read well.) Starts at 20 edits in a minute and ends 8 seconds after the last one (it was 20, which felt like it never stopped). Quick edits in a row each count: a run of changes counts again for each new item or track, or every half second while stopped (it used to count once, so rapid splitting never got there). Tool props take priority.
 
 A recording keeps going in its own tab, so the headphones stay on while looking at another one. Clicking around to select things isn't an edit, and a long fader move or written automation is one edit. The numbers are at the top of `Lib/Brain.lua`. `DevTools/ReaBuddy/sheet working` draws all of it on everyone.
 
