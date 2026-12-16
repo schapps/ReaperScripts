@@ -14,8 +14,9 @@ local ACTIVE_FOR = 120       -- an action keeps the next two minutes counting
 local PLAY_ALONE = 900       -- playback by itself stops counting after this long
 local DAY_STARTS = 5 * 3600  -- working past midnight still belongs to the day before
 local WELCOME = 200          -- points to spend from the start, enough for any buddy
+local POINTS = 3             -- points for each friendship earned, so the shop fills faster than the levels
 
--- Points for each thing, and the most it can give in a day
+-- Friendship for each thing, and the most it can give in a day (points are POINTS times this)
 local EARN = {
   render = {points = 5, cap = 15},
   record = {points = 2, cap = 10},
@@ -139,7 +140,7 @@ end
 
 function P:add(n)
   local d = self.data
-  d.friendship, d.points = d.friendship + n, d.points + n
+  d.friendship, d.points = d.friendship + n, d.points + n * POINTS
   self.dirty = true
   local level = P.level_at(d.friendship)
   if level > self.level then

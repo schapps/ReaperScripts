@@ -110,6 +110,15 @@ return function(F)
   local ASH, WAR = 0xE6E3DDFF, 0xB8242CFF
   local STREAK = {poly(WAR, 13, -62, 28, -62, 29, -20, 28, 4, 25, 30, 15, 30, 17, 4, 14, -20)}   -- over the eye on the face, down the chest on the body
   local MARKED, MARKED_LIGHT = F.pattern{ASH, STREAK}, F.pattern{0xF4F2EEFF, STREAK}   -- on the pale parts too, so it runs unbroken
+  -- Burlap: a coarse weave of darker threads, across and down
+  local function weave(dark)
+    local t = {}
+    for y = -113, 58, 7 do t[#t + 1] = poly(dark, -80, y, 80, y, 80, y + 2, -80, y + 2) end
+    for x = -78, 78, 9 do t[#t + 1] = poly(dark, x, -116, x + 1.6, -116, x + 1.6, 60, x, 60) end
+    return t
+  end
+  local BURLAP = F.pattern{0xA2693CFF, weave(0x7A482670)}
+  local BURLAP_LIGHT = F.pattern{0xB98050FF, weave(0x8A552E70)}
   -- White, with a dark visor over the eyes and blue trim, like a little robot
   local BOT_BLUE, VISOR = 0x2F86E8FF, 0x1A1F2AFF
 
@@ -131,6 +140,8 @@ return function(F)
     {id = "littlebot", name = "Little Robot", price = 300, fur = 0xF5F7FAFF, visor = VISOR, eye = 0x6FD4FFFF, brow = 0x6FD4FFFF, light = 0xFFFFFFFF, belly = BOT_BLUE, accent = BOT_BLUE, ears = BOT_BLUE, sock = BOT_BLUE, feet = BOT_BLUE, tail = BOT_BLUE,
       line = 0x2A303AFF, inner = 0x9CCBFFFF, mask = VISOR, glow = 0x7FD8FFFF, knobs = BOT_BLUE, body = 0xF5F7FAFF,
       punk = {h = BOT_BLUE, ac = 0x4FB4FFFF, halo = 0x4FB4FFFF, tee = 0x1A1F2AFF}},
+    {id = "burlap", name = "Burlap", price = 250, fur = BURLAP, light = BURLAP_LIGHT, accent = 0x7A4826FF, line = 0x4A2A16FF, inner = 0xD39C68FF, glow = 0xFFD9A0FF, knobs = 0x7A4826FF,
+      punk = {h = 0x5A3318FF, ac = 0xE8546EFF, halo = 0xF2C06AFF, tee = 0x6B7A3AFF}},
     {id = "holo", name = "Holographic", price = 400, fur = HOLO, light = 0xFFFFFFFF, accent = 0x8FE6F2FF, mask = 0x7C78B8FF, line = 0x6A6496FF, inner = 0xFFE0F2FF, glow = 0xE6F8FFFF,
       punk = {h = 0xFF9AE0FF, ac = 0x7CF0FFFF, tee = 0x5A4FA8FF, bands = {0xFFB0E0FF, 0xB9C6FFFF, 0xA8F4F0FF, 0xFFF3A8FF}, halo = 0xE0C8FFFF}},
     {id = "rosegold", name = "Rose gold", price = 400, fur = ROSE, light = PALE_ROSE, accent = 0xB5685CFF, mask = 0x8A4A44FF, line = 0x6E3836FF, inner = 0xFFE3D9FF, glow = 0xFFDCD0FF,

@@ -9,7 +9,7 @@ local function is(name, a, b) if a == b then ok = ok + 1 else bad = bad + 1; pri
 local Characters = dofile(lib .. "Characters.lua")(lib)
 local special, count = {}, 0   -- id -> price, or "present"
 for _, s in ipairs(Characters.bear.skins) do if s.special then special[s.id] = s.price or "present"; count = count + 1 end end
-is("special skins", count, 15); is("rainbow isn't sold", special.rainbow, "present")
+is("special skins", count, 16); is("rainbow isn't sold", special.rainbow, "present")
 
 for _, id in ipairs(Characters.order) do
   local ids, names, mine, doubles, other, late = {}, {}, 0, 0, 0, true

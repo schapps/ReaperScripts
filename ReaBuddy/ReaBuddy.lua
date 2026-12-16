@@ -1,6 +1,6 @@
 -- @description ReaBuddy
 -- @author Stephen Schappler
--- @version 0.10.1
+-- @version 0.10.2
 -- @about
 --   # ReaBuddy
 --
@@ -24,6 +24,8 @@
 --   [nomain] Lib/*.lua
 --   [nomain] Lib/Characters/*.lua
 -- @changelog
+--   12/15/26 v0.10.2 - Added the Burlap skin: warm brown, with a coarse woven texture.
+--   12/15/26 v0.10.2 - Everything now earns three times as many points. Levels come at the same pace.
 --   12/15/26 v0.10.1 - The galactic wrench has a new shape: a long shaft, a loop grip, and a wide toothed head.
 --   12/15/26 v0.10.0 - Added a Game night section to the shop: 22 nods to favorite games.
 --   12/15/26 v0.10.0 - Added the Ghost of Sparta skin: ash white, with a red stripe over one eye.

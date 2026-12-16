@@ -80,16 +80,18 @@ Two numbers grow together, at the same rate:
 
 Nothing is random and nothing costs real money. Built: earning, levels, presents and the save file (`Lib/Progress.lua`). Rainbow fur is the level 3 present, reachable after about 2 to 2.5 active hours.
 
-| Source | Points | Daily cap |
+| Source | Friendship | Daily cap |
 |---|---|---|
 | Active minute in REAPER | 1 | none |
 | Render finished | 5 | 15 |
 | Recording finished | 2 | 10 |
 | Petting | 2 | 10 |
 
+Points are three times friendship (`POINTS` in `Lib/Progress.lua`, raised from 1 on 2026-12-15), so the shop fills faster than the levels go up.
+
 A minute is active if the project changed, the transport ran, or the edit cursor moved in the last 2 minutes. Looped playback with no other activity stops counting after 15 minutes.
 
-Going from level *n* to *n+1* costs `60 + 30 × (n − 1)` points. Level 2 takes about an hour. At five active hours a day, level 20 takes just under four working weeks. These numbers live in one table so they're easy to tune.
+Going from level *n* to *n+1* costs `60 + 30 × (n − 1)` friendship. Level 2 takes about an hour. At five active hours a day, level 20 takes just under four working weeks. These numbers live in one table so they're easy to tune.
 
 **Skins** change a character's colors, separately from what it wears, so any accessory goes with any skin. Each character has its own list and remembers which one is on.
 
@@ -115,7 +117,7 @@ Built (`Lib/Shop.lua`, right-click > Shop and wardrobe). It's one window for buy
 |---|---|---|
 | Buddies | 200 | The five bears are free, one per style |
 | Outfits | 30 to 150 | 125 pieces in five slots, each with its own tab: head, glasses, neck, back, held. Any character can wear any of them. Four are earned instead (see Milestones) |
-| Special skins | 150 to 500 | 14, from Midnight to Gold, including Ghost of Sparta and Little Robot. One purchase unlocks it for every character |
+| Special skins | 150 to 500 | 15, from Midnight to Gold, including Ghost of Sparta, Little Robot and Burlap. One purchase unlocks it for every character |
 | Emotes | 40 to 120 | 11, of which Twirl and Wave are free. Robot Jump lights `jets`, blue flames under the feet drawn by `Characters.lua` for every style |
 
 - **Loadouts** are whole looks (character, skin, outfit, emote) with a name, kept in the save file and free. They're saved from what's in use, so everything in them is owned; anything that isn't, after a lost save for example, is left off when putting one on. Also in the right-click menu. The shop takes key presses only while a name is being typed.
@@ -127,7 +129,7 @@ Built (`Lib/Shop.lua`, right-click > Shop and wardrobe). It's one window for buy
 - A hat replaces a character's own hair or headwear. The flower, devil horns and angel halo don't, and they stay on while recording.
 - Earbuds go in each ear, at `fit.buds`, or on the sides of the head for animals without ears. They come out for the recording headphones and the nightcap.
 - Headphones, including the recording ones, go over ears on top of the head (`fit.ear_cans`, worked out from `fit.buds`), with the band over the top. Animals without ears and the dogs, whose ears hang down, wear them on the sides.
-- A day with five active hours earns roughly 300 points. These prices and the free bears are agreed for now (2026-12-12), to adjust after using it for a while.
+- A day with five active hours earns roughly 900 points. These prices and the free bears are agreed for now (2026-12-12), to adjust after using it for a while.
 
 ## Windows
 

@@ -22,7 +22,7 @@ it's just happy to see you.
 
 - **85 characters:** seventeen animals, each in five art styles
 - **Reacts to your session:** playback, recording, saving, rendering, fast editing and more
-- **A number of accessories for each slot** (head, glasses, neck, back and held) that fit every character, plus 15 special skins and 11 emotes
+- **A number of accessories for each slot** (head, glasses, neck, back and held) that fit every character, plus 16 special skins and 11 emotes
 - **Loadouts:** save your favorite looks and switch between them
 - **Focus timer:** rounds of work and breaks, with an hourglass next to your buddy
 - **Looks out for you:** break reminders, and a buddy that gets sleepy when it's late
@@ -188,23 +188,23 @@ Street art with thick ink, loud outfits and a neon outline that pulses with play
 
 ## Friendship and points
 
-Working in REAPER earns friendship and points at the same rate. **Friendship**
+Working in REAPER earns friendship, and three times as many points. **Friendship**
 sets your level and never goes down. **Points** are for spending, and spending
 them doesn't lower your level. The heart at the top of the shop and the right-click menu
 shows your level, and the bar next to it how far it is to the next one.
 
 | What you do | Points | Most per day |
 | --- | --- | --- |
-| Each active minute in REAPER | 1 | No limit |
-| Finish a render | 5 | 15 |
-| Finish a recording longer than 5 seconds | 2 | 10 |
-| Pet your buddy | 2 | 10 |
+| Each active minute in REAPER | 3 | No limit |
+| Finish a render | 15 | 45 |
+| Finish a recording longer than 5 seconds | 6 | 30 |
+| Pet your buddy | 6 | 30 |
 
 A minute is active if you've edited, recorded, played something or moved the edit
 cursor in the last two minutes. Playback left running by itself stops counting
 after 15 minutes. Days off cost nothing, and there are no streaks.
 
-Level 2 takes 60 points, about an hour of work, and each level after that takes
+Level 2 takes 60 friendship, about an hour of work, and each level after that takes
 30 more than the one before. **Level 3** comes with a present. Click your buddy to
 open it:
 
@@ -298,7 +298,7 @@ made for that animal, like a panda, a calico cat, a tiger shark or a strawberry 
 
 ![Fifteen characters in some of their free skins](images/skins.png)
 
-There are also 15 special skins. Each one unlocks for all 85 characters at once. The shine
+There are also 16 special skins. Each one unlocks for all 85 characters at once. The shine
 on the metal ones moves as your buddy looks around.
 
 | Skin | Points |
@@ -306,7 +306,7 @@ on the metal ones moves as your buddy looks around.
 | **Rainbow** | Free, as the level 3 present |
 | **Midnight**, **Candy** | 150 |
 | **Cow**, **Ice cream** | 200 |
-| **Patchwork**, **Sunset**, **Aurora** | 250 |
+| **Patchwork**, **Sunset**, **Aurora**, **Burlap** | 250 |
 | **Galaxy**, **Ghost of Sparta**, **Little Robot** | 300 |
 | **Holographic**, **Rose gold**, **Chrome** | 400 |
 | **Gold** | 500 |
