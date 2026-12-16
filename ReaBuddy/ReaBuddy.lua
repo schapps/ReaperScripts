@@ -1,6 +1,6 @@
 -- @description ReaBuddy
 -- @author Stephen Schappler
--- @version 0.10.4
+-- @version 0.10.5
 -- @about
 --   # ReaBuddy
 --
@@ -24,6 +24,8 @@
 --   [nomain] Lib/*.lua
 --   [nomain] Lib/Characters/*.lua
 -- @changelog
+--   12/16/26 v0.10.5 - New emote: Double dab (80 points), a dab to each side.
+--   12/16/26 v0.10.5 - Fixed arms flashing into long spikes when a paw passes over the shoulder, as in the dab.
 --   12/16/26 v0.10.4 - Lots of quick edits: it now squints and mashes at a keyboard instead of rolling up its sleeves.
 --   12/16/26 v0.10.4 - Fixed arms flashing into long spikes for a frame when petted.
 --   12/16/26 v0.10.4 - Rapid edits, like splitting over and over, now each count toward it, and it puts the keyboard away 8 seconds after the last edit.

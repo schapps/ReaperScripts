@@ -118,7 +118,7 @@ Built (`Lib/Shop.lua`, right-click > Shop and wardrobe). It's one window for buy
 | Buddies | 200 | The five bears are free, one per style |
 | Outfits | 30 to 150 | 125 pieces in five slots, each with its own tab: head, glasses, neck, back, held. Any character can wear any of them. Four are earned instead (see Milestones) |
 | Special skins | 150 to 500 | 15, from Midnight to Gold, including Ghost of Sparta, Little Robot and Burlap. One purchase unlocks it for every character |
-| Emotes | 40 to 120 | 11, of which Twirl and Wave are free. Robot Jump lights `jets`, blue flames under the feet drawn by `Characters.lua` for every style |
+| Emotes | 40 to 120 | 12, of which Twirl and Wave are free. Robot Jump lights `jets`, blue flames under the feet drawn by `Characters.lua` for every style |
 
 - **Loadouts** are whole looks (character, skin, outfit, emote) with a name, kept in the save file and free. They're saved from what's in use, so everything in them is owned; anything that isn't, after a lost save for example, is left off when putting one on. Also in the right-click menu. The shop takes key presses only while a name is being typed.
 - **Colors**: 35 outfit pieces whose color isn't the point of them (bow tie, headphones, scarf, but not crown or pearls) come in six colors, with a dot for each on the card. They're free with the piece, and can be tried on before buying it. Each piece remembers its last color, and loadouts keep theirs.

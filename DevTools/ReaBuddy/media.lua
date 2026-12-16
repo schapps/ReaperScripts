@@ -279,7 +279,7 @@ moment("present", 6.4, {char = "plush_dog", script = function(t, b, e)
 end})
 
 SIZE = 170
-local DANCERS = {twirl = "bear", wave = "plush_frog", bow = "gear_dog", flex = "punk_shark", dab = "fox",
+local DANCERS = {twirl = "bear", wave = "plush_frog", bow = "gear_dog", flex = "punk_shark", dab = "fox", doubledab = "plush_fox",
   disco = "punk_cat", floss = "gear_rabbit", headbang = "punk_bear", robot = "gear_fox", pirouette = "plush_rabbit"}
 for _, m in ipairs(Motion.EMOTES) do
   moment("emote-" .. m.id, m.length + 1, {char = DANCERS[m.id] or "bear", room = m.id == "pirouette" and 20 or 0,

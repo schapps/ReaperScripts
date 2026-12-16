@@ -22,7 +22,7 @@ it's just happy to see you.
 
 - **85 characters:** seventeen animals, each in five art styles
 - **Reacts to your session:** playback, recording, saving, rendering, fast editing and more
-- **A number of accessories for each slot** (head, glasses, neck, back and held) that fit every character, plus 16 special skins and 11 emotes
+- **A number of accessories for each slot** (head, glasses, neck, back and held) that fit every character, plus 16 special skins and 12 emotes
 - **Loadouts:** save your favorite looks and switch between them
 - **Focus timer:** rounds of work and breaks, with an hourglass next to your buddy
 - **Looks out for you:** break reminders, and a buddy that gets sleepy when it's late
@@ -334,6 +334,9 @@ right-click menu.
 <td align="center"><img src="images/emote-headbang.gif" width="130" alt="Headbang"><br><b>Headbang</b><br>80</td>
 <td align="center"><img src="images/emote-robot.gif" width="130" alt="The robot"><br><b>The robot</b><br>80</td>
 <td align="center"><img src="images/emote-pirouette.gif" width="130" alt="Triple spin"><br><b>Triple spin</b><br>120</td>
+</tr>
+<tr>
+<td align="center"><img src="images/emote-doubledab.gif" width="130" alt="Double dab"><br><b>Double dab</b><br>80</td>
 </tr>
 </table>
 

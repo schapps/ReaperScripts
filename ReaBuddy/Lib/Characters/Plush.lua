@@ -264,10 +264,10 @@ return function(species)
       a = s.cap and a + s.cap or a + s.side * pi / 2
       pts[i * 2 - 1], pts[i * 2] = x + cos(a) * r, y + sin(a) * r
     end
-    if type(fill) == "number" then D.shape(pts, fill, c.edge, 2, true)
+    if type(fill) == "number" then D.shape(pts, fill, c.edge, 2, true, true)
     else
       local n = #fill
-      D.shape(pts, nil, c.edge, 3.4)   -- under the colors, which hide it inside creases
+      D.shape(pts, nil, c.edge, 3.4, nil, true)   -- under the colors, which hide it inside creases
       D.shape(pts, fill[n], nil, nil, true)
       for b = n - 1, 1, -1 do
         -- Everything from the shoulder to the cut: up one side, across, back down the other

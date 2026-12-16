@@ -93,6 +93,7 @@ return function(ImGui)
   -- Flat {x1, y1, x2, y2...} in local units -> reaper.array in screen pixels.
   -- Fills need clockwise points to be antialiased, so mirrored shapes are reversed.
   local buf = {}
+  local fold, thick
   local function emit(pts, n)
     n = n or #pts
     local pool = arrays[n]
@@ -114,9 +115,46 @@ return function(ImGui)
     return arr
   end
 
+  local function cap(x, y, r, col, plain) D.ellipse(x, y, r, r, not plain and D.finish and D.finish.cap(col) or col) end
+  -- Whether the line turns back at point i (its x), by more than a right angle with the
+  -- default sharp = 0, or about 150 degrees with -0.87.
+  local function folds(pts, h, i, j, sharp)
+    local ax, ay, bx, by = pts[i] - pts[h], pts[i + 1] - pts[h + 1], pts[j] - pts[i], pts[j + 1] - pts[i + 1]
+    local dot = ax * bx + ay * by
+    return dot < 0 and dot < (sharp or 0) * sqrt((ax * ax + ay * ay) * (bx * bx + by * by))
+  end
+  -- The first point where it folds, if any. closed: the last point joins the first.
+  fold = function(pts, closed, sharp)
+    local n = #pts
+    for i = closed and 1 or 3, closed and n - 1 or n - 3, 2 do
+      if folds(pts, (i - 3) % n + 1, i, (i + 1) % n + 1, sharp) then return i end
+    end
+  end
+  -- Thick line that can have a finish, unless plain
+  local function run(pts, col, w, plain)
+    local finish = not plain and D.finish and D.finish.list[col]
+    if finish then D.finish.stroke(D, finish, pts, w, m)
+    else put(ImGui.DrawList_AddPolyline, emit(pts), col, 0, width(w)) end
+  end
+  -- ImGui's joins are miters, which shoot far out past a line that doubles back on itself, as
+  -- a limb does for a moment when the paw passes over the shoulder. So it's split where it
+  -- folds, with a round cap there.
+  thick = function(pts, col, w, plain, sharp)
+    local from, n = 1, #pts
+    for i = 3, n - 3, 2 do
+      if folds(pts, i - 2, i, i + 2, sharp) then
+        run(table.move(pts, from, i + 1, 1, {}), col, w, plain)
+        cap(pts[i], pts[i + 1], w / 2, col, plain)
+        from = i
+      end
+    end
+    run(from == 1 and pts or table.move(pts, from, n, 1, {}), col, w, plain)
+  end
+
   -- Closed shape. fill/stroke may be nil.
   -- A fill can be one of the finishes in Finish.lua, while D.finish is set.
-  function D.shape(pts, fill, stroke, w, concave)
+  -- bends: it's posed, like a limb, so its outline may fold back on itself
+  function D.shape(pts, fill, stroke, w, concave, bends)
     local finish = fill and D.finish and D.finish.list[fill]
     if finish then
       D.finish.fill(D, finish, pts, concave, m)
@@ -130,7 +168,14 @@ return function(ImGui)
     end
     if stroke then
       if caught and fill and fill & 255 > 230 then stroke = D.mix(stroke, fill, 0.5) end   -- softer, as the models have no outlines
-      put(ImGui.DrawList_AddPolyline, arr, stroke, ImGui.DrawFlags_Closed, width(w or 2))
+      local at = bends and fold(pts, true, -0.87)
+      if at then   -- open it up there, so the folds are split like a thick line's
+        local n, open = #pts, {}
+        for k = 0, n do open[k + 1] = pts[(at - 1 + k) % n + 1] end
+        open[n + 2] = pts[at + 1]
+        thick(open, stroke, w or 2, true, -0.87)
+        cap(pts[at], pts[at + 1], (w or 2) / 2, stroke, true)
+      else put(ImGui.DrawList_AddPolyline, arr, stroke, ImGui.DrawFlags_Closed, width(w or 2)) end
     end
   end
 
@@ -190,14 +235,6 @@ return function(ImGui)
 
   -- Where the figure stands, for finishes that span all of it.
   function D.stand(x, y) D.finish.stand(m, x, y) end
-
-  -- Thick line that can have a finish
-  local function thick(pts, col, w)
-    local finish = D.finish and D.finish.list[col]
-    if finish then D.finish.stroke(D, finish, pts, w, m)
-    else put(ImGui.DrawList_AddPolyline, emit(pts), col, 0, width(w)) end
-  end
-  local function cap(x, y, r, col) D.ellipse(x, y, r, r, D.finish and D.finish.cap(col) or col) end
 
   -- Open line through points, with flat ends. The cheapest stroke, for small marks.
   function D.line(pts, col, w)

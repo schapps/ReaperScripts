@@ -105,6 +105,14 @@ local KEEPS_HELD = {twirl = true, hop = true, startle = true, land = true, cheer
 -- through it. They only set pose numbers, so every character can do all of them.
 -- check: moments worth looking at on the check sheet.
 local function beat(t, bpm) return t * bpm / 60 end
+-- Face tucked into one elbow, the other arm flung up and out. side 1: face to the right paw
+local function dab(q, s, e, side)
+  if side > 0 then hands(q, {s.up[1] - 8, s.up[2] - 6, s.yawn[3] - 22, s.yawn[4] - 4}, e)
+  else hands(q, {22 - s.yawn[3], s.yawn[4] - 4, s.up[3] + 8, s.up[4] - 6}, e) end
+  q.head_tilt, q.head_y, q.head_x = 0.3 * e * side, 6 * e, 5 * e * side
+  q.lean, q.face_x, q.face_y = 0.1 * e * side, 0.8 * e * side, 0.8 * e
+  q.eye_happy, q.smile = e, 1
+end
 M.EMOTES = {
   {id = "twirl", name = "Twirl", price = 0, length = 0.8},   -- a clip of its own, below
   {id = "wave", name = "Wave", price = 0, length = 2.2, check = {0.4}, move = function(q, s, t)
@@ -132,11 +140,11 @@ M.EMOTES = {
     q.eye_open, q.brow, q.smile = 0.75, 0.8, 1
   end},
   {id = "dab", name = "Dab", price = 60, length = 1.9, check = {0.5}, move = function(q, s, t, n)
-    local e = envelope(n, 0.06, 0.16, 0.78, 0.92)
-    hands(q, {s.up[1] - 8, s.up[2] - 6, s.yawn[3] - 22, s.yawn[4] - 4}, e)
-    q.head_tilt, q.head_y, q.head_x = 0.3 * e, 6 * e, 5 * e
-    q.lean, q.face_x, q.face_y = 0.1 * e, 0.8 * e, 0.8 * e
-    q.eye_happy, q.smile = e, 1
+    dab(q, s, envelope(n, 0.06, 0.16, 0.78, 0.92), 1)
+  end},
+  {id = "doubledab", name = "Double dab", price = 80, length = 2.6, check = {0.3, 0.72}, move = function(q, s, t, n)
+    local l, r = envelope(n, 0.04, 0.12, 0.4, 0.5), envelope(n, 0.5, 0.58, 0.86, 0.96)
+    if n < 0.5 then dab(q, s, l, -1) else dab(q, s, r, 1) end
   end},
   {id = "disco", name = "Disco", price = 80, length = 4.2, check = {0.06, 0.18}, move = function(q, s, t)
     local b = beat(t, 118)
