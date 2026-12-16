@@ -1755,13 +1755,35 @@ A.list = {
     for i = 0, 3 do D.line({-3, 16 - i * 7, 3, 12 - i * 7}, 0xC23A3AFF, 1.8) end   -- wrapped grip
     D.ellipse(0, 21, 3.6, 2.4, 0xC9A04AFF)
   end},
-  {id = "wrench", name = "Galactic wrench", slot = "hand", price = 110, group = "Game night", icon = {-10, 16, 0.72}, draw = function(D, p)
+  {id = "wrench", name = "Galactic wrench", slot = "hand", price = 110, group = "Game night", icon = {6, 4, 0.66}, draw = function(D, p)
+    local STEEL, DARK, NAVY, EDGE, GLOW = 0xA9B4BFFF, 0x4F5862FF, 0x2C3E66FF, 0x16203AFF, 0x5FE3F0FF
     D.rotate(0.16 - p.lean * 0.5)
-    box(D, -5, -8, 10, 30, 0xF39A2EFF, 0x8A4E12FF, 1.6)   -- grip
-    D.shape({-4, -8, 4, -8, 4, -56, -4, -56}, 0xA9B4BFFF, 0x4F5862FF, 1.6)
-    D.blob({-6, -54, 6, -54, 20, -64, 22, -84, 12, -92, 8, -78, -8, -78, -12, -92, -22, -84, -20, -64}, 0xC9D2DBFF, 0x4F5862FF, 1.8)
-    D.ellipse(0, -64, 4, 4, 0x5FD3E6FF, 0x2C6E7EFF, 1.2)
-    D.curve(-16, -66, -12, -60, -6, -59, 0xFFFFFF90, 2)
+    D.bezier(0, 14, -17, 16, -16, 40, 0, 42, DARK, 6.5)   -- a loop at the bottom of the handle
+    D.bezier(0, 14, -17, 16, -16, 40, 0, 42, STEEL, 3.5)
+    D.line({0, 44, 0, -64}, DARK, 7.5)   -- the long shaft
+    D.line({0, 44, 0, -64}, STEEL, 4.5)
+    D.line({-1, 40, -1, -60}, 0xE4E9EFFF, 1.2)
+    D.ellipse(0, 44, 4.5, 4.5, STEEL, DARK, 1.4)
+    box(D, -5.5, -12, 11, 26, 0x2A2E36FF, 0x15171CFF, 1.4)   -- rubber grip
+    for k = 0, 3 do D.line({-5, -7 + k * 6, 5, -7 + k * 6}, 0x15171CFF, 1.6) end
+    box(D, -6.5, -20, 13, 6, 0xC9D2DBFF, DARK, 1.2)   -- collar
+    D.translate(-2, -72); D.scale(0.8); D.rotate(-0.12)   -- the head: two boxy jaws either side of a hub
+    for q = -1, 1, 2 do
+      D.push(); D.scale(q, 1)
+      for k = 0, 4 do   -- teeth along the top
+        local x = 12 + k * 5
+        D.shape({x, -11, x + 2.5, -16, x + 5, -11}, 0xC9D2DBFF, DARK, 1)
+      end
+      D.shape({8, -11, 36, -11, 38, 10, 8, 12}, NAVY, EDGE, 1.8)   -- in screen order either side, so the edges stay smooth
+      D.shape({10, -9, 35, -9, 35.5, -5, 10, -5}, 0x4A5F8AFF)
+      for _, r in ipairs({{12, 7}, {33, 7}}) do D.ellipse(r[1], r[2], 1.4, 1.4, 0xC9D2DBFF) end   -- rivets
+      D.ellipse(22, 1, 4.6, 4.6, GLOW, EDGE, 1.2)
+      D.ellipse(22, 1, 7.5, 7.5, D.alpha(GLOW, 0.22))
+      D.ellipse(21, 0, 1.4, 1.4, 0xFFFFFFE0)
+      D.pop()
+    end
+    box(D, -9, -14, 18, 28, 0x3A4658FF, EDGE, 1.8)   -- the hub
+    D.line({-9, -4, 9, -4}, STEEL, 2); D.line({-9, 4, 9, 4}, STEEL, 2)
   end},
   {id = "monkey_net", name = "Monkey net", slot = "hand", price = 80, group = "Game night", icon = {-12, 12, 0.8}, draw = function(D, p)
     D.rotate(0.18 - p.lean * 0.5)
