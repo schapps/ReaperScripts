@@ -48,12 +48,12 @@ local function draw_eye(D, c, p, x, y, side)
     D.push()
     D.translate(x, y)
     D.rotate(side * 0.3 * min(1, (1 - open) * 2.5))
-    D.ellipse_cut(0, 0, rx, ry, top - y, EYE)
+    D.ellipse_cut(0, 0, rx, ry, top - y, c.eye)
     D.curve(-8, top - y + 1.5, 0, top - y - 2.5, 8, top - y + 1.5, c.line, 2.6)
     D.pop()
     if top < y - 1 then D.ellipse(x - 2.2, max(top + 3, y - 3.4), 2.1, 2.1, 0xFFFFFFF0) end
   else
-    D.ellipse(x, y, rx, ry, EYE)
+    D.ellipse(x, y, rx, ry, c.eye)
     D.ellipse(x - 2.2, y - 3.6, 2.8 * grow, 3 * grow, 0xFFFFFFF5)
     D.ellipse(x + 2.4, y + 3.6, 1.4, 1.4, 0xFFFFFFB0)
   end
@@ -77,6 +77,11 @@ local function draw_face(D, species, c, p)
   end
   if species.markings then
     D.push(); D.translate(fx, fy); species.markings(D, c, p); D.pop()
+  end
+  if c.visor then   -- one dark visor across both eyes, like a little robot's
+    local x0, x1, y = -eyes[1] - 19 + fx * 0.9, eyes[1] + 19 + fx * 0.9, eyes[2] + fy * 0.9
+    D.blob({x0 + 6, y - 15, 0 + fx * 0.9, y - 17, x1 - 6, y - 15, x1, y - 2, x1 - 5, y + 13, 0 + fx * 0.9, y + 15, x0 + 5, y + 13, x0, y - 2}, c.visor, D.mix(c.visor, 0xFFFFFFFF, 0.25), 2)
+    D.curve(x0 + 8, y - 9, (x0 + x1) / 2, y - 14, x1 - 14, y - 10, 0xFFFFFF30, 2.4)
   end
 
   for side = -1, 1, 2 do
@@ -278,7 +283,7 @@ local function colors(D, skin, species)
     light = light, belly = skin.belly or light,
     line  = skin.line or D.mix(fur, 0x2A1420FF, 0.62),
     inner = skin.inner or D.mix(fur, 0xFFB3A7FF, 0.62),
-    mask = skin.mask or D.mix(fur, 0x2A1420FF, 0.55), closed = (species.masked or skin.patch) and light or EYE,
+    mask = skin.mask or D.mix(fur, 0x2A1420FF, 0.55), closed = skin.eye or (species.masked or skin.patch) and light or EYE, eye = skin.eye or EYE, visor = skin.visor,
     patch = skin.patch, brow = skin.brow or EYE,
   }
 end

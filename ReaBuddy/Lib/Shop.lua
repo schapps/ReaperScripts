@@ -1,7 +1,8 @@
 -- @noindex
 -- The shop, which is also the wardrobe: spend points on characters, outfits, special skins
--- and emotes, and put on what you own. Clicking anything tries it on in the preview first,
--- whether or not it's been bought. Some outfit pieces come in several colors, with a dot for
+-- and emotes, and put on what you own. Clicking something you own puts it on, and clicking an
+-- outfit piece that's on takes it off. Clicking something you don't own tries it on in the
+-- preview, with a button to get it. Some outfit pieces come in several colors, with a dot for
 -- each on the card; they all belong to the one who has the piece. Loadouts are whole looks, saved to switch between.
 --
 -- What's owned is worked out from an id in the save file: "char:gear_fox", "skin:midnight",
@@ -49,7 +50,7 @@ return function(ctx, ImGui, theme, host)
   end
   for _, a in ipairs(Accessories.list) do
     add("Outfits", {key = "wear:" .. a.id, kind = "wear", id = a.id, name = a.name, price = a.price or 0,
-      goal = progress.milestone("wear:" .. a.id), slot = a.slot, colors = a.colors, group = a.holiday and "Holidays" or nil})
+      goal = progress.milestone("wear:" .. a.id), slot = a.slot, colors = a.colors, group = a.group or a.holiday and "Holidays" or nil})
     local list = by_slot[a.slot]
     list[#list + 1] = by_key["wear:" .. a.id]
   end
@@ -306,7 +307,7 @@ return function(ctx, ImGui, theme, host)
 
     local item = selected
     if not item then
-      centered("Click something to try it on.", w, 0xA0A0A0FF)
+      centered("Click something to put it on.", w, 0xA0A0A0FF)
       return
     end
     if item.kind == "loadout" then loadout_details(item, now, w) return end
@@ -330,14 +331,8 @@ return function(ctx, ImGui, theme, host)
       local used = in_use(item, now)
       local nothing = item.kind == "wear" and not item.id
       if item.kind == "emote" then centered("Double-click your buddy to see it", w, 0xA0A0A0FF)
-      elseif nothing and not used then centered("Instead of: " .. Accessories.by_id[now.worn[item.slot]].name, w, 0xA0A0A0FF)
+      elseif item.kind == "wear" and not nothing and used then centered("Click it again to take it off", w, 0xA0A0A0FF)
       else centered(used and "In use" or "Yours", w, 0xA0A0A0FF) end
-      if item.kind == "wear" and not nothing or not used then
-        local label = (used or nothing) and "Take off" or item.kind == "char" and "Choose" or item.kind == "emote" and "Use this one" or "Wear"
-        if used then
-          if ImGui.Button(ctx, label, w, button_h) then host.use(item); selected = nil end
-        elseif theme.PrimaryButton(ctx, label, w, button_h) then host.use(item) end
-      end
     end
   end
 
@@ -367,17 +362,23 @@ return function(ctx, ImGui, theme, host)
     local x, y = ImGui.GetCursorScreenPos(ctx)
     local h = item.kind == "wear" and CARD_H + DOTS_H or CARD_H   -- all the same in a tab
     local clicked = ImGui.InvisibleButton(ctx, item.key, CARD_W, h)
-    if clicked then select(item) end
     if not ImGui.IsItemVisible(ctx) then return end
     local dl, hot = ImGui.GetWindowDrawList(ctx), ImGui.IsItemHovered(ctx)
     local mine, used = owned(item), in_use(item, now)
     ImGui.DrawList_AddRectFilled(dl, x, y, x + CARD_W, y + h, hot and 0x3E4248FF or 0x33363BFF, 8)
-    if selected == item then ImGui.DrawList_AddRect(dl, x, y, x + CARD_W, y + h, theme.GetAccentColor(), 8, 0, 2) end
     local color = item.colors and dots(dl, item, x, y, hot)
-    if color then
-      if clicked then host.dye(item.id, color.id) end
-      ImGui.SetTooltip(ctx, color.name)
+    if clicked then
+      if color then host.dye(item.id, color.id) end   -- a new color for one that's on just changes it
+      if item.kind == "loadout" or not mine then select(item)
+      elseif used and item.kind == "wear" and item.id and not color then host.use(item); select(nil); used = false   -- off again
+      else
+        if not used then host.use(item) end
+        select(item); used = true
+      end
     end
+    if selected == item then ImGui.DrawList_AddRect(dl, x, y, x + CARD_W, y + h, theme.GetAccentColor(), 8, 0, 2) end
+    if color then ImGui.SetTooltip(ctx, color.name)
+    elseif hot and mine and item.kind == "wear" and item.id then ImGui.SetTooltip(ctx, used and "Click to take it off" or "Click to put it on") end
     picture(dl, item, x + 4, y + 6, CARD_W - 8, PIC_H - 6, now)
     local function text(s, ty, color)
       local tw = ImGui.CalcTextSize(ctx, s)
@@ -445,6 +446,42 @@ return function(ctx, ImGui, theme, host)
   end
 
   local function outfits(now)
+    do   -- Randomize and Remove all, at the right end of the row of slots. First, so the tabs go back over to the left
+      local x, y = ImGui.GetCursorScreenPos(ctx)
+      local rand, clear = "Randomize", "Remove all"
+      local rw, cw = ImGui.CalcTextSize(ctx, rand) + 16, ImGui.CalcTextSize(ctx, clear) + 16
+      local right = x + ImGui.GetContentRegionAvail(ctx)
+      ImGui.SetCursorScreenPos(ctx, right - cw - 6 - rw, y)
+      if ImGui.Button(ctx, rand, rw) then   -- something you own in every slot, each in a random color
+        for _, slot in ipairs(Accessories.SLOTS) do
+          local mine = {}
+          for _, item in ipairs(by_slot[slot]) do if item.id and owned(item) then mine[#mine + 1] = item end end
+          local worn = Accessories.by_id[now.worn[slot]]
+          if #mine > 1 and worn then   -- something different from what's on, if there's a choice
+            for i, item in ipairs(mine) do if item.id == worn.id then table.remove(mine, i) break end end
+          end
+          local item = mine[math.random(#mine)]
+          if item then
+            if item.colors then host.dye(item.id, item.colors[math.random(#item.colors)].id) end
+            if not (worn and worn.id == item.id) then host.use(item) end   -- use takes off what's already on
+          end
+        end
+        if selected and selected.kind == "wear" then select(nil) end
+      end
+      if ImGui.IsItemHovered(ctx) then ImGui.SetTooltip(ctx, "Put on something you own in every slot, picked at random") end
+      local any = next(now.worn) ~= nil
+      ImGui.SetCursorScreenPos(ctx, right - cw, y)
+      if not any then ImGui.BeginDisabled(ctx) end
+      if ImGui.Button(ctx, clear, cw) then
+        for _, slot in ipairs(Accessories.SLOTS) do
+          if now.worn[slot] then host.use({kind = "wear", slot = slot}) end   -- no id: empties the slot
+        end
+        if selected and selected.kind == "wear" then select(nil) end
+      end
+      if not any then ImGui.EndDisabled(ctx) end
+      if ImGui.IsItemHovered(ctx, ImGui.HoveredFlags_AllowWhenDisabled) then ImGui.SetTooltip(ctx, any and "Take off everything your buddy is wearing" or "Your buddy isn't wearing anything") end
+      ImGui.SetCursorScreenPos(ctx, x, y)
+    end
     if not ImGui.BeginTabBar(ctx, "slots") then return end
     for _, slot in ipairs(Accessories.SLOTS) do
       local flags = want_slot == slot and ImGui.TabItemFlags_SetSelected or 0

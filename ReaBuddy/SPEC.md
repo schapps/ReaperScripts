@@ -109,18 +109,19 @@ A skin is one fur color, or a list of colors for each body part (ears, head, bod
 
 ## Shop and emotes
 
-Built (`Lib/Shop.lua`, right-click > Shop and wardrobe). It's one window for buying and for dressing up, so it replaces the separate wardrobe. Clicking anything tries it on in a live preview, bought or not. There are no timers or limited offers.
+Built (`Lib/Shop.lua`, right-click > Shop and wardrobe). It's one window for buying and for dressing up, so it replaces the separate wardrobe. Clicking something owned puts it on straight away, and clicking an outfit piece that's on takes it off. Clicking something not owned tries it on in a live preview, with a button to get it. There are no timers or limited offers.
 
 | What | Price | Notes |
 |---|---|---|
 | Buddies | 200 | The five bears are free, one per style |
-| Outfits | 30 to 150 | 103 pieces in five slots, each with its own tab: head, glasses, neck, back, held. Any character can wear any of them. Four are earned instead (see Milestones) |
-| Special skins | 150 to 500 | 12, from Midnight to Gold. One purchase unlocks it for every character |
-| Emotes | 40 to 120 | 10, of which Twirl and Wave are free |
+| Outfits | 30 to 150 | 125 pieces in five slots, each with its own tab: head, glasses, neck, back, held. Any character can wear any of them. Four are earned instead (see Milestones) |
+| Special skins | 150 to 500 | 14, from Midnight to Gold, including Ghost of Sparta and Little Robot. One purchase unlocks it for every character |
+| Emotes | 40 to 120 | 11, of which Twirl and Wave are free. Robot Jump lights `jets`, blue flames under the feet drawn by `Characters.lua` for every style |
 
 - **Loadouts** are whole looks (character, skin, outfit, emote) with a name, kept in the save file and free. They're saved from what's in use, so everything in them is owned; anything that isn't, after a lost save for example, is left off when putting one on. Also in the right-click menu. The shop takes key presses only while a name is being typed.
 - **Colors**: 35 outfit pieces whose color isn't the point of them (bow tie, headphones, scarf, but not crown or pearls) come in six colors, with a dot for each on the card. They're free with the piece, and can be tried on before buying it. Each piece remembers its last color, and loadouts keep theirs.
 - **Holidays**: 33 pieces for Valentine's Day, St. Patrick's Day, Easter, the Fourth of July, Halloween, Thanksgiving, Hanukkah, Christmas, New Year and Lunar New Year, under their own heading at the end of each slot's tab. They're sold all year, like everything else.
+- **Game night**: 22 pieces that nod to favorite games by shape and color only, with no names, logos or exact designs, in their own section after the holidays (`group` in `Lib/Accessories.lua`). The save point crystal and siren light use `turns`, the singing blob hops with playback.
 - Rainbow stays a level present and is never sold.
 - One emote is equipped at a time. Double-click does it, and so does Ctrl+click (Cmd on a Mac) when js_ReaScriptAPI is installed. A tooltip lists what clicks do.
 - A hat replaces a character's own hair or headwear. The flower, devil horns and angel halo don't, and they stay on while recording.

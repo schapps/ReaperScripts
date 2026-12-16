@@ -108,6 +108,7 @@ rt eval 'reaper.SetExtState("SPS_ReaBuddy", "dev", "char=gear_fox", false)'
 |---|---|
 | `char=<id>`, `skin=<id>` | Switch, even if it's not unlocked (a skin must be) |
 | `friendship=<n>` | Set friendship and points, and forget everything unlocked |
+| `points=<n>` | Set points to spend, keeping friendship and everything unlocked |
 | `shop=<tab, item or buy/use>` | Open the shop, for example `shop=Outfits`, `shop=wear:cape`, `shop=wear:cape.blue` (clicks its blue dot), `shop=buy` |
 | `wear=<id>`, `wear=<id>.<color>`, `wear=hand:` | Wear something, even if it's not unlocked; empty a slot (`head:`, `eyes:`...) |
 | `count=renders:100` | Add to a total for milestones: `renders`, `recorded` (seconds) or `nights`. `count=days:365` sets how long ago you met |

@@ -8,6 +8,7 @@
 --   light    muzzle, tummy and other pale parts     accent   gills, beak, snout, rings, knobs
 --   ears, sock (paws), body, belly, mask, line, inner
 --   patch    dark fur around the eyes
+--   visor, eye   one dark band across both eyes, and the eyes' own color (glowing, on a visor)
 --   glow     the Gearheads' screen; knobs, if accent doesn't suit them
 --   ink      the Gearheads' mouth, if the fur is dark but not around it
 --   sleeves, feet, head, tail, brow   other parts, where the style has them
@@ -104,6 +105,13 @@ return function(F)
     SPRINKLES[i] = poly(c, s[1] - dx - nx, s[2] - dy - ny, s[1] + dx - nx, s[2] + dy - ny, s[1] + dx + nx, s[2] + dy + ny, s[1] - dx + nx, s[2] - dy + ny)
   end
   local SUNDAE = F.pattern{0xF6A9BAFF, SPRINKLES}
+  -- Ash white, with a red stripe from the scalp down over the left eye. The body shares the head's
+  -- units, so the same stripe carries on down the chest
+  local ASH, WAR = 0xE6E3DDFF, 0xB8242CFF
+  local STREAK = {poly(WAR, 13, -62, 28, -62, 29, -20, 28, 4, 25, 30, 15, 30, 17, 4, 14, -20)}   -- over the eye on the face, down the chest on the body
+  local MARKED, MARKED_LIGHT = F.pattern{ASH, STREAK}, F.pattern{0xF4F2EEFF, STREAK}   -- on the pale parts too, so it runs unbroken
+  -- White, with a dark visor over the eyes and blue trim, like a little robot
+  local BOT_BLUE, VISOR = 0x2F86E8FF, 0x1A1F2AFF
 
   local SPECIAL = {
     {id = "cow", name = "Cow", price = 200, fur = COW, light = 0xFBDCD5FF, accent = 0xF0A49AFF, ears = 0x3B353CFF, sock = 0x3B353CFF, mask = 0x3B353CFF, line = 0x453C42FF, inner = 0xF7C9C2FF, glow = 0xFFD9D2FF,
@@ -118,6 +126,11 @@ return function(F)
       punk = {h = 0xC86BFFFF, ac = 0x8CFFB0FF, tee = 0x1E2A5EFF, bands = {0x8CFFB0FF, 0x35E6D0FF, 0x4A9CFFFF, 0x9A6BFFFF}, halo = 0x4FF0C0FF}},
     {id = "galaxy", name = "Galaxy", price = 300, fur = GALAXY, light = 0xC9B6F2FF, accent = 0xFF8FD0FF, mask = 0x17133AFF, line = 0x14102EFF, inner = 0xF2A6DCFF, glow = 0xE6C9FFFF,
       punk = {h = 0xFF6BC8FF, ac = 0x6BE0FFFF, tee = 0x17133AFF, bands = {0x8F6BFFFF, 0xD65CE8FF, 0xFF6BC8FF, 0x6BB0FFFF}, halo = 0xC98CFFFF}},
+    {id = "spartan", name = "Ghost of Sparta", price = 300, fur = MARKED, light = MARKED_LIGHT, accent = WAR, ears = 0xD8D4CCFF, sock = 0xD8D4CCFF, mask = 0x8A2026FF, line = 0x3A3436FF, inner = 0xE9C9C4FF, glow = 0xFF8A80FF, knobs = WAR,
+      punk = {h = 0x2A2426FF, ac = 0xE8333CFF, halo = 0xE8333CFF, tee = 0x5A3A2AFF}},
+    {id = "littlebot", name = "Little Robot", price = 300, fur = 0xF5F7FAFF, visor = VISOR, eye = 0x6FD4FFFF, brow = 0x6FD4FFFF, light = 0xFFFFFFFF, belly = BOT_BLUE, accent = BOT_BLUE, ears = BOT_BLUE, sock = BOT_BLUE, feet = BOT_BLUE, tail = BOT_BLUE,
+      line = 0x2A303AFF, inner = 0x9CCBFFFF, mask = VISOR, glow = 0x7FD8FFFF, knobs = BOT_BLUE, body = 0xF5F7FAFF,
+      punk = {h = BOT_BLUE, ac = 0x4FB4FFFF, halo = 0x4FB4FFFF, tee = 0x1A1F2AFF}},
     {id = "holo", name = "Holographic", price = 400, fur = HOLO, light = 0xFFFFFFFF, accent = 0x8FE6F2FF, mask = 0x7C78B8FF, line = 0x6A6496FF, inner = 0xFFE0F2FF, glow = 0xE6F8FFFF,
       punk = {h = 0xFF9AE0FF, ac = 0x7CF0FFFF, tee = 0x5A4FA8FF, bands = {0xFFB0E0FF, 0xB9C6FFFF, 0xA8F4F0FF, 0xFFF3A8FF}, halo = 0xE0C8FFFF}},
     {id = "rosegold", name = "Rose gold", price = 400, fur = ROSE, light = PALE_ROSE, accent = 0xB5685CFF, mask = 0x8A4A44FF, line = 0x6E3836FF, inner = 0xFFE3D9FF, glow = 0xFFDCD0FF,
@@ -248,7 +261,7 @@ return function(F)
   local CONVERT = {}
   CONVERT["RoundBody.lua"] = function(l)
     return {fur = l.fur, light = l.light, accent = l.accent, ears = l.ears, sock = l.sock, body = l.body, belly = l.belly, head = l.head, tail = l.tail, finished = finished(l.fur),
-      arms = l.sleeves, feet = l.feet, mask = l.mask, line = l.line, inner = l.inner, patch = l.patch, brow = l.brow}
+      arms = l.sleeves, feet = l.feet, mask = l.mask, line = l.line, inner = l.inner, patch = l.patch, brow = l.brow, visor = l.visor, eye = l.eye}
   end
   CONVERT["Polygon.lua"] = CONVERT["RoundBody.lua"]
   -- How a plush is cut from its colors differs a little per animal
@@ -273,14 +286,14 @@ return function(F)
     elseif animal == "cat" then pad = l.ears or l.accent; parts.ears = nil
     end
     if animal == "cat" or animal == "dog" then parts.ears = {l.ears or l.accent} end
-    return {fur = fur, light = light, pad = pad, inner = l.inner, tummy = tummy, mask = l.mask, patch = l.patch, ring = l.accent, brow = l.brow, finished = finished(fur), parts = next(parts) and parts or nil}
+    return {fur = fur, light = light, pad = pad, inner = l.inner, tummy = tummy, mask = l.mask, patch = l.patch, ring = l.accent, brow = l.brow, visor = l.visor, eye = l.eye, finished = finished(fur), parts = next(parts) and parts or nil}
   end
   CONVERT["Gearhead.lua"] = function(l, animal)
     return {case = l.fur, body = l.body or (animal == "penguin" and l.light) or (animal == "redpanda" and l.belly) or (animal == "dog" and not finished(l.fur) and l.light) or (animal == "otter" and l.head and l.fur) or nil,
       accent = l.knobs or l.accent or l.ears or l.sock, ear = animal == "raccoon" and l.mask or l.ears, glow = l.glow, light = l.light, patch = l.patch, ink = l.ink}
   end
   CONVERT["Punk.lua"] = function(l, animal)
-    local s = {b = loud(l.fur), light = l.light, paw = l.sock and loud(l.sock), mask = l.mask and loud(l.mask), ear = animal == "pig" and l.accent or l.ears, patch = l.patch, ring = animal == "redpanda" and l.accent or nil, finished = finished(l.fur)}
+    local s = {b = loud(l.fur), light = l.light, paw = l.sock and loud(l.sock), mask = l.mask and loud(l.mask), ear = animal == "pig" and l.accent or l.ears, patch = l.patch, ring = animal == "redpanda" and l.accent or nil, finished = finished(l.fur), visor = l.visor, eye = l.eye}
     for k, v in pairs(l.punk) do s[k] = v end
     return s
   end

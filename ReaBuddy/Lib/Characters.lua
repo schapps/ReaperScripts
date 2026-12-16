@@ -82,6 +82,17 @@ return function(dir)
       function char.draw(D, c, p, ...)   -- finishes work on the character, and on nothing else
         D.finish, Finish.shine = Finish, p.face_x + p.head_tilt * 2
         D.stand(p.x, p.y)
+        if p.jets and p.jets > 0.02 then   -- blue thruster flames under the feet, behind the body
+          for q = -1, 1, 2 do
+            local x, y = p.x + q * 22, p.y + 4 + (p.feet_drop or 0) * 16
+            local len = math.min(52 * p.jets * (0.85 + 0.15 * math.sin(p.turn * 9 + q * 1.7)), 14 - y)   -- squashed against the ground near it
+            local w = 9 + 4 * p.jets
+            if len > 2 then D.ellipse(x, y + len * 0.5, w * 1.5, len * 0.55, D.alpha(0x4FB4FFFF, 0.22 * p.jets)) end
+            D.blob({x - w, y, x - w * 0.7, y + len * 0.45, x, y + len, x + w * 0.7, y + len * 0.45, x + w, y, x, y - 3}, D.alpha(0x2F86E8FF, 0.85 * p.jets))
+            D.blob({x - w * 0.6, y, x - w * 0.4, y + len * 0.35, x, y + len * 0.7, x + w * 0.4, y + len * 0.35, x + w * 0.6, y, x, y - 2}, D.alpha(0x8FDCFFFF, 0.95 * p.jets))
+            D.blob({x - w * 0.28, y, x, y + len * 0.4, x + w * 0.28, y, x, y - 1}, D.alpha(0xFFFFFFFF, p.jets))
+          end
+        end
         draw(D, c, p, ...)
         D.finish = nil
       end

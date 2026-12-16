@@ -1,6 +1,6 @@
 -- @description ReaBuddy
 -- @author Stephen Schappler
--- @version 0.9.0
+-- @version 0.10.0
 -- @about
 --   # ReaBuddy
 --
@@ -24,6 +24,11 @@
 --   [nomain] Lib/*.lua
 --   [nomain] Lib/Characters/*.lua
 -- @changelog
+--   12/15/26 v0.10.0 - Added a Game night section to the shop: 22 nods to favorite games.
+--   12/15/26 v0.10.0 - Added the Ghost of Sparta skin: ash white, with a red stripe over one eye.
+--   12/15/26 v0.10.0 - Added the Little Robot skin: white and blue, with glowing eyes on a dark visor.
+--   12/15/26 v0.10.0 - Added the Robot Jump emote: a blast up on foot thrusters and a soft landing.
+--   12/15/26 v0.10.0 - In the shop, click something you own to put it on, and click it again to take it off. Randomize and Remove all dress or undress it in one click.
 --   12/15/26 v0.9.0 - Added earbuds to the shop. They go in each character's own ears.
 --   12/15/26 v0.9.0 - Headphones now go over the ears too, for animals with ears on top.
 --   12/15/26 v0.9.0 - Lights, fireworks and propellers no longer race while you drag the buddy.
@@ -372,6 +377,9 @@ local function dev_commands()
     d.friendship, d.points, d.unlocked, d.today, d.count, d.first = tonumber(val), tonumber(val), {}, {}, {}, nil
     progress.level, progress.leveled, progress.dirty = Progress.level_at(d.friendship), nil, true
     progress:save(); wear(worn())
+  elseif key == "points" then   -- set points to spend, keeping everything else
+    progress.data.points, progress.dirty = tonumber(val) or progress.data.points, true
+    progress:save()
   elseif key == "count" then   -- add to a total, like count=renders:99, or count=days:365
     local what, n = val:match("^(%a+):(%d+)$")
     if what == "days" then progress.data.first = os.time() - tonumber(n) * 86400

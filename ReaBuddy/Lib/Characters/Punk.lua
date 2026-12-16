@@ -145,10 +145,10 @@ return function(species)
     local rx, ry = (q < 0 and 13 or 15) * s, (q < 0 and 14 or 17) * s
     local open = p.eye_open
     if p.eye_happy > 0.5 then
-      D.shape({-13 * s, 5 * s, 0, -9 * s, 13 * s, 5 * s, 12 * s, 10 * s, 0, -2 * s, -12 * s, 10 * s}, (species.masked or c.patch) and PAPER or INK, nil, nil, true)
+      D.shape({-13 * s, 5 * s, 0, -9 * s, 13 * s, 5 * s, 12 * s, 10 * s, 0, -2 * s, -12 * s, 10 * s}, c.visor and c.eye or (species.masked or c.patch) and PAPER or INK, nil, nil, true)
       return
     elseif open < 0.2 then
-      D.curve(-rx, 1, 0, ry * 0.5, rx, 1, (species.masked or c.patch) and PAPER or INK, 6 * s)
+      D.curve(-rx, 1, 0, ry * 0.5, rx, 1, c.visor and c.eye or (species.masked or c.patch) and PAPER or INK, 6 * s)
       return
     end
     local wide = max(0, min(1, (open - 1.02) / 0.15))
@@ -226,6 +226,10 @@ return function(species)
       D.translate(fx, fy)
       species.face(D, c, p, P)
       local ex, ey = species.eyes[1], species.eyes[2]
+      if c.visor then   -- one dark band across both eyes
+        D.blob({-ex - 16, ey - 20, 0, ey - 23, ex + 16, ey - 20, ex + 25, ey, ex + 16, ey + 20, 0, ey + 22, -ex - 16, ey + 20, -ex - 25, ey}, c.visor, INK, 5)
+        D.curve(-ex - 12, ey - 12, -ex + 6, ey - 17, 0, ey - 18, 0xFFFFFF40, 3)
+      end
       if c.patch then
         for q = -1, 1, 2 do D.push(); D.translate(q * (ex + 2), ey + 3); D.rotate(q * 0.5); D.shape({-6, -24, 10, -22, 20, -6, 18, 14, 4, 26, -12, 22, -20, 4, -18, -14}, c.patch); D.pop() end
       end
@@ -362,8 +366,8 @@ return function(species)
       ear = s.ear or D2.mix(s.b, 0x2A1040FF, 0.5), paw = s.paw or s.b,
       thumb = {s.paw or s.b, INK, 5},
       nose = s.nose, bands = s.bands, light = s.light or PAPER,
-      fur = s.b, face = PAPER, mask = mask, eye = s.eye or PAPER,
-      lid = species.light_face and (s.light or PAPER) or species.masked and mask or s.patch,
+      fur = s.b, face = PAPER, mask = mask, eye = s.eye or PAPER, visor = s.visor,
+      lid = species.light_face and (s.light or PAPER) or species.masked and mask or s.visor or s.patch,
       big_eye = function(D3, c3, p3) D, c, p = D3, c3, p3; D.ellipse(0, 0, 18, 18, c.b); eye(1, 1.05) end,
     }
   end

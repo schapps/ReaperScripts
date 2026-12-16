@@ -49,6 +49,7 @@ M.REST = {
   flip = 0, tip = 0,       -- being turned over, 0..1; lying on its side while paused
   flag1 = 0, flag2 = 0, flag3 = 0,   -- flags for new markers and regions: how far out they are
   flag_up = 0, flag_grip = 0,        -- the first one is still in the air; the paw is on it
+  jets = 0,                -- blue thruster flames under the feet, 0..1
 }
 
 -- Moves the hands from where they are toward one of the character's named spots.
@@ -80,7 +81,7 @@ local SPRING = {
 }
 -- Driven directly by their clips
 local DIRECT = {y = true, spin = true, yaw = true, breath = true, ink = true, level = true, roll = true, turn = true,
-  sand = true, flip = true, flag_grip = true}
+  sand = true, flip = true, flag_grip = true, jets = true}
 
 local CLIPS = {yawn = 3.6, hop = 0.62, startle = 0.75, twirl = 0.8, land = 0.5, cheer = 1.5,
   thumbs = 1.9, nod = 0.7, proud = 3.4, clap = 2.6,
@@ -191,6 +192,23 @@ M.EMOTES = {
       q.squash = -0.06
     else hands(q, s.wide); q.squash = 0.05; q.mouth_open = 0.25 end   -- ta-da
     q.eye_happy, q.smile, q.ear_perk = 1, 1, 0.5
+  end},
+  {id = "jetjump", name = "Robot Jump", price = 120, length = 2.8, check = {0.3, 0.11, 0.5, 0.92}, move = function(q, s, t, n)
+    -- Crouch, blast up on foot thrusters, hover with arms out for balance, float down, land
+    local up = smooth((n - 0.1) / 0.22)
+    local down = smooth((n - 0.6) / 0.25)
+    local air = up * (1 - down)
+    q.y = -56 * air + sin(t * 9) * 2.5 * envelope(n, 0.3, 0.36, 0.56, 0.62)
+    q.jets = n > 0.08 and n < 0.86 and (n < 0.32 and 1 or 0.55 + 0.45 * (1 - envelope(n, 0.34, 0.4, 0.6, 0.66))) * smooth((n - 0.08) / 0.04) * (1 - smooth((n - 0.8) / 0.06)) or 0
+    q.feet_drop = air
+    local crouch, land = envelope(n, 0, 0.06, 0.08, 0.13), envelope(n, 0.84, 0.88, 0.9, 1)
+    q.squash = 0.15 * (crouch + land) - 0.07 * envelope(n, 0.1, 0.16, 0.22, 0.3)
+    local flap = sin(t * 16) * 6 * envelope(n, 0.3, 0.36, 0.58, 0.66)
+    hands(q, {s.wide[1] - 6, s.wide[2] + flap, s.wide[3] + 6, s.wide[4] - flap}, air)
+    q.lean, q.head_tilt = sin(t * 5) * 0.04 * air, -sin(t * 5) * 0.05 * air
+    q.face_y, q.face_x = -0.4 * up + 0.5 * down * (1 - land), 0
+    q.eye_open, q.eye_happy = 1 + 0.15 * up * (1 - down), land
+    q.smile, q.mouth_open, q.brow, q.ear_perk = 1, 0.35 * air, 0.7 * air, 0.7 * air - 0.3 * crouch
   end},
 }
 local EMOTE = {}

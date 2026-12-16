@@ -116,7 +116,11 @@ return function(s, dir, finishes)
     for q = -1, 1, 2 do t:ellipse(q * 41, 15, 10, 6.5, BLUSH, nil, k.blush * 0.13) end
     if muzzle then t:ellipse(0, 17, muzzle[1] + 1, muzzle[2] + 1 + k.mouth * 2, c.light, 0.04) end
     local dark = c.patch or s.masked and c.mask   -- what the eyes are on, if it's dark
-    local shut = dark and c.light or EYE
+    local shut = c.eye or dark and c.light or EYE
+    if c.visor then   -- one dark band across both eyes
+      local ex, ey = eyes[1], eyes[2]
+      t:poly({-ex - 12, ey - 15, 0, ey - 17, ex + 12, ey - 15, ex + 20, ey, ex + 12, ey + 14, 0, ey + 16, -ex - 12, ey + 14, -ex - 20, ey}, c.visor, 0.03)
+    end
     for q = -1, 1, 2 do
       local x, y = q * eyes[1], eyes[2]
       if c.patch then t:ellipse(x + q, y + 3, 15, 18, c.patch, 0.05) end
@@ -126,12 +130,12 @@ return function(s, dir, finishes)
         local g = k.eye == "wide" and 1.15 or 1
         if s.rings then s.rings(t, c, x, y) end
         if dark then t:ellipse(x, y, 9.8 * g, 12.4 * g, {0.5 + dark[1] / 2, 0.5 + dark[2] / 2, 0.5 + dark[3] / 2}) end
-        t:ellipse(x, y, 7.6 * g, 10 * g, EYE)
+        t:ellipse(x, y, 7.6 * g, 10 * g, c.eye or EYE)
         t:ellipse(x - 2.4, y - 4, 3.2 * g, 3.4 * g, WHITE)
         t:ellipse(x + 3, y + 4.5, 1.7, 1.7, {0.78, 0.74, 0.78})
         if k.eye == "half" then   -- a lid, lower on the outside
           local wide, high = s.rings and 15 or 12, s.rings and 16 or 13
-          t:poly({x - wide, y - high, x + wide, y - high, x + wide, y + (q > 0 and 1 or -2), x - wide, y + (q < 0 and 1 or -2)}, dark or c[s.lid or "head"], 0.05)
+          t:poly({x - wide, y - high, x + wide, y - high, x + wide, y + (q > 0 and 1 or -2), x - wide, y + (q < 0 and 1 or -2)}, c.visor or dark or c[s.lid or "head"], 0.05)
           t:line({x - 8, y + (q < 0 and 1 or -2), x + 8, y + (q > 0 and 1 or -2)}, 2.6, c.line)
         end
       end
@@ -169,7 +173,7 @@ return function(s, dir, finishes)
     clock = clock + 1
     if l then l.used = clock; return l end
     local k = {}
-    for _, n in ipairs({"head", "body", "light", "line", "inner", "ears", "arms", "feet", "tail", "paw", "sock", "accent", "belly", "mask", "brow", "patch"}) do k[n] = c[n] and R.rgb(c[n], finishes) end
+    for _, n in ipairs({"head", "body", "light", "line", "inner", "ears", "arms", "feet", "tail", "paw", "sock", "accent", "belly", "mask", "brow", "patch", "visor", "eye"}) do k[n] = c[n] and R.rgb(c[n], finishes) end
     local grain = k.head.shiny and 0.02 or 0.08
     local function tile(size, oy, color, lift) local t = R.tile(size, 0, oy, lift); t:fill(color, grain); return t end
     local belly, sole = tile(108, -50, k.body), tile(44, 0, k.feet, 14)
@@ -286,7 +290,7 @@ return function(s, dir, finishes)
       ears = skin.ears or s.dark_ears and D.mix(fur, 0x3A2030FF, 0.3) or s.accent_ears and skin.accent or fur, arms = arms, tail = skin.tail or fur,
       accent = skin.accent or fur,
       feet = skin.sock or skin.feet or s.accent_feet and skin.accent or fur, paw = skin.sock or arms, sock = skin.sock or line, light = light, belly = skin.belly or light,
-      mask = skin.mask or D.mix(fur, 0x2A1420FF, 0.55), patch = skin.patch, brow = skin.brow or 0x2B1C1FFF,
+      mask = skin.mask or D.mix(fur, 0x2A1420FF, 0.55), patch = skin.patch, visor = skin.visor, eye = skin.eye, brow = skin.brow or 0x2B1C1FFF,
       inner = skin.inner or D.mix(fur, 0xFFB3A7FF, 0.62), line = line, thumb = {skin.sock or arms, line, 2}}
   end
 

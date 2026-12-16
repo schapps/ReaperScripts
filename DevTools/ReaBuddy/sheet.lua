@@ -55,7 +55,7 @@ Motion.EASEL, Motion.ITEM, Motion.GLASS, Motion.FLAG = Props.EASEL, Props.ITEM, 
 local Accessories = dofile(lib .. "Accessories.lua")
 local Expressions = dofile(lib .. "Expressions.lua")
 local dressed = id:match("^skins_(.+)")   -- an animal
-local lineup = dressed or id == "finishes" or id == "timer" or id == "props" or id == "lineup" or id == "outfits" or id == "buds" or id == "held" or id == "items" or id == "colors" or id == "expressions" or id == "working" or id == "resting"
+local lineup = dressed or id == "finishes" or id == "timer" or id == "props" or id == "lineup" or id == "outfits" or id == "buds" or id == "held" or id == "items" or id == "colors" or id == "expressions" or id == "working" or id == "resting" or id == "emote"
 local char = assert(Characters[lineup and Characters.order[1] or id], "no character called " .. id)
 
 -- Poses ----------------------------------------------------------------------
@@ -166,6 +166,11 @@ if id == "outfits" then   -- everyone, wearing things
     {head = "antlers", neck = "lights", hand = "gingerbread"}, {head = "bunny_ears", back = "sack", hand = "dreidel", pose = 12},
     {head = "cap", eyes = "round_glasses", neck = "necktie"}, {head = "side_cap", eyes = "shades", neck = "cable", pose = 12},
     {head = "earbuds", neck = "bowtie"},
+    {head = "sneak_band", eyes = "tech_focus", neck = "memory_card", back = "big_sword", hand = "frost_axe"},
+    {head = "straw_hat", neck = "desert_scarf", back = "glow_bow", hand = "katana"},
+    {head = "siren_helmet", eyes = "thief_mask", back = "singing_blob", hand = "monkey_net"},
+    {head = "tricorne", back = "save_crystal", hand = "chain_blades"}, {head = "race_helmet", back = "cargo_pack", hand = "gamepad"},
+    {head = "sneak_band", back = "cargo_pack", hand = "wrench", pose = 12}, {eyes = "thief_mask", neck = "desert_scarf", hand = "potion", pose = 12},
   }
   for _, cid in ipairs(Characters.order) do
     char = Characters[cid]
@@ -177,6 +182,7 @@ if id == "outfits" then   -- everyone, wearing things
 end
 if id == "finishes" then   -- everyone, moving about in the skins that aren't flat colors
   local TRY = {{5, "gold"}, {3, "chrome"}, {4, "galaxy"}, {15, "holo"}, {12, "patchwork"}, {6, "sunset"}, {32, "cow"}, {33, "rosegold"}, {16, "aurora"}, {2, false}}   -- false: the last of its own
+  if os.getenv("SKIN") then TRY = {{1, os.getenv("SKIN")}, {12, os.getenv("SKIN")}} end   -- SKIN=<id>: just that one, resting and cheering
   for n, cid in ipairs(Characters.order) do
     char = Characters[cid]
     html[#html + 1] = "<div>"
@@ -243,18 +249,23 @@ end
 if id == "items" then   -- every accessory by itself and on one of each style, at rest and in the air
   local MODELS = {"bear", "plush_cat", "gear_bear", "punk_dog"}
   for _, a in ipairs(Accessories.list) do
+    if os.getenv("GROUP") and a.group ~= os.getenv("GROUP") or os.getenv("ONLY") and a.id ~= os.getenv("ONLY") then goto next end   -- GROUP="Game night" or ONLY=<id>
     html[#html + 1] = '<div style="white-space:nowrap">'
     svg, box, calls, points = {}, {1e9, 1e9, -1e9, -1e9}, 0, 0
     D.begin(1)
     Accessories.icon(D, a, Motion.REST)
     html[#html + 1] = ('<figure style="width:200px"><svg width="200" height="200" viewBox="-60 -46 120 92">%s</svg><figcaption>%s (%d calls)%s</figcaption></figure>'):format(
       table.concat(svg), a.name, calls, (box[1] < -58 or box[3] > 58 or box[2] < -46 or box[4] > 46) and " TOO BIG" or "")
-    for _, cid in ipairs(MODELS) do
+    local before = #problems
+    for _, cid in ipairs(os.getenv("ALL") and Characters.order or MODELS) do   -- ALL=1 to try it on everyone
       char = Characters[cid]
       put("", (draw(POSES[1], char.skins[1], {[a.slot] = a.id})), 0.85)
+      if os.getenv("ALL") then put("", (draw(POSES[12], char.skins[1], {[a.slot] = a.id})), 0.85) end
     end
-    put("", (draw(POSES[12], char.skins[1], {[a.slot] = a.id})), 0.85)
+    if not os.getenv("ALL") then put("", (draw(POSES[12], char.skins[1], {[a.slot] = a.id})), 0.85) end
+    for k = before + 1, #problems do problems[k] = a.name .. ": " .. problems[k] end
     html[#html + 1] = "</div>"
+    ::next::
   end
   local f = assert(io.open(out_path, "w")); f:write(table.concat(html)); f:close()
   for _, p in ipairs(problems) do print("  ! " .. p) end
@@ -320,6 +331,18 @@ if id == "working" or id == "resting" then   -- everyone, recording and editing,
     char = Characters[cid]
     for k, o in ipairs(id == "resting" and {{"Asleep", nil, "zzz"}, {"Stretch"}, {"Stretch, other side", nil, "tea"}, {"Pajamas", HAT}, {"Rubs an eye"}, {"Nods off", nil, "zzz"}, {"Catches itself", nil, "surprise"}, {"Wide awake, honest"}, {"Sleepy dance"}, {"Tucked in", nil, "zzz"}} or {{"Recording"}, {"Recording", HAT}, {"Recording", FLOWER}, {"Putting them on"}, {"Taking them off", HAT}, {"Clap, together"}, {"Clap, apart"}, {"Rolling up sleeves"}, {"Focused"}, {"Focused", nil, "sweat"}}) do
       put(k == 1 and char.name or o[1], (draw(pose[o[1]], char.skins[1], o[2], o[3])), 0.6)
+    end
+  end
+  local f = assert(io.open(out_path, "w")); f:write(table.concat(html)); f:close()
+  for _, p in ipairs(problems) do print("  ! " .. p) end
+  return
+end
+if id == "emote" then   -- everyone doing one emote, at its check moments: EMOTE=<id>
+  local want = assert(os.getenv("EMOTE"), "set EMOTE=<id>")
+  for _, cid in ipairs(Characters.order) do
+    if not cid:match("^poly_") then
+      char = Characters[cid]
+      for _, p in ipairs(POSES) do if p.clip == want then put(p[1] == POSES[#POSES][1] and "" or p[1], (draw(p, char.skins[1])), 0.6) end end
     end
   end
   local f = assert(io.open(out_path, "w")); f:write(table.concat(html)); f:close()

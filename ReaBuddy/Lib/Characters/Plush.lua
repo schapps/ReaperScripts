@@ -331,7 +331,7 @@ return function(species)
     end
     local r = 5.2 * (1 + max(0, open - 1) * 0.95)
     D.ellipse(x, y, r + 1.6, r + 1.6, c.socket)
-    D.ellipse(x, y, r, r, THREAD)
+    D.ellipse(x, y, r, r, c.eye or THREAD)
     D.ellipse(x - r * 0.33 + p.face_x, y - r * 0.36 + p.face_y * 0.6, r * 0.33, r * 0.33, 0xFFFFFFFF)
     if open < 0.93 then   -- a lid of the same fabric, lower toward the outside
       D.push()
@@ -347,6 +347,10 @@ return function(species)
   local function draw_face(D, c, p)
     local fx, fy = p.face_x * 6, p.face_y * 4
     local blush = max(0, p.blush - 0.35)   -- only when petted
+    if c.visor then   -- one dark band of felt across both eyes
+      local ex, ey, vx = species.eyes[1], species.eyes[2] + fy * 0.8, fx * 0.8
+      D.blob({vx - ex - 11, ey - 12, vx, ey - 14, vx + ex + 11, ey - 12, vx + ex + 17, ey, vx + ex + 11, ey + 11, vx, ey + 12, vx - ex - 11, ey + 11, vx - ex - 17, ey}, c.visor, D.mix(c.visor, 0xFFFFFFFF, 0.3), 1.6)
+    end
     if c.patch then   -- dark felt around the eyes
       for side = -1, 1, 2 do
         D.push(); D.translate(side * (species.eyes[1] + 1.5) + fx * 0.7, species.eyes[2] + 2 + fy * 0.7); D.rotate(side * 0.5)
@@ -502,6 +506,7 @@ return function(species)
     c.mask, c.closed = skin.mask or D.mix(fur, shade, 0.6), THREAD
     c.brow, c.ring = skin.brow or THREAD, skin.ring
     if skin.patch then c.patch, c.face, c.socket, c.closed = skin.patch, skin.patch, D.mix(skin.patch, 0xFFFFFFFF, 0.5), light end
+    if skin.visor then c.visor, c.face, c.socket, c.closed, c.eye = skin.visor, skin.visor, D.alpha(skin.eye, 0.35), skin.eye, skin.eye end
     if species.masked then c.face, c.socket, c.closed = c.mask, D.mix(c.mask, 0xFFFFFFFF, 0.5), light end
     return c
   end

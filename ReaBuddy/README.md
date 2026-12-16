@@ -22,7 +22,7 @@ it's just happy to see you.
 
 - **85 characters:** seventeen animals, each in five art styles
 - **Reacts to your session:** playback, recording, saving, rendering, fast editing and more
-- **A number of accessories for each slot** (head, glasses, neck, back and held) that fit every character, plus 13 special skins and 10 emotes
+- **A number of accessories for each slot** (head, glasses, neck, back and held) that fit every character, plus 15 special skins and 11 emotes
 - **Loadouts:** save your favorite looks and switch between them
 - **Focus timer:** rounds of work and breaks, with an hourglass next to your buddy
 - **Looks out for you:** break reminders, and a buddy that gets sleepy when it's late
@@ -214,8 +214,10 @@ open it:
 
 Right-click your buddy and choose **Shop and wardrobe...**, or run the
 **ReaBuddy Shop and Wardrobe** action, which you can put on a toolbar or a shortcut.
-Click anything to try it on in the preview, whether or not you've bought it. This is
-also where you change outfits. Everything is bought with points, never money.
+Click anything you own to put it on, and click an outfit piece again to take it off.
+Click something you don't own yet to try it on in the preview, then get it with the
+button. At the right of the outfit tabs, **Randomize** puts on something you own in every slot,
+in a random color, and **Remove all** takes everything off at once. Everything is bought with points, never money.
 
 ![The Buddies tab of the shop, with the fox being tried on](images/shop.png)
 
@@ -247,6 +249,12 @@ Day, St. Patrick's Day, Easter, the Fourth of July, Halloween, Thanksgiving, Han
 Christmas and New Year. They're there all year, so you can wear a Santa hat in July.
 
 ![Eight characters dressed up for different holidays](images/holidays.png)
+
+#### Game night
+
+After the holidays, each slot has a **Game night** section: 22 nods to favorite games,
+like a sneaky bandana, a way too big sword, a save point crystal that floats beside your
+buddy, and a singing blob that bounces along with playback. See if you can spot them all.
 
 #### Head
 
@@ -290,7 +298,7 @@ made for that animal, like a panda, a calico cat, a tiger shark or a strawberry 
 
 ![Fifteen characters in some of their free skins](images/skins.png)
 
-There are also 13 special skins. Each one unlocks for all 85 characters at once. The shine
+There are also 15 special skins. Each one unlocks for all 85 characters at once. The shine
 on the metal ones moves as your buddy looks around.
 
 | Skin | Points |
@@ -299,7 +307,7 @@ on the metal ones moves as your buddy looks around.
 | **Midnight**, **Candy** | 150 |
 | **Cow**, **Ice cream** | 200 |
 | **Patchwork**, **Sunset**, **Aurora** | 250 |
-| **Galaxy** | 300 |
+| **Galaxy**, **Ghost of Sparta**, **Little Robot** | 300 |
 | **Holographic**, **Rose gold**, **Chrome** | 400 |
 | **Gold** | 500 |
 
@@ -328,6 +336,9 @@ right-click menu.
 <td align="center"><img src="images/emote-pirouette.gif" width="130" alt="Triple spin"><br><b>Triple spin</b><br>120</td>
 </tr>
 </table>
+
+New: **Robot Jump** (120). Your buddy crouches, blasts off on blue foot thrusters, hovers
+with its arms out, and floats back down.
 
 ### Loadouts
 
