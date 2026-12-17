@@ -139,7 +139,9 @@ return function(ImGui, theme, host)
       if ctx then S.flush(); ctx = nil end   -- unused contexts are cleaned up by ReaImGui
       return
     end
-    ctx = ctx or ImGui.CreateContext("ReaBuddy Settings")
+    if not (ctx and ImGui.ValidatePtr(ctx, "ImGui_Context*")) then   -- or ReaImGui closed it
+      ctx = ImGui.CreateContext("ReaBuddy Settings")
+    end
     local cc, vc = theme.Push(ctx)
     local visible, open = ImGui.Begin(ctx, "ReaBuddy Settings", true, ImGui.WindowFlags_NoCollapse | ImGui.WindowFlags_AlwaysAutoResize)
     if visible then contents(); ImGui.End(ctx) end

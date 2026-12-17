@@ -1,6 +1,6 @@
 -- @description ReaBuddy
 -- @author Stephen Schappler
--- @version 0.10.16
+-- @version 0.10.17
 -- @about
 --   # ReaBuddy
 --
@@ -24,6 +24,7 @@
 --   [nomain] Lib/*.lua
 --   [nomain] Lib/Characters/*.lua
 -- @changelog
+--   12/17/26 v0.10.17 - Fixed a crash when hiding REAPER on a Mac (Cmd+H) with the buddy open.
 --   12/16/26 v0.10.16 - Settings has a Reactions tab, where every reaction can be turned off on its own.
 --   12/16/26 v0.10.16 - The synth sits a little lower, so paws land on the front of the keys.
 --   12/16/26 v0.10.15 - Grooving to the project tempo is on by default.
@@ -85,14 +86,16 @@ end
 local ImGui = dofile(imgui_check)("0.10")
 if not ImGui then return end
 local theme   = dofile(script_dir .. "../Common/ReaImGuiTheme.lua")
-local D       = dofile(script_dir .. "Lib/Draw.lua")(ImGui)
+-- Pictures wait while REAPER is hidden (Cmd+H on a Mac), in every Draw layer: see D.hold in Draw.lua
+local paused  = {on = false}
+local D       = dofile(script_dir .. "Lib/Draw.lua")(ImGui, paused)
 local Characters = dofile(script_dir .. "Lib/Characters.lua")(script_dir .. "Lib/")
 local Motion  = dofile(script_dir .. "Lib/Motion.lua")
 local Props   = dofile(script_dir .. "Lib/Props.lua")
 Motion.EASEL, Motion.ITEM, Motion.GLASS, Motion.FLAG, Motion.KNOB = Props.EASEL, Props.ITEM, Props.GLASS, Props.FLAG, Props.KNOB   -- for the paws to line up with
 local Accessories = dofile(script_dir .. "Lib/Accessories.lua")
 local Progress = dofile(script_dir .. "Lib/Progress.lua")
-local X       = dofile(script_dir .. "Lib/Draw.lua")(ImGui)   -- a layer of its own for effects, so they don't redraw the buddy
+local X       = dofile(script_dir .. "Lib/Draw.lua")(ImGui, paused)   -- a layer of its own for effects, so they don't redraw the buddy
 local expressions = dofile(script_dir .. "Lib/Expressions.lua").new()
 local session = dofile(script_dir .. "Lib/Session.lua").new()
 local brain   = dofile(script_dir .. "Lib/Brain.lua").new()
@@ -112,11 +115,15 @@ local TITLE = "ReaBuddy"
 
 -- NoKeyboard: the buddy never takes key presses, so REAPER's shortcuts keep working
 -- after it's clicked. The shop turns it off while a loadout is being named.
-local ctx = ImGui.CreateContext(TITLE, ImGui.ConfigFlags_NoKeyboard)
-
+-- ReaImGui can close it on its own (see context_lost), so it's made here, to be made again.
 -- Comic Sans bold for the speech bubble: it ships with both macOS and Windows
-local BUBBLE_FONT = ImGui.CreateFont("Comic Sans MS", ImGui.FontFlags_Bold)
-ImGui.Attach(ctx, BUBBLE_FONT)
+local ctx, BUBBLE_FONT
+local function new_context()
+  ctx = ImGui.CreateContext(TITLE, ImGui.ConfigFlags_NoKeyboard)
+  BUBBLE_FONT = ImGui.CreateFont("Comic Sans MS", ImGui.FontFlags_Bold)
+  ImGui.Attach(ctx, BUBBLE_FONT)
+end
+new_context()
 
 local DOCK_BG  = 0x282828
 local SIDES, ABOVE = 60, 36   -- extra room when floating, in buddy units, for swinging big accessories around
@@ -358,12 +365,10 @@ local function wear_loadout(l)
   choose(id)
 end
 
-local level_bar = dofile(script_dir .. "Lib/Level.lua")(ctx, ImGui, theme, progress)
-local icons = dofile(script_dir .. "Lib/Icons.lua")(ctx, ImGui, theme)
-shop = dofile(script_dir .. "Lib/Shop.lua")(ctx, ImGui, theme, {
-  level = level_bar, icons = icons,
+local level_bar, icons
+local shop_host = {
   characters = Characters, accessories = Accessories, motion = Motion, progress = progress,
-  newdraw = function() return dofile(script_dir .. "Lib/Draw.lua")(ImGui) end,
+  newdraw = function() return dofile(script_dir .. "Lib/Draw.lua")(ImGui, paused) end,
   now = function() return {char = char_id, skin = skin.id, worn = worn_items, emote = emote} end,
   skin_of = function(id)   -- the skin a character goes back to, for its picture
     if id == char_id then return skin.id end
@@ -390,7 +395,15 @@ shop = dofile(script_dir .. "Lib/Shop.lua")(ctx, ImGui, theme, {
     if item.kind ~= "emote" then perform("cheer") end
     say(item.name .. "!", 4)
   end,
-})
+}
+-- The parts that keep ctx. Made again with it, so the shop starts over on its first tab
+local function new_ui()
+  level_bar = dofile(script_dir .. "Lib/Level.lua")(ctx, ImGui, theme, progress)
+  icons = dofile(script_dir .. "Lib/Icons.lua")(ctx, ImGui, theme)
+  shop_host.level, shop_host.icons = level_bar, icons
+  shop = dofile(script_dir .. "Lib/Shop.lua")(ctx, ImGui, theme, shop_host)
+end
+new_ui()
 
 local settings = dofile(script_dir .. "Lib/Settings.lua")(ImGui, theme, {
   prefs = prefs, DOCK_BG = DOCK_BG, REACTIONS = REACTIONS,
@@ -893,7 +906,26 @@ local function frame(dt)
   ImGui.End(ctx)
 end
 
+-- ReaImGui 0.10 closes the context when a picture changes while nothing reaches the screen
+-- (see D.hold in Draw.lua), and it shows its own error window. paused stops that when REAPER is
+-- hidden, but only with js_ReaScriptAPI. Either way, start over with a new one, where it was.
+local function context_lost()
+  if ImGui.ValidatePtr(ctx, "ImGui_Context*") then return end
+  local shop_open = shop.open
+  new_context()
+  new_ui()
+  if shop_open then shop.show() end
+  press, grab = nil, nil
+  if docked then set_dock = dock elseif float_x then back_x, back_y = float_x, float_y end
+  hold_pixels = HOLD_FRAMES
+end
+
+local main_hwnd = reaper.GetMainHwnd()
 local function loop()
+  context_lost()
+  -- Only js_ReaScriptAPI can tell. Without it, a hide still costs ReaImGui's error window,
+  -- but context_lost brings the buddy back
+  paused.on = reaper.JS_Window_IsVisible and not reaper.JS_Window_IsVisible(main_hwnd) or false
   local now = reaper.time_precise()
   local dt = math.min(0.1, now - last_t)
   last_t = now

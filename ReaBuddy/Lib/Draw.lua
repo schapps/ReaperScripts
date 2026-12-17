@@ -5,7 +5,8 @@
 
 local cos, sin, pi, sqrt, abs = math.cos, math.sin, math.pi, math.sqrt, math.abs
 
-return function(ImGui)
+-- paused: a table shared by every layer. While paused.on, all of them leave the pictures out, like D.hold
+return function(ImGui, paused)
   local D = {ImGui = ImGui}
   local dl
   local m = {1, 0, 0, 1, 0, 0}  -- x' = a*x + c*y + e, y' = b*x + d*y + f
@@ -301,10 +302,11 @@ return function(ImGui)
   local pictures = {}
   local STEP = 64
   -- D.hold: leaves the pictures out. ReaImGui 0.10 fails an assertion (tex->Updates.Size == 0)
-  -- and closes the context when a picture is drawn as the window docks or floats.
+  -- and closes the context when a picture is drawn as the window docks or floats, or changed
+  -- while REAPER is hidden on a Mac, since nothing is sent to the screen then.
   D.hold = false
   local function show(list, pic, ...)
-    if D.hold then return end
+    if D.hold or paused and paused.on then return end
     if not pic.image or not ImGui.ValidatePtr(pic.image, "ImGui_Image*") then   -- thrown away when unused for a while
       pic.image, pic.fresh = ImGui.CreateImageFromSize(pic.across, pic.down), true
     end
