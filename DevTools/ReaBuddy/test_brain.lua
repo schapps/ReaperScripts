@@ -154,5 +154,17 @@ is("zzz, then surprise", shows[1] .. shows[2] .. shows[3], "zzzsurprisezzz"); is
 n = night(3, {busy = true}); is("not while playing", n.rub + n.nodoff, 0)
 n = night(3, {asleep = true}); is("not while asleep", n.rub + n.nodoff, 0)
 
+-- Playing a MIDI keyboard
+o, b = run{{0, {notes = 1}}, {0.5, {notes = 1}}}; is("two notes aren't playing", b.activity, nil)
+run({{1, {notes = 1}}}, b); is("three are", b.activity, "keys")
+run({{4.9, {}}}, b); is("still playing between notes", b.activity, "keys")
+run({{5.1, {}}}, b); is("stops after a pause", b.activity, nil)
+o, b = run{{0, {notes = 1}}, {3, {notes = 1}}, {6, {notes = 1}}}; is("slow single notes don't count", b.activity, nil)
+o, b = run{{0, {notes = 3}}}; is("a chord counts", b.activity, "keys")
+run({{1, {tool = "notes"}}}, b); is("keys over a tool", b.activity, "keys")
+run({{2, {rendering = true}}}, b); run({{3.5, {rendering = true}}}, b); is("keys over a render", b.activity, "keys")
+run({{4.5, {notes = 1, recording = true}}}, b); is("not while recording", b.activity, nil)
+run({{4.6, {notes = 1, present = true}}}, b); is("a present first", b.activity, "gift")
+
 print(ok .. " passed, " .. bad .. " failed")
 os.exit(bad == 0)

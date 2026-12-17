@@ -19,9 +19,10 @@ local CURIOUS_AFTER, CURIOUS_EVERY = 2.5, 45
 local CLAP_OVER = 5           -- seconds of recording, the same as for points
 local FOCUS_EDITS, FOCUS_WITHIN, FOCUS_FOR = 20, 60, 8   -- this many edits in this long, until this long without one
 local SWEAT_AFTER, SWEAT_EVERY = 6, 40
+local KEYS_NOTES, KEYS_WITHIN, KEYS_FOR = 3, 2, 4   -- this many notes in this long, until this long without one
 local RUB_EVERY, NOD_EVERY = {180, 360}, {240, 480}   -- late at night, somewhere between these
 
-function B.new() return setmetatable({until_t = -1, rank = 99, edits = {}}, B) end
+function B.new() return setmetatable({until_t = -1, rank = 99, edits = {}, played = {}}, B) end
 
 -- Whether a reaction is still playing. The late night ones don't count: they're the buddy's own.
 function B:reacting(now) return now < self.until_t and self.rank < LATE end
@@ -38,6 +39,7 @@ function B:reacting(now) return now < self.until_t and self.rank < LATE end
 --   bell               the focus timer ran out: "focus" or "break", until that's been announced
 --   settling           just started a round
 --   tool               activity for the focused tool, from Watch.lua
+--   notes              how many notes were played on a MIDI keyboard this frame
 --   clip               what it's playing now
 --   asleep, woke, due, stage   see Rest.lua. busy: playing, recording or rendering
 -- }
@@ -112,9 +114,15 @@ function B:update(now, i)
   end
   if self.focused and now - self.edits[#self.edits] >= FOCUS_FOR then self.focused, self.edits = false, {} end
 
+  -- Playing a MIDI keyboard. One note could be a button on a controller, so it takes a few.
+  for _ = 1, i.notes or 0 do self.played[#self.played + 1] = now end
+  while self.played[1] and now - self.played[1] > KEYS_WITHIN and (not self.keys or #self.played > 1) do table.remove(self.played, 1) end
+  if not self.keys and #self.played >= KEYS_NOTES then self.keys = true end
+  if self.keys and now - self.played[#self.played] >= KEYS_FOR then self.keys, self.played = false, {} end
+
   -- What it's doing in the meantime
   local watching = self.render_t and now - self.render_t >= WATCH_AFTER
-  self.activity = i.present and "gift" or watching and "await" or i.tool or self.focused and "focus" or i.settling and "notes" or nil
+  self.activity = i.present and "gift" or self.keys and "keys" or watching and "await" or i.tool or self.focused and "focus" or i.settling and "notes" or nil
   if i.recording or i.asleep then self.activity = nil end
   if self.activity == "focus" and not blocked and now >= self.sweat_t then
     self.sweat_t = now + SWEAT_EVERY

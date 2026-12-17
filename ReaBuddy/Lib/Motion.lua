@@ -44,6 +44,7 @@ M.REST = {
   held = 1,                -- how far out the held accessory is: put away while the paw is busy
   turn = 0,                -- keeps turning, for propellers and keys
   prop = 0, ink = 0,       -- how far out the prop is, and lines written (see Props.lua)
+  press_l = 0, press_r = 0,   -- a paw just played a note on the synth: 1, fading to 0
   glass = 0, sand = 1,     -- the hourglass: how far out it is, and how much has run through
   calm = 0,                -- its sand is the color for work at 0, for a break at 1
   flip = 0, tip = 0,       -- being turned over, 0..1; lying on its side while paused
@@ -81,7 +82,8 @@ local SPRING = {
 }
 -- Driven directly by their clips
 local DIRECT = {y = true, spin = true, yaw = true, breath = true, ink = true, level = true, roll = true, turn = true,
-  sand = true, flip = true, flag_grip = true, jets = true}
+  sand = true, flip = true, flag_grip = true, jets = true,
+  press_l = true, press_r = true}
 
 local CLIPS = {yawn = 3.6, hop = 0.62, startle = 0.75, twirl = 0.8, land = 0.5, cheer = 1.5,
   thumbs = 1.9, nod = 0.7, proud = 3.4, clap = 2.6,
@@ -91,7 +93,7 @@ local FLIPPED = 0.75       -- how far into the clip the hourglass is the right w
 local FLAGS_FOR = 5        -- seconds the flags stay up after the last new one
 M.MOST_FLAGS = 3
 local CLAP_AFTER = 0.55    -- taking the headphones off comes first
-local CLAPPING = {45, 0.9}  -- springs for hands, or they couldn't keep up
+local CLAPPING = {45, 0.9}  -- springs for hands, or they couldn't keep up: clapping and playing keys
 
 -- A jump scare is rare: the peak on the master has to be nearly at full scale, far over what
 -- it's been hearing lately, and not right after pressing play. Levels in dB, times in seconds.
@@ -317,6 +319,38 @@ function ACTS.focus(self, q, n, dt, i)
   q.squash = q.squash + (l + r) * 0.0018
 end
 
+-- Playing a MIDI keyboard: plays along on a little synth. Each note brings a paw down on about
+-- the right spot, low notes on its left and high ones on its right, and its head bops along.
+-- i.keys: the pitches played this frame.
+local KEY_LOW, KEY_HIGH, KEY_SPAN, KEY_GAP, PRESS = 36, 96, 38, 14, 0.18
+M.KEY_SPAN = KEY_SPAN
+function ACTS.keys(self, q, n, dt, i)
+  local s = self.spots.gift
+  local y = s[2] + 7   -- paws on the keys
+  self.key_l, self.key_r = self.key_l or -16, self.key_r or 16
+  self.press_l, self.press_r = max(0, (self.press_l or 0) - dt), max(0, (self.press_r or 0) - dt)
+  self.bop = max(0, (self.bop or 0) - dt * 3)
+  for _, pitch in ipairs(i.keys or {}) do
+    local x = (1 - clamp((pitch - KEY_LOW) / (KEY_HIGH - KEY_LOW), 0, 1) * 2) * KEY_SPAN   -- low notes on its left, our right
+    if abs(x - self.key_l) <= abs(x - self.key_r) then
+      self.key_l, self.press_l = clamp(x, -KEY_SPAN, self.key_r - KEY_GAP), PRESS
+    else
+      self.key_r, self.press_r = clamp(x, self.key_l + KEY_GAP, KEY_SPAN), PRESS
+    end
+    self.bop = 1
+  end
+  q.smile, q.ear_perk, q.brow = 0.85, 0.35, 0.3
+  q.face_x, q.face_y = q.face_x * 0.3 + (self.key_l + self.key_r) / KEY_SPAN * 0.25, 0.75
+  q.head_y = q.head_y + 2 + self.bop * 3
+  q.head_tilt = q.head_tilt + sin(self.t * 4.2) * 0.05
+  q.lean = q.lean + sin(self.t * 2.1) * 0.02
+  if n < 0.45 then hands(q, {self.key_l, y, self.key_r, y}); return end
+  local l, r = self.press_l / PRESS, self.press_r / PRESS   -- up off the key, then down on it
+  hands(q, {self.key_l, y - sin(l * math.pi) * 9, self.key_r, y - sin(r * math.pi) * 9})
+  q.press_l, q.press_r = l, r
+  q.squash = q.squash + (l + r) * 0.006
+end
+
 -- Holds out a present until it's opened, with a little shake now and then
 function ACTS.gift(self, q, n, dt)
   local s = self.spots.gift
@@ -444,6 +478,7 @@ function M:petted() self.pet = 1.6 end
 --   glass              the hourglass is out: {sand = 0..1 run through, calm = it's a break, paused,
 --                      ready = waiting for the next round}, or nil
 --   activity           what the buddy is doing along with you, like "notes" (see ACTS), or nil
+--   keys               pitches played on a MIDI keyboard this frame, for "keys"
 -- }
 function M:update(dt, i)
   self.t = self.t + dt
@@ -567,9 +602,12 @@ function M:update(dt, i)
   local act = not i.recording and ACTS[i.activity] and i.activity or nil
   if act ~= self.prop and self.pose.prop < 0.05 then
     self.prop, self.busy_t, self.jot, self.ink = act, 0, 0, 0
+    self.key_l, self.key_r = nil, nil
   end
+  self.playing_keys = false
   if act and act == self.prop and not busy and self.pet <= 0 then
     q.prop = 1
+    self.playing_keys = act == "keys" and self.busy_t > 0.45
     self.busy_t = self.busy_t + dt
     ACTS[act](self, q, self.busy_t, dt, i)
   end
@@ -803,7 +841,7 @@ function M:update(dt, i)
   for k, target in pairs(q) do
     if DIRECT[k] then self.pose[k] = target
     else
-      local s = self.clip == "clap" and k:find("^hand") and CLAPPING or SPRING[k] or SPRING.default
+      local s = (self.clip == "clap" or self.playing_keys) and k:find("^hand") and CLAPPING or SPRING[k] or SPRING.default
       local w, x, v = s[1], self.pose[k], self.vel[k]
       for _ = 1, steps do
         v = v + (w * w * (target - x) - 2 * s[2] * w * v) * h

@@ -261,6 +261,43 @@ Props.focus = {
   end,
 }
 
+-- A little synth, for playing along with a MIDI keyboard. Its keys face the buddy, so from out
+-- here it's seen from the back: knobs and screen nearest us, low notes on the right. The key a
+-- paw just played lights up (p.press_l, p.press_r: 1 just played, fading).
+local SYNTH, SYNTH_EDGE, IVORY, IVORY_EDGE, EBONY, SCREEN = 0x2E3440FF, 0x171B22FF, 0xF4F1EAFF, 0xB9B4A8FF, 0x23262DFF, 0x5FE3C0FF
+local WHITES, BLACK_AFTER = 15, {[0] = true, [1] = true, [3] = true, [4] = true, [5] = true}
+Props.keys = {
+  front = function(D, p)
+    D.translate(0, -29)
+    D.scale(p.prop)
+    D.shape({-50, -17, 50, -17, 54, 14, -54, 14}, SYNTH, SYNTH_EDGE, 1.8)   -- tipped toward us
+    D.line({-53, 12.4, 53, 12.4}, 0x00000050, 2.6)
+    local x0, x1, top, bottom = -47, 47, -15, 1
+    local w = (x1 - x0) / WHITES
+    local lit = {}
+    for _, h in ipairs({{p.hand_lx, p.press_l}, {p.hand_rx, p.press_r}}) do
+      if h[2] > 0.05 then lit[math.floor((h[1] - x0) / w)] = h[2] end
+    end
+    for k = 0, WHITES - 1 do
+      local a = x0 + k * w
+      local col = lit[k] and D.mix(IVORY, 0x7FD8FFFF, min(1, lit[k] * 1.6)) or IVORY
+      D.shape({a + 0.4, top, a + w - 0.4, top, a + w - 0.4, bottom, a + 0.4, bottom}, col, IVORY_EDGE, 0.8)
+    end
+    for k = 0, WHITES - 2 do   -- counted from the right, where the low notes are
+      if BLACK_AFTER[k % 7] then
+        local a = x1 - (k + 1) * w
+        D.shape({a - w * 0.3, bottom - 9.5, a + w * 0.3, bottom - 9.5, a + w * 0.3, bottom, a - w * 0.3, bottom}, EBONY)
+      end
+    end
+    D.ellipse(41, 7.5, 3, 3, 0xC9CED6FF, SYNTH_EDGE, 1)   -- knobs
+    D.ellipse(32, 7.5, 3, 3, 0xC9CED6FF, SYNTH_EDGE, 1)
+    D.line({41, 7.5, 42.2, 5.2}, SYNTH_EDGE, 1.2)
+    D.line({32, 7.5, 30.4, 5.4}, SYNTH_EDGE, 1.2)
+    D.shape({-44, 4.5, -26, 4.5, -26, 10.5, -44, 10.5}, SCREEN, SYNTH_EDGE, 1)   -- little screen
+    D.line({-41, 7.5, -38, 6, -35, 9, -32, 6.5, -29, 8}, 0x1E5E4FFF, 1.2)
+  end,
+}
+
 -- The thumb of a thumbs up, on top of the right paw. c.thumb = {color, ink, ink width}
 function Props.thumb(D, spot, p, c)
   if spot ~= "hand" or p.thumb < 0.05 then return end

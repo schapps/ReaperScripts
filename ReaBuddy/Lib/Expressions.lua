@@ -40,6 +40,8 @@ local ICONS = {
   sweat    = {{"blob", {0, -15, 5, -5, 9, 4, 6, 11, 0, 13, -6, 11, -9, 4, -5, -5}, BLUE}},
   z        = {{"line", 5.5, {-9, -9, 9, -9, -9, 9, 9, 9}, VIOLET}},
   bubble   = {{"blob", {-24, -8, -12, -15, 0, -16, 12, -15, 24, -8, 24, 6, 12, 13, 0, 14, -12, 13, -24, 6}, CREAM}},
+  note     = {{"line", 4, {5, 9, 5, -15}, VIOLET}, {"curve", 4, {5, -15, 10, -8, 14, -4}, VIOLET},
+              {"blob", {-8, 7, -3, 4, 3, 4, 6, 7, 5, 12, 0, 15, -6, 15, -9, 11}, VIOLET}},
   tea      = {{"curve", 5, {13, -2, 25, 1, 11, 11}, CREAM}, {"blob", {-15, -5, 0, -6, 15, -5, 13, 7, 7, 15, -7, 15, -13, 7}, CREAM},
               {"blob", oval(0, -4.5, 13, 3.4), 0xC98B52FF}},
 }
@@ -54,10 +56,11 @@ local PIXELS = {
   question = {".####.", "##..##", "....##", "...##.", "..##..", "......", "..##..", "..##.."},
   sweat    = {"...#...", "..###..", "..###..", ".#####.", ".#o###.", ".#oo##.", "..###.."},
   z        = {"#####", "...#.", "..#..", ".#...", "#####"},
+  note     = {"...#.", "...##", "...#.#", "...#..", ".###..", "####..", ".##..."},
   tea      = {"..o..o..", ".o..o...", "........", "#######.", "#######.##", "#######..#", "#######.##", "#######.", ".#####.."},
 }
 local PIXEL_COLOR = {sparkle = {0xFFE27AFF}, heart = {0xFF8FA3FF}, star = {0xFFD84DFF}, surprise = {0xFF7B5EFF}, question = {0x7FE3FFFF},
-                     sweat = {0x7FC9FFFF, 0xFFFFFFFF}, z = {0xC6B4FFFF}, tea = {0xFFF3D6FF, 0x9FB4C4FF}}
+                     sweat = {0x7FC9FFFF, 0xFFFFFFFF}, z = {0xC6B4FFFF}, note = {0xC6B4FFFF}, tea = {0xFFF3D6FF, 0x9FB4C4FF}}
 local DARK, SIGN = 0x14202AFF, 0x2B343CFF
 local CELL = 4
 
@@ -156,6 +159,11 @@ function E:hearts(spread, y)
   end
 end
 
+-- A music note floating up, from x, y
+function E:note(x, y)
+  self.bits[#self.bits + 1] = {x = x, y = y, t = 0, r = 0.42 + math.random() * 0.2, sway = math.random() * 6, icon = "note"}
+end
+
 -- hold: one to keep showing while nothing else is, or nil
 function E:update(dt, hold)
   if self.id then
@@ -199,7 +207,7 @@ function E:draw(D, char, p, c, hat, quiet)
       D.push()
       D.translate(h.x + sin(h.t * 3 + h.sway) * 5, h.y - n * 38)
       D.scale(h.r * min(1, n * 6, (1 - n) * 4))
-      icon(D, "heart", family, c)
+      icon(D, h.icon or "heart", family, c)
       D.pop()
     end
   end

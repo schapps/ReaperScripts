@@ -1,6 +1,6 @@
 -- @description ReaBuddy
 -- @author Stephen Schappler
--- @version 0.10.8
+-- @version 0.10.9
 -- @about
 --   # ReaBuddy
 --
@@ -24,6 +24,7 @@
 --   [nomain] Lib/*.lua
 --   [nomain] Lib/Characters/*.lua
 -- @changelog
+--   12/16/26 v0.10.9 - Playing a MIDI keyboard: the buddy takes out a little synth and plays along.
 --   12/16/26 v0.10.8 - Buddies in the shop show the skin they'll come back in, not always their first one.
 --   12/16/26 v0.10.7 - New wig: Soldier spikes (120 points), one big spike sweeping up to the side, with smaller ones flaring out, in six hair colors. Ears poke through it.
 --   12/16/26 v0.10.7 - New wig: Huntress braids (120 points), a big wavy mane with two beaded braids, in six hair colors.
@@ -172,6 +173,9 @@ local dev_recording, dev_nomouse = false, false
 local dev_event               -- pretend this just happened
 local move_here = false
 local dev_hour
+local dev_notes               -- pitches to pretend were just played
+local midi_seen               -- the newest MIDI input event already looked at
+local note_t = -1             -- when the last floating note went up
 local drawn = {pose = {}}     -- what the last full drawing showed, for reusing it
 local redraws = 0
 local cost, frames = 0, 0   -- average ms per frame, frames drawn
@@ -182,6 +186,25 @@ local function master_db()
   local m = reaper.GetMasterTrack(0)
   local peak = math.max(reaper.Track_GetPeakInfo(m, 0), reaper.Track_GetPeakInfo(m, 1))
   return peak > 1e-7 and 20 * math.log(peak, 10) or -150
+end
+
+-- Notes played on a MIDI keyboard since the last frame, from REAPER's input history: their
+-- pitches. Knobs, wheels and pedals aren't notes, and neither is anything from a device that's
+-- only enabled for control, like a control surface.
+local function played_notes()
+  local pitches = {}
+  if not reaper.MIDI_GetRecentInputEvent then return pitches end
+  local newest
+  for idx = 0, 63 do
+    local seq, buf, _, dev = reaper.MIDI_GetRecentInputEvent(idx)
+    if seq == 0 then break end
+    newest = newest or seq
+    if not midi_seen or seq <= midi_seen then break end   -- the first time, only from now on
+    local status, pitch, vel = buf:byte(1, 3)
+    if status and status & 0xF0 == 0x90 and (vel or 0) > 0 and dev & 0x10000 == 0 then pitches[#pitches + 1] = pitch end
+  end
+  midi_seen = newest or midi_seen
+  return pitches
 end
 
 -- Skins marked special are earned, once for every character that has them.
@@ -396,6 +419,9 @@ local function dev_commands()
   elseif key == "here" then move_here = true   -- put the face under the cursor
   elseif key == "char" then if Characters[val] then choose(val) end
   elseif key == "skin" then wear(val); set_ext("skin_" .. char_id, skin.id)
+  elseif key == "notes" then   -- as if these were just played, like notes=60,64,67
+    dev_notes = {}
+    for n in val:gmatch("%d+") do dev_notes[#dev_notes + 1] = tonumber(n) end
   elseif key == "activity" then dev_activity = val ~= "" and val or nil   -- as if its tool had focus
   elseif key == "open" then local r = progress:present(); if r then open_present(r) end
   elseif key == "friendship" then   -- set it, forgetting what was unlocked
@@ -687,11 +713,14 @@ local function frame(dt)
   elseif dev_event == "level" then progress.leveled = progress.level end
   dev_event = nil
 
+  local notes = played_notes()
+  if dev_notes then notes, dev_notes = dev_notes, nil end
+
   local mouse_x, mouse_y = reaper.GetMousePosition()
   local busy = play & 1 == 1 or recording or session.rendering
   local woke = rest:update(os.time(), {
     mouse = dev_nomouse and 0 or mouse_x * 100000 + mouse_y, change = reaper.GetProjectStateChangeCount(0), cursor = reaper.GetCursorPosition(),
-    busy = busy, away = reaper.JS_Window_GetForeground ~= nil and not (reaper.JS_Window_GetForeground() or reaper.JS_Window_GetFocus()),
+    busy = busy or #notes > 0, away = reaper.JS_Window_GetForeground ~= nil and not (reaper.JS_Window_GetForeground() or reaper.JS_Window_GetFocus()),
     hour = hour, bedtime = prefs.late and prefs.bedtime or nil,
     breaks = prefs.breaks and timer.phase == "off",   -- the timer has its own
   })
@@ -707,7 +736,7 @@ local function frame(dt)
     rendering = session.rendering, rendered = event.rendered, saved = event.saved,
     recorded = event.recorded, edited = event.edited, marked = event.marked, flags = #buddy.flags,
     bell = timer.due and timer.phase or nil, settling = timer:settling(os.time()),
-    tool = watch.update(now), clip = buddy.clip,
+    tool = watch.update(now), notes = #notes, clip = buddy.clip,
     asleep = rest.asleep, woke = woke, due = rest.due, stage = rest.stage, busy = busy,
   })
   opened = false
@@ -740,7 +769,7 @@ local function frame(dt)
 
   activity = dev_activity or brain.activity
   local pose = buddy:update(dt, {
-    activity = activity, holding = worn_items.hand ~= nil, turning = Accessories.turns(worn_items),
+    activity = activity, keys = notes, holding = worn_items.hand ~= nil, turning = Accessories.turns(worn_items),
     mouse_x = ux - char.face[1], mouse_y = uy - char.face[2],
     dragging = grab ~= nil, drag_vx = drag_vx,
     playing = play & 1 == 1, recording = recording, edited = event.edited, db = play & 1 == 1 and master_db() or -150,
@@ -748,6 +777,13 @@ local function frame(dt)
     glass = timer.phase ~= "off" and {sand = timer:sand(os.time()), calm = timer.phase ~= "focus",
                                       paused = timer.paused ~= nil, ready = timer.phase == "ready"} or nil,
   })
+
+  -- Music notes float up from the synth while it plays along
+  if activity == "keys" and #notes > 0 and buddy.prop == "keys" and pose.prop > 0.9 and now - note_t > 0.3 then
+    local side = math.random() < 0.5 and -1 or 1
+    expressions:note(side * math.random(52, 72), -62 - math.random(0, 20))
+    note_t = now
+  end
 
   -- Working out the drawing is most of the CPU use, so reuse the last one until something
   -- has moved by about half a pixel. Breathing needs about a third of the frames.
