@@ -8,6 +8,7 @@ S.__index = S
 local CHECK = 0.25   -- seconds between looking for a save
 local RUN_EVERY = 0.5   -- a run of changes counts again after this long, when not playing
 local PAN_HOLD = 1.5    -- seconds it keeps reacting after a track's pan or fader stops moving
+local KNOB_HOLD = 2     -- and after an FX parameter stops moving
 
 -- Clicking around changes the project too, but isn't editing. Either the undo point says so
 -- (in English), or there's no new one, and nothing but the selection is different.
@@ -24,12 +25,46 @@ end
 
 function S.new() return setmetatable({rendering = false, next_check = 0}, S) end
 
+-- The last touched FX parameter: a name for it, and its value (0..1). Nothing if it's moving by
+-- itself, with parameter modulation, or with automation while playing.
+local function touched_param(playing)
+  local track, take, fx, parm, name
+  if reaper.GetTouchedOrFocusedFX then
+    local ok, t, item, tk, f, p = reaper.GetTouchedOrFocusedFX(0)
+    if not ok then return end
+    track = t < 0 and reaper.GetMasterTrack(0) or reaper.GetTrack(0, t)
+    if item >= 0 then
+      local it = reaper.GetMediaItem(0, item)
+      take = it and reaper.GetMediaItemTake(it, tk)
+      if not take then return end
+    end
+    fx, parm, name = f, p, ("%d %d %d %d %d"):format(t, item, tk, f, p)
+  else
+    local ok, t, f, p = reaper.GetLastTouchedFX()
+    if not ok or t >> 16 ~= 0 then return end   -- take FX: only the newer call says which take
+    track = t == 0 and reaper.GetMasterTrack(0) or reaper.GetTrack(0, t - 1)
+    fx, parm, name = f, p, ("%d %d %d"):format(t, f, p)
+  end
+  if not track then return end
+  local get, cfg = reaper.TrackFX_GetParamNormalized, reaper.TrackFX_GetNamedConfigParm
+  local owner = track
+  if take then get, cfg, owner = reaper.TakeFX_GetParamNormalized, reaper.TakeFX_GetNamedConfigParm, take end
+  local _, mod = cfg(owner, fx, "param." .. parm .. ".mod.active")
+  if mod == "1" then return end
+  if playing then
+    local env = take and reaper.TakeFX_GetEnvelope(take, fx, parm, false) or not take and reaper.GetFXEnvelope(track, fx, parm, false)
+    if env and reaper.CountEnvelopePoints(env) > 0 then return end
+  end
+  return name, get(owner, fx, parm)
+end
+
 -- Call every frame. Returns what just happened: {saved = true, edited = true, rendered = seconds
 -- it took, recorded = seconds, marked = "marker" or "region"}.
 -- Afterward: rendering, and play, which is GetPlayState without a render's "playing". pan: where
 -- the last touched track was just panned to, -1 left .. 1 right, or nil if it isn't being panned.
 -- fader: how far its volume was just moved, in dB, or nil. width: what its width was just set to,
--- -1 .. 1 (100%), or nil.
+-- -1 .. 1 (100%), or nil. knob: the FX parameter being turned, {value = 0..1, up = true or false},
+-- or nil.
 function S:update(now)
   local e = {}
 
@@ -79,6 +114,14 @@ function S:update(now)
     end
   end
   self.pan = self.pan_t and now - self.pan_t < PAN_HOLD and self.pan_was or nil
+
+  -- Turning an FX parameter. Touching another one isn't, until it moves.
+  local param, value = touched_param(self.play & 1 == 1)
+  if param and param == self.param and math.abs(value - self.param_was) > 1e-4 then
+    self.knob_up, self.knob_t = value > self.param_was, now
+  end
+  if param then self.param, self.param_was = param, value end
+  self.knob = self.knob_t and now - self.knob_t < KNOB_HOLD and {value = self.param_was, up = self.knob_up} or nil
   self.width = self.width_t and now - self.width_t < PAN_HOLD and self.width_was or nil
   self.fader = self.db_t and now - self.db_t < PAN_HOLD and self.db_was - self.db_from or nil
 

@@ -382,9 +382,41 @@ local function flag(D, kind)
   D.ellipse(0, top - 1, 3, 3, 0xFFD257FF, 0x9A6E1EFF, 1.2)
 end
 
+-- A big knob on a stand on the left, for turning along with an FX parameter. p.knob: how far out it is;
+-- p.knob_v: the parameter's value, 0..1, all the way left to all the way right.
+Props.KNOB = {x = -94, y = -92, r = 20, sweep = 0.75 * math.pi}
+local KNOB_PLATE, KNOB_EDGE, KNOB_CAP, KNOB_LIT = 0x2E3440FF, 0x171B22FF, 0xC9CED6FF, 0x5FE3C0FF
+local function knob(D, p)
+  local K = Props.KNOB
+  D.ellipse(K.x, 0, 16 * p.knob, 3.4 * p.knob, 0x00000030)
+  D.translate(K.x, 0)
+  D.scale(p.knob)
+  D.shape({-9, 0, 9, 0, 6, -5, -6, -5}, KNOB_PLATE, KNOB_EDGE, 1.6)   -- foot
+  D.line({0, -4, 0, K.y + 18}, KNOB_EDGE, 6)
+  D.line({0, -4, 0, K.y + 18}, 0x5A616CFF, 3)
+  D.translate(0, K.y)
+  D.ellipse(0, 0, K.r + 11, K.r + 11, KNOB_PLATE, KNOB_EDGE, 2)
+  local v = max(0, min(1, p.knob_v))
+  local function at(t, r) local a = -K.sweep + 2 * K.sweep * t; return sin(a) * r, -math.cos(a) * r end
+  for k = 0, 10 do   -- ticks, lit up to the value
+    local x0, y0 = at(k / 10, K.r + 4)
+    local x1, y1 = at(k / 10, K.r + 8.5)
+    D.line({x0, y0, x1, y1}, k / 10 <= v + 0.001 and KNOB_LIT or 0x5A616CFF, 2.2)
+  end
+  D.ellipse(0, 2, K.r, K.r, KNOB_EDGE)
+  D.ellipse(0, 0, K.r, K.r, KNOB_CAP, KNOB_EDGE, 1.8)
+  local px, py = at(v, K.r - 3)
+  D.line({px * 0.35, py * 0.35, px, py}, 0x2A2F38FF, 3.6)   -- the pointer
+  D.curve(-12, -8, -8, -15, 0, -16.5, 0xFFFFFF90, 2)
+end
+
 -- flags: the kind of each one that's up, from Motion.lua. The transform is at 0,0 on the ground.
 function Props.scene(D, p, flags, c)
   if p.glass > 0.02 then D.push(); hourglass(D, p); D.pop() end
+  if p.knob > 0.02 then
+    D.push(); knob(D, p); D.pop()
+    if p.knob_grip > 0.5 then paw(D, c, p.hand_lx, p.hand_ly, 9.5) end   -- on top of it
+  end
   local F = Props.FLAG
   for _, k in ipairs({2, 3, 1}) do   -- back to front
     local out = p["flag" .. k] * SPOTS[k][3]

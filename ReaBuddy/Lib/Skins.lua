@@ -136,6 +136,7 @@ return function(F)
     {id = "galaxy", name = "Galaxy", price = 300, fur = GALAXY, light = 0xC9B6F2FF, accent = 0xFF8FD0FF, mask = 0x17133AFF, line = 0x14102EFF, inner = 0xF2A6DCFF, glow = 0xE6C9FFFF,
       punk = {h = 0xFF6BC8FF, ac = 0x6BE0FFFF, tee = 0x17133AFF, bands = {0x8F6BFFFF, 0xD65CE8FF, 0xFF6BC8FF, 0x6BB0FFFF}, halo = 0xC98CFFFF}},
     {id = "spartan", name = "Ghost of Sparta", price = 300, fur = MARKED, light = MARKED_LIGHT, accent = WAR, ears = 0xD8D4CCFF, sock = 0xD8D4CCFF, mask = 0x8A2026FF, line = 0x3A3436FF, inner = 0xE9C9C4FF, glow = 0xFF8A80FF, knobs = WAR,
+      sleeves = ASH,   -- plain, or the stripe would show on an arm in front of the chest
       punk = {h = 0x2A2426FF, ac = 0xE8333CFF, halo = 0xE8333CFF, tee = 0x5A3A2AFF}},
     {id = "littlebot", name = "Little Robot", price = 300, fur = 0xF5F7FAFF, visor = VISOR, eye = 0x6FD4FFFF, brow = 0x6FD4FFFF, light = 0xFFFFFFFF, belly = BOT_BLUE, accent = BOT_BLUE, ears = BOT_BLUE, sock = BOT_BLUE, feet = BOT_BLUE, tail = BOT_BLUE,
       line = 0x2A303AFF, inner = 0x9CCBFFFF, mask = VISOR, glow = 0x7FD8FFFF, knobs = BOT_BLUE, body = 0xF5F7FAFF,
@@ -280,7 +281,7 @@ return function(F)
     local fur, paw = l.fur, l.sock or l.fur
     local pad = l.sock and l.inner or l.accent or mix(fur, 0x3A2030FF, 0.35)
     local light = l.light or mix(fur, 0xFFF3E0FF, 0.6)
-    local parts = {arms = l.sleeves and {l.sleeves, l.sleeves, fur} or l.sock and {fur, fur, paw} or nil, legs = l.sock and {fur, paw} or nil,
+    local parts = {arms = l.sleeves and {l.sleeves, l.sleeves, l.sock or fur} or l.sock and {fur, fur, paw} or nil, legs = l.sock and {fur, paw} or nil,
       ears = l.ears and {l.ears} or nil, body = l.body and {l.body} or nil, head = l.head and {l.head} or nil}
     local tummy = l.belly
     if animal == "penguin" or animal == "owl" then

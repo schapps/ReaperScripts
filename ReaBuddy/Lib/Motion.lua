@@ -46,6 +46,8 @@ M.REST = {
   prop = 0, ink = 0,       -- how far out the prop is, and lines written (see Props.lua)
   press_l = 0, press_r = 0,   -- a paw just played a note on the synth: 1, fading to 0
   front_r = 0,             -- 1: the right paw goes in front of the face, however low it is
+  knob = 0, knob_v = 0, knob_grip = 0,   -- a big knob beside it: how far out, its value, a paw on it
+  sleepy = 0,              -- late at night: 0 wide awake .. 1 can't keep its eyes open
   glass = 0, sand = 1,     -- the hourglass: how far out it is, and how much has run through
   calm = 0,                -- its sand is the color for work at 0, for a break at 1
   flip = 0, tip = 0,       -- being turned over, 0..1; lying on its side while paused
@@ -84,7 +86,7 @@ local SPRING = {
 -- Driven directly by their clips
 local DIRECT = {y = true, spin = true, yaw = true, breath = true, ink = true, level = true, roll = true, turn = true,
   sand = true, flip = true, flag_grip = true, jets = true,
-  press_l = true, press_r = true, front_r = true}
+  press_l = true, press_r = true, front_r = true, knob_v = true, knob_grip = true, sleepy = true}
 
 local CLIPS = {yawn = 3.6, hop = 0.62, startle = 0.75, twirl = 0.8, land = 0.5, cheer = 1.5,
   thumbs = 1.9, nod = 0.7, proud = 3.4, clap = 2.6,
@@ -229,7 +231,7 @@ for _, e in ipairs(M.EMOTES) do
 end
 
 -- Where things are in Props.lua, for the paws to line up with. Set by whoever loads both.
-M.EASEL, M.ITEM, M.GLASS, M.FLAG = nil, nil, nil, nil
+M.EASEL, M.ITEM, M.GLASS, M.FLAG, M.KNOB = nil, nil, nil, nil, nil
 
 -- What it does along with you. n: seconds since it started. Each is lively for a few
 -- seconds and then mostly just holds its prop, so it's a joke and not a distraction.
@@ -483,6 +485,7 @@ function M:petted() self.pet = 1.6 end
 --   pan                a track being panned: where to, -1 left .. 1 right, or nil
 --   fader              a track's fader being moved: by how many dB, or nil
 --   width              a track's width being set: to what, -1 .. 1, or nil
+--   knob               an FX parameter being turned: {value = 0..1, up = it went up last}, or nil
 -- }
 function M:update(dt, i)
   self.t = self.t + dt
@@ -491,6 +494,8 @@ function M:update(dt, i)
   local sleepy = i.sleepy or 0
   local busy = i.dragging or self.clip
   local asleep = (i.asleep or i.tuck) and not i.dragging and self.pet <= 0
+
+  q.sleepy = sleepy
 
   -- Breathing, always on
   q.breath = 1 + sin(t * (2.1 - sleepy * 0.7)) * (1 + sleepy * 0.5)
@@ -572,53 +577,6 @@ function M:update(dt, i)
   q.hand_lx, q.hand_rx = q.hand_lx - 5 * lv, q.hand_rx + 5 * lv
   q.hand_ly = q.hand_ly - (8 + 6 * sin(self.sway * 2)) * lv
   q.hand_ry = q.hand_ry - (8 - 6 * sin(self.sway * 2)) * lv
-  -- A track being panned: leans that way, and looks, arms out for balance like on a tightrope.
-  -- All the way over, it wobbles a little and flaps.
-  if i.pan and not busy and not i.recording and not asleep then
-    local k, s = i.pan, self.spots
-    local flap = abs(k) > 0.95 and sin(t * 12) * 4 or 0
-    hands(q, {s.wide[1], s.wide[2] - k * 16 + flap, s.wide[3], s.wide[4] + k * 16 - flap}, min(1, 0.45 + abs(k)))
-    q.lean = q.lean + k * 0.14
-    q.head_x, q.head_tilt = q.head_x + k * 8, q.head_tilt + k * 0.12
-    q.face_x, q.face_y = k * 0.9, 0.1
-    if abs(k) > 0.95 then
-      q.lean = q.lean + sin(t * 9) * 0.015
-      q.eye_open, q.smile, q.ear_perk = max(q.eye_open, 1.08), 0.8, q.ear_perk + 0.3
-    end
-  end
-  -- A track's width being set: shows how wide with its paws, like "this big". Pressed together
-  -- for mono, crossed over for a flipped image.
-  if i.width and not busy and not i.recording and not asleep then
-    local s, w = self.spots, clamp(i.width, -1, 1)
-    local half, y = 5 + 47 * w, s.gift[2] - 22
-    hands(q, {-half, y + (w < 0 and 4 or 0), half, y})
-    q.face_x, q.face_y = 0, 0.55
-    q.ear_perk, q.brow, q.smile = q.ear_perk + 0.3, 0.4, 0.8
-    q.eye_open = max(q.eye_open, 1 + 0.08 * abs(w))
-    q.squash = q.squash - 0.02 * abs(w)
-  end
-
-  -- A fader pushed way up: whoa! Pulled down: a paw comes up to its chin, palm down, and
-  -- presses lower the further it goes, like tamping the sound down. Shows from 3 dB.
-  local f = i.fader and not busy and not i.recording and not asleep and i.fader
-  local k = f and clamp((abs(f) - 3) / 9, 0, 1) or 0
-  if k > 0 and f > 0 then
-    q.ear_perk, q.brow, q.eye_open = q.ear_perk + k, k, max(q.eye_open, 1 + 0.22 * k)
-    q.head_y, q.squash, q.puff = q.head_y - 5 * k, q.squash - 0.04 * k, 0.35 * k
-    q.mouth_open, q.eye_happy = 0.25 * k, 0
-    hands(q, {q.hand_lx - 10, q.hand_ly - 14, q.hand_rx + 10, q.hand_ry - 14}, k)   -- paws up a little
-  elseif f and f < -3 then
-    local s = self.spots
-    local on = clamp((-f - 3) / 2, 0, 1)    -- up to the chin quickly
-    local deep = clamp((-f - 3) / 18, 0, 1)   -- then down to the lap by 21 dB
-    local y = s.cheeks[4] + 8 + (s.rest[4] - 6 - s.cheeks[4] - 8) * deep + sin(t * 9) * 1.5 * on
-    hands(q, {q.hand_lx, q.hand_ly, 14, y}, on)
-    q.front_r = on > 0.3 and 1 or 0
-    q.face_x, q.face_y = q.face_x * (1 - on), 0.5 + 0.4 * deep
-    q.head_y, q.head_tilt = q.head_y + 3 * deep, q.head_tilt + 0.06 * on
-    q.eye_open, q.smile, q.brow = min(q.eye_open, 1 - 0.12 * on), 0.6, 0.2
-    q.ear_perk = q.ear_perk - 0.3 * deep
-  end
   if self.perk > 0 then
     q.ear_perk, q.brow, q.head_tilt = 1, 0.8, q.head_tilt + 0.14
     q.eye_open = max(q.eye_open, 1.08)
@@ -664,14 +622,81 @@ function M:update(dt, i)
   end
   q.ink = self.ink
 
+  -- Reacting to the mixer and plugins, over whatever it's doing with its paws
+  -- A track being panned: leans that way, and looks, arms out for balance like on a tightrope.
+  -- All the way over, it wobbles a little and flaps.
+  if i.pan and not busy and not i.recording and not asleep then
+    local k, s = i.pan, self.spots
+    local flap = abs(k) > 0.95 and sin(t * 12) * 4 or 0
+    hands(q, {s.wide[1], s.wide[2] - k * 16 + flap, s.wide[3], s.wide[4] + k * 16 - flap}, min(1, 0.45 + abs(k)))
+    q.lean = q.lean + k * 0.14
+    q.head_x, q.head_tilt = q.head_x + k * 8, q.head_tilt + k * 0.12
+    q.face_x, q.face_y = k * 0.9, 0.1
+    if abs(k) > 0.95 then
+      q.lean = q.lean + sin(t * 9) * 0.015
+      q.eye_open, q.smile, q.ear_perk = max(q.eye_open, 1.08), 0.8, q.ear_perk + 0.3
+    end
+  end
+  -- An FX parameter being turned: a big knob pops up on its left, and it reaches up and turns it
+  -- along with the parameter, right for up and left for down. The hourglass makes room.
+  if i.knob then self.knob_v = i.knob.value end
+  q.knob_v = self.knob_v or 0
+  if i.knob and not busy and not i.recording and not asleep then
+    local K, up = M.KNOB, i.knob.up and 1 or -1
+    q.knob = 1
+    if self.pose.knob > 0.6 then
+      local a = -K.sweep + 2 * K.sweep * clamp(i.knob.value, 0, 1)
+      a = a + 0.95   -- gripping it beside the pointer, so the pointer still shows
+      hands(q, {K.x + sin(a) * 10, K.y - cos(a) * 10, q.hand_rx, q.hand_ry})
+      q.knob_grip = 1
+    end
+    q.face_x, q.face_y = -0.85, 0.15
+    q.lean, q.head_tilt = q.lean - 0.05, q.head_tilt + 0.06 * up
+    q.smile, q.ear_perk, q.brow = 0.8, 0.4 + 0.2 * up, 0.35
+    q.eye_open = max(q.eye_open, 1.04)
+  end
+
+  -- A track's width being set: shows how wide with its paws, like "this big". Pressed together
+  -- for mono, crossed over for a flipped image.
+  if i.width and not busy and not i.recording and not asleep then
+    local s, w = self.spots, clamp(i.width, -1, 1)
+    local half, y = 5 + 47 * w, s.gift[2] - 22
+    hands(q, {-half, y + (w < 0 and 4 or 0), half, y})
+    q.face_x, q.face_y = 0, 0.55
+    q.ear_perk, q.brow, q.smile = q.ear_perk + 0.3, 0.4, 0.8
+    q.eye_open = max(q.eye_open, 1 + 0.08 * abs(w))
+    q.squash = q.squash - 0.02 * abs(w)
+  end
+
+  -- A fader pushed way up: whoa! Pulled down: a paw comes up to its chin, palm down, and
+  -- presses lower the further it goes, like tamping the sound down. Shows from 3 dB.
+  local f = i.fader and not busy and not i.recording and not asleep and i.fader
+  local k = f and clamp((abs(f) - 3) / 9, 0, 1) or 0
+  if k > 0 and f > 0 then
+    q.ear_perk, q.brow, q.eye_open = q.ear_perk + k, k, max(q.eye_open, 1 + 0.22 * k)
+    q.head_y, q.squash, q.puff = q.head_y - 5 * k, q.squash - 0.04 * k, 0.35 * k
+    q.mouth_open, q.eye_happy = 0.25 * k, 0
+    hands(q, {q.hand_lx - 10, q.hand_ly - 14, q.hand_rx + 10, q.hand_ry - 14}, k)   -- paws up a little
+  elseif f and f < -3 then
+    local s = self.spots
+    local on = clamp((-f - 3) / 2, 0, 1)    -- up to the chin quickly
+    local deep = clamp((-f - 3) / 18, 0, 1)   -- then down to the lap by 21 dB
+    local y = s.cheeks[4] + 8 + (s.rest[4] - 6 - s.cheeks[4] - 8) * deep + sin(t * 9) * 1.5 * on
+    hands(q, {q.hand_lx, q.hand_ly, 14, y}, on)
+    q.front_r = on > 0.3 and 1 or 0
+    q.face_x, q.face_y = q.face_x * (1 - on), 0.5 + 0.4 * deep
+    q.head_y, q.head_tilt = q.head_y + 3 * deep, q.head_tilt + 0.06 * on
+    q.eye_open, q.smile, q.brow = min(q.eye_open, 1 - 0.12 * on), 0.6, 0.2
+    q.ear_perk = q.ear_perk - 0.3 * deep
+  end
   -- The hourglass. Until it's been turned over, all of its sand is still at the bottom.
   local g = i.glass
   if g then
     if self.flipping and (i.recording or asleep) then self.flipping = false end
-    if self.flipping and not busy and self.pet <= 0 and self.pose.glass > 0.9 then self.flipping = false; self:play("flip") end
+    if self.flipping and not busy and self.pet <= 0 and self.pose.glass > 0.9 and q.knob == 0 then self.flipping = false; self:play("flip") end
     local turned = not self.flipping and not (self.clip == "flip" and self.clip_t < FLIPPED * CLIPS.flip)
     self.sand, self.glass_t = turned and g.sand or 1, (self.glass_t or 0) + dt
-    q.glass, q.calm, q.tip = 1, g.calm and 1 or 0, g.paused and 1 or 0
+    q.glass, q.calm, q.tip = q.knob > 0 and 0 or 1, g.calm and 1 or 0, g.paused and 1 or 0   -- out of the knob's way
     local k = self.glass_t % 15
     if g.ready and k < 0.7 and not i.recording and not asleep then q.tip = sin(k * 18) * 0.22 end   -- over here
   else self.flipping, q.calm = false, self.pose.calm end

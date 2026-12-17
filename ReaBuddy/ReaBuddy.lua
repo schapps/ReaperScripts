@@ -1,6 +1,6 @@
 -- @description ReaBuddy
 -- @author Stephen Schappler
--- @version 0.10.11
+-- @version 0.10.12
 -- @about
 --   # ReaBuddy
 --
@@ -24,6 +24,7 @@
 --   [nomain] Lib/*.lua
 --   [nomain] Lib/Characters/*.lua
 -- @changelog
+--   12/16/26 v0.10.12 - Turning an FX parameter: the buddy turns a big knob along with it. Fixed a sleepy "z" flashing when Punks and Gearheads blink, and the Ghost of Sparta stripe showing through an arm.
 --   12/16/26 v0.10.11 - Setting a track's width: the buddy shows how wide with its paws. Arms out for balance while panning, and a paw tamps down a fader pulled down.
 --   12/16/26 v0.10.10 - Reacts to panning, big fader moves and the master clipping (that one can be turned off in Settings).
 --   12/16/26 v0.10.9 - Playing a MIDI keyboard: the buddy takes out a little synth and plays along.
@@ -83,7 +84,7 @@ local D       = dofile(script_dir .. "Lib/Draw.lua")(ImGui)
 local Characters = dofile(script_dir .. "Lib/Characters.lua")(script_dir .. "Lib/")
 local Motion  = dofile(script_dir .. "Lib/Motion.lua")
 local Props   = dofile(script_dir .. "Lib/Props.lua")
-Motion.EASEL, Motion.ITEM, Motion.GLASS, Motion.FLAG = Props.EASEL, Props.ITEM, Props.GLASS, Props.FLAG   -- for the paws to line up with
+Motion.EASEL, Motion.ITEM, Motion.GLASS, Motion.FLAG, Motion.KNOB = Props.EASEL, Props.ITEM, Props.GLASS, Props.FLAG, Props.KNOB   -- for the paws to line up with
 local Accessories = dofile(script_dir .. "Lib/Accessories.lua")
 local Progress = dofile(script_dir .. "Lib/Progress.lua")
 local X       = dofile(script_dir .. "Lib/Draw.lua")(ImGui)   -- a layer of its own for effects, so they don't redraw the buddy
@@ -180,6 +181,7 @@ local dev_notes               -- pitches to pretend were just played
 local dev_pan                 -- {pan, time}: pretend a track is being panned
 local dev_fader               -- {dB, time}: pretend a fader is being moved
 local dev_width               -- {width, time}: pretend a track's width is being set
+local dev_knob                -- {value, up, time}: pretend an FX parameter is being turned
 local dev_clip = false        -- pretend the master clips, once
 local midi_seen               -- the newest MIDI input event already looked at
 local note_t = -1             -- when the last floating note went up
@@ -426,6 +428,9 @@ local function dev_commands()
   elseif key == "here" then move_here = true   -- put the face under the cursor
   elseif key == "char" then if Characters[val] then choose(val) end
   elseif key == "skin" then wear(val); set_ext("skin_" .. char_id, skin.id)
+  elseif key == "knob" then   -- like knob=0.7
+    local v = tonumber(val) or 0.5
+    dev_knob = {v, not dev_knob or v >= dev_knob[1], reaper.time_precise()}
   elseif key == "width" then dev_width = {tonumber(val) or 1, reaper.time_precise()}   -- like width=-0.5
   elseif key == "fader" then dev_fader = {tonumber(val) or 0, reaper.time_precise()}   -- like fader=12
   elseif key == "clipped" then dev_clip = true
@@ -788,6 +793,7 @@ local function frame(dt)
     pan = dev_pan and now - dev_pan[2] < 1.5 and dev_pan[1] or session.pan,
     fader = dev_fader and now - dev_fader[2] < 1.5 and dev_fader[1] or session.fader,
     width = dev_width and now - dev_width[2] < 1.5 and dev_width[1] or session.width,
+    knob = dev_knob and now - dev_knob[3] < 2 and {value = dev_knob[1], up = dev_knob[2]} or session.knob,
     holding = worn_items.hand ~= nil, turning = Accessories.turns(worn_items),
     mouse_x = ux - char.face[1], mouse_y = uy - char.face[2],
     dragging = grab ~= nil, drag_vx = drag_vx,

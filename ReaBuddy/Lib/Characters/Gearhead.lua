@@ -165,7 +165,7 @@ return function(species)
       end
       D.pop()
     end
-    if p.eye_open < 0.62 and p.eye_happy < 0.2 and p.mouth_open < 0.2 and p.breath > 0.6 and p.doze < 0.2 then   -- z, sleepy
+    if (p.sleepy or 0) > 0.69 and p.eye_open < 0.9 and p.eye_happy < 0.2 and p.mouth_open < 0.2 and p.breath > 0.6 and p.doze < 0.2 then   -- z, late at night (not a blink)
       D.line({32, -26, 39, -26, 32, -19, 39, -19}, c.glow, 2)
     end
   end

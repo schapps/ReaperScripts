@@ -266,7 +266,7 @@ return function(species)
           D.line({x, -44, x + 4, -64}, INK, 10); D.line({x, -44, x + 4, -64}, c.halo, 5)
           D.ellipse(x - 2, -32, 4.5, 4.5, INK); D.ellipse(x - 2, -32, 2.6, 2.6, c.halo)
         end
-      elseif p.eye_open < 0.62 and p.eye_happy < 0.2 and p.mouth_open < 0.1 and p.breath > 0.4 and p.doze < 0.2 then   -- z
+      elseif (p.sleepy or 0) > 0.69 and p.eye_open < 0.9 and p.eye_happy < 0.2 and p.mouth_open < 0.1 and p.breath > 0.4 and p.doze < 0.2 then   -- z, late at night (not a blink)
         local z = {56, -58, 70, -58, 56, -43, 71, -43}
         D.line(z, INK, 9); D.line(z, c.halo, 4.5)
       end
