@@ -7,6 +7,7 @@ S.__index = S
 
 local CHECK = 0.25   -- seconds between looking for a save
 local RUN_EVERY = 0.5   -- a run of changes counts again after this long, when not playing
+local PAN_HOLD = 1.5    -- seconds it keeps reacting after a track's pan or fader stops moving
 
 -- Clicking around changes the project too, but isn't editing. Either the undo point says so
 -- (in English), or there's no new one, and nothing but the selection is different.
@@ -25,7 +26,9 @@ function S.new() return setmetatable({rendering = false, next_check = 0}, S) end
 
 -- Call every frame. Returns what just happened: {saved = true, edited = true, rendered = seconds
 -- it took, recorded = seconds, marked = "marker" or "region"}.
--- Afterward: rendering, and play, which is GetPlayState without a render's "playing".
+-- Afterward: rendering, and play, which is GetPlayState without a render's "playing". pan: where
+-- the last touched track was just panned to, -1 left .. 1 right, or nil if it isn't being panned.
+-- fader: how far its volume was just moved, in dB, or nil.
 function S:update(now)
   local e = {}
 
@@ -52,6 +55,27 @@ function S:update(now)
     end
     self.play = 0
   end
+
+  -- Panning. Switching to another track isn't, and neither is automation, which leaves the knob alone.
+  local track = reaper.GetLastTouchedTrack()
+  if track then
+    local pan = reaper.GetMediaTrackInfo_Value(track, "D_PAN")
+    if reaper.GetMediaTrackInfo_Value(track, "I_PANMODE") == 6 then   -- dual pan: the middle of the two
+      pan = (reaper.GetMediaTrackInfo_Value(track, "D_DUALPANL") + reaper.GetMediaTrackInfo_Value(track, "D_DUALPANR")) / 2
+    end
+    local db = 20 * math.log(math.max(reaper.GetMediaTrackInfo_Value(track, "D_VOL"), 1e-6), 10)
+    if track ~= self.pan_track then
+      self.pan_track, self.pan_was, self.pan_t, self.db_was, self.db_from, self.db_t = track, pan, nil, db, db, nil
+    else
+      if math.abs(pan - self.pan_was) > 0.001 then self.pan_was, self.pan_t = pan, now end
+      if math.abs(db - self.db_was) > 0.01 then   -- a new move starts from where it was left
+        if not self.db_t or now - self.db_t >= PAN_HOLD then self.db_from = self.db_was end
+        self.db_was, self.db_t = db, now
+      end
+    end
+  end
+  self.pan = self.pan_t and now - self.pan_t < PAN_HOLD and self.pan_was or nil
+  self.fader = self.db_t and now - self.db_t < PAN_HOLD and self.db_was - self.db_from or nil
 
   if self.play & 4 == 4 then
     if not self.tape then self.tape, self.record_t = reaper.EnumProjects(-1), now end

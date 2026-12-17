@@ -166,5 +166,12 @@ run({{2, {rendering = true}}}, b); run({{3.5, {rendering = true}}}, b); is("keys
 run({{4.5, {notes = 1, recording = true}}}, b); is("not while recording", b.activity, nil)
 run({{4.6, {notes = 1, present = true}}}, b); is("a present first", b.activity, "gift")
 
+-- The master clipping
+o, b = run{{0, {clipped = true}}}; is("winces", o.clip, "wince"); is("with a big !", o.show, "clipped")
+is("not again right away", run({{10, {clipped = true}}}, b).clip, nil)
+is("again after a while", run({{20, {clipped = true}}}, b).clip, "wince")
+is("not while asleep", run{{0, {clipped = true, asleep = true}}}.clip, nil)
+is("not while petted", run{{0, {clipped = true, hands = true}}}.clip, nil)
+
 print(ok .. " passed, " .. bad .. " failed")
 os.exit(bad == 0)

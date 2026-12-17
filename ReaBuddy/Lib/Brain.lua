@@ -19,6 +19,7 @@ local CURIOUS_AFTER, CURIOUS_EVERY = 2.5, 45
 local CLAP_OVER = 5           -- seconds of recording, the same as for points
 local FOCUS_EDITS, FOCUS_WITHIN, FOCUS_FOR = 20, 60, 8   -- this many edits in this long, until this long without one
 local SWEAT_AFTER, SWEAT_EVERY = 6, 40
+local CLIPPED_EVERY = 20     -- a wince when the master clips, no more often than this
 local KEYS_NOTES, KEYS_WITHIN, KEYS_FOR = 3, 2, 4   -- this many notes in this long, until this long without one
 local RUB_EVERY, NOD_EVERY = {180, 360}, {240, 480}   -- late at night, somewhere between these
 
@@ -39,6 +40,7 @@ function B:reacting(now) return now < self.until_t and self.rank < LATE end
 --   bell               the focus timer ran out: "focus" or "break", until that's been announced
 --   settling           just started a round
 --   tool               activity for the focused tool, from Watch.lua
+--   clipped            the master just went over 0 dB
 --   notes              how many notes were played on a MIDI keyboard this frame
 --   clip               what it's playing now
 --   asleep, woke, due, stage   see Rest.lua. busy: playing, recording or rendering
@@ -101,6 +103,10 @@ function B:update(now, i)
   if i.marked and not i.asleep then   -- one is planted, and the next few join it by themselves
     if (i.flags or 0) > 0 then out.plant = not blocked and i.marked or nil
     elseif react(CUE, 1.5) then out.plant, out.clip = i.marked, "plant" end
+  end
+
+  if i.clipped and not i.asleep and now - (self.clipped_t or -1e9) >= CLIPPED_EVERY and react(CUE, 1.4) then
+    out.clip, out.show, self.clipped_t = "wince", "clipped", now
   end
 
   if i.clip == "startle" and self.clip ~= "startle" and react(CUE, 1) then out.show = "surprise" end

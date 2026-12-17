@@ -88,7 +88,7 @@ local DIRECT = {y = true, spin = true, yaw = true, breath = true, ink = true, le
 local CLIPS = {yawn = 3.6, hop = 0.62, startle = 0.75, twirl = 0.8, land = 0.5, cheer = 1.5,
   thumbs = 1.9, nod = 0.7, proud = 3.4, clap = 2.6,
   stretch = 2.8, rub = 2.4, nodoff = 6.4,
-  flip = 1.3, plant = 1.5}
+  flip = 1.3, plant = 1.5, wince = 1.4}
 local FLIPPED = 0.75       -- how far into the clip the hourglass is the right way up again
 local FLAGS_FOR = 5        -- seconds the flags stay up after the last new one
 M.MOST_FLAGS = 3
@@ -479,6 +479,8 @@ function M:petted() self.pet = 1.6 end
 --                      ready = waiting for the next round}, or nil
 --   activity           what the buddy is doing along with you, like "notes" (see ACTS), or nil
 --   keys               pitches played on a MIDI keyboard this frame, for "keys"
+--   pan                a track being panned: where to, -1 left .. 1 right, or nil
+--   fader              a track's fader being moved: by how many dB, or nil
 -- }
 function M:update(dt, i)
   self.t = self.t + dt
@@ -568,6 +570,33 @@ function M:update(dt, i)
   q.hand_lx, q.hand_rx = q.hand_lx - 5 * lv, q.hand_rx + 5 * lv
   q.hand_ly = q.hand_ly - (8 + 6 * sin(self.sway * 2)) * lv
   q.hand_ry = q.hand_ry - (8 - 6 * sin(self.sway * 2)) * lv
+  -- A track being panned: leans that way, and looks. All the way over, it wobbles a little.
+  if i.pan and not busy and not i.recording and not asleep then
+    local k = i.pan
+    q.lean = q.lean + k * 0.14
+    q.head_x, q.head_tilt = q.head_x + k * 8, q.head_tilt + k * 0.12
+    q.face_x, q.face_y = k * 0.9, 0.1
+    if abs(k) > 0.95 then
+      q.lean = q.lean + sin(t * 9) * 0.015
+      q.eye_open, q.smile, q.ear_perk = max(q.eye_open, 1.08), 0.8, q.ear_perk + 0.3
+    end
+  end
+  -- A fader pushed way up: whoa! Pulled way down: leans in with a paw to its ear to hear it.
+  -- From 3 dB, all the way at 12.
+  local f = i.fader and not busy and not i.recording and not asleep and i.fader
+  local k = f and clamp((abs(f) - 3) / 9, 0, 1) or 0
+  if k > 0 and f > 0 then
+    q.ear_perk, q.brow, q.eye_open = q.ear_perk + k, k, max(q.eye_open, 1 + 0.22 * k)
+    q.head_y, q.squash, q.puff = q.head_y - 5 * k, q.squash - 0.04 * k, 0.35 * k
+    q.mouth_open, q.eye_happy = 0.25 * k, 0
+    hands(q, {q.hand_lx - 10, q.hand_ly - 14, q.hand_rx + 10, q.hand_ry - 14}, k)   -- paws up a little
+  elseif k > 0 then
+    local s = self.spots
+    hands(q, {q.hand_lx, q.hand_ly, s.wide[3] - 2, s.cheeks[4] - 24}, k)   -- cupped behind its ear
+    q.head_y, q.head_tilt, q.face_x = q.head_y + 5 * k, q.head_tilt + 0.14 * k, 0.4 * k
+    q.ear_perk, q.brow, q.focus = q.ear_perk + 0.6 * k, 0.3 * k, 0.5 * k
+    q.eye_open = min(q.eye_open, 1 - 0.15 * k)
+  end
   if self.perk > 0 then
     q.ear_perk, q.brow, q.head_tilt = 1, 0.8, q.head_tilt + 0.14
     q.eye_open = max(q.eye_open, 1.08)
@@ -699,6 +728,14 @@ function M:update(dt, i)
         q.eye_open, q.brow, q.mouth_open, q.eye_happy = 1.25, 1, 0.35, 0
         q.puff = 1
       else q.eye_happy, q.smile = 1, 1 end
+    elseif self.clip == "wince" then   -- the master clipped: paws over its ears, eyes squeezed shut
+      local e = envelope(n, 0.02, 0.14, 0.72, 0.95)
+      local s = self.spots
+      hands(q, {s.wide[1] + 4, s.cheeks[2] - 22, s.wide[3] - 4, s.cheeks[4] - 22}, e)   -- on the sides of its head
+      q.eye_open, q.eye_happy, q.focus = q.eye_open * (1 - e), 0, e
+      q.ear_perk, q.squash, q.puff = -0.8 * e, 0.06 * e, 0.4 * envelope(n, 0, 0.06, 0.2, 0.4)
+      q.smile, q.mouth_open = 0.5 - 0.5 * e, 0.12 * e
+      q.head_y, q.head_x = q.head_y + 4 * e, q.head_x + sin(self.clip_t * 30) * 2.5 * e
     elseif self.clip == "cheer" then   -- two happy bounces, arms up
       local b = (n * 2) % 1
       q.y = -4 * b * (1 - b) * 20 * (1 - 0.4 * floor(n * 2))

@@ -1,6 +1,6 @@
 -- @description ReaBuddy
 -- @author Stephen Schappler
--- @version 0.10.9
+-- @version 0.10.10
 -- @about
 --   # ReaBuddy
 --
@@ -24,6 +24,7 @@
 --   [nomain] Lib/*.lua
 --   [nomain] Lib/Characters/*.lua
 -- @changelog
+--   12/16/26 v0.10.10 - Reacts to panning, big fader moves and the master clipping (that one can be turned off in Settings).
 --   12/16/26 v0.10.9 - Playing a MIDI keyboard: the buddy takes out a little synth and plays along.
 --   12/16/26 v0.10.8 - Buddies in the shop show the skin they'll come back in, not always their first one.
 --   12/16/26 v0.10.7 - New wig: Soldier spikes (120 points), one big spike sweeping up to the side, with smaller ones flaring out, in six hair colors. Ears poke through it.
@@ -116,6 +117,7 @@ local prefs    = {            -- what the settings window changes
   size    = get_num("size", 1),
   breaks  = get_num("breaks", 1) == 1,      -- reminds of breaks
   late    = get_num("late", 1) == 1,        -- gets sleepy at night
+  clipping = get_num("clipping", 1) == 1,  -- winces when the master clips
   bedtime = get_num("bedtime", Rest.BEDTIME),
   dock_bg = math.floor(get_num("dock_bg", DOCK_BG)) & 0xFFFFFF,
   opacity = math.max(0.2, math.min(1, get_num("opacity", 1))),   -- when floating
@@ -174,6 +176,9 @@ local dev_event               -- pretend this just happened
 local move_here = false
 local dev_hour
 local dev_notes               -- pitches to pretend were just played
+local dev_pan                 -- {pan, time}: pretend a track is being panned
+local dev_fader               -- {dB, time}: pretend a fader is being moved
+local dev_clip = false        -- pretend the master clips, once
 local midi_seen               -- the newest MIDI input event already looked at
 local note_t = -1             -- when the last floating note went up
 local drawn = {pose = {}}     -- what the last full drawing showed, for reusing it
@@ -419,6 +424,9 @@ local function dev_commands()
   elseif key == "here" then move_here = true   -- put the face under the cursor
   elseif key == "char" then if Characters[val] then choose(val) end
   elseif key == "skin" then wear(val); set_ext("skin_" .. char_id, skin.id)
+  elseif key == "fader" then dev_fader = {tonumber(val) or 0, reaper.time_precise()}   -- like fader=12
+  elseif key == "clipped" then dev_clip = true
+  elseif key == "pan" then dev_pan = {tonumber(val) or 0, reaper.time_precise()}   -- like pan=-1
   elseif key == "notes" then   -- as if these were just played, like notes=60,64,67
     dev_notes = {}
     for n in val:gmatch("%d+") do dev_notes[#dev_notes + 1] = tonumber(n) end
@@ -727,6 +735,10 @@ local function frame(dt)
   timer:update(os.time(), rest.asleep)
   if goodnight and now - goodnight > 5 then running = false end
 
+  -- Over 0 dB on the master, which is where clipping is for real: tracks have headroom to spare
+  local clipped = prefs.clipping and play & 1 == 1 and not recording and master_db() > 0 or dev_clip
+  dev_clip = false
+
   -- How to react to all that
   local present = progress:present()
   local act = brain:update(now, {
@@ -736,7 +748,7 @@ local function frame(dt)
     rendering = session.rendering, rendered = event.rendered, saved = event.saved,
     recorded = event.recorded, edited = event.edited, marked = event.marked, flags = #buddy.flags,
     bell = timer.due and timer.phase or nil, settling = timer:settling(os.time()),
-    tool = watch.update(now), notes = #notes, clip = buddy.clip,
+    tool = watch.update(now), notes = #notes, clip = buddy.clip, clipped = clipped,
     asleep = rest.asleep, woke = woke, due = rest.due, stage = rest.stage, busy = busy,
   })
   opened = false
@@ -769,7 +781,10 @@ local function frame(dt)
 
   activity = dev_activity or brain.activity
   local pose = buddy:update(dt, {
-    activity = activity, keys = notes, holding = worn_items.hand ~= nil, turning = Accessories.turns(worn_items),
+    activity = activity, keys = notes,
+    pan = dev_pan and now - dev_pan[2] < 1.5 and dev_pan[1] or session.pan,
+    fader = dev_fader and now - dev_fader[2] < 1.5 and dev_fader[1] or session.fader,
+    holding = worn_items.hand ~= nil, turning = Accessories.turns(worn_items),
     mouse_x = ux - char.face[1], mouse_y = uy - char.face[2],
     dragging = grab ~= nil, drag_vx = drag_vx,
     playing = play & 1 == 1, recording = recording, edited = event.edited, db = play & 1 == 1 and master_db() or -150,

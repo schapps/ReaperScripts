@@ -11,7 +11,7 @@ local INK, CREAM = 0x3A2A30FF, 0xFFF9EBFF
 local GOLD, PINK, RED, BLUE, VIOLET = 0xFFD257FF, 0xFF7C93FF, 0xFF6B5EFF, 0x7CC8F5FF, 0xB9A6FFFF
 
 -- How long each one shows, in seconds. The others stay while E.hold names them.
-local LENGTH = {sparkles = 2.2, hearts = 1.6, surprise = 1.1, question = 2, star = 1.9, sweat = 1.6, dots = 3, zzz = 3, tea = 6}
+local LENGTH = {sparkles = 2.2, hearts = 1.6, surprise = 1.1, question = 2, star = 1.9, sweat = 1.6, dots = 3, zzz = 3, tea = 6, clipped = 1.4}
 
 -- Shapes, about 36 units across around 0,0 --------------------------------------------------
 -- {"blob", points, color}, {"line", width, points, color} or {"curve", width, six numbers, color}
@@ -138,7 +138,7 @@ end
 
 -- Showing them ------------------------------------------------------------------------------
 
-local E = {IDS = {"sparkles", "hearts", "surprise", "question", "star", "sweat", "dots", "zzz", "tea"}}
+local E = {IDS = {"sparkles", "hearts", "surprise", "question", "star", "sweat", "dots", "zzz", "tea", "clipped"}}
 E.__index = E
 
 function E.new() return setmetatable({bits = {}}, E) end
@@ -267,8 +267,10 @@ function E:draw(D, char, p, c, hat, quiet)
       end
     end
   elseif not quiet then
-    D.translate(x, y)
-    if id == "surprise" then D.rotate(0.1 + sin(t * 40) * 0.07 * max(0, 1 - t * 2))
+    local big = id == "clipped"   -- the master clipped: a big red "!", shaking
+    D.translate(x, big and max(y - 8, top + 40) or y)
+    if big then D.rotate(0.1 + sin(t * 40) * 0.09 * max(0.3, 1 - t)); D.scale(1.6); id = "surprise"
+    elseif id == "surprise" then D.rotate(0.1 + sin(t * 40) * 0.07 * max(0, 1 - t * 2))
     elseif id == "question" then D.rotate(sin(t * 4) * 0.12)
     elseif id == "star" then D.rotate((1 - min(1, t * 2.5)) * -2 + sin(t * 3) * 0.08) end
     D.scale(grow * (hat and 0.85 or 1))

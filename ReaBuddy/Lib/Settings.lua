@@ -8,7 +8,7 @@ local HOURS = {21, 22, 23, 0, 1, 2}   -- bedtimes to pick from
 local function clock(h) return ("%d %s"):format((h - 1) % 12 + 1, h >= 12 and "pm" or "am") end
 
 -- host: {
---   prefs         {size, opacity (0.2 to 1), solid, breaks, late, bedtime, focus, short_break,
+--   prefs         {size, opacity (0.2 to 1), solid, breaks, late, bedtime, clipping, focus, short_break,
 --                 long_break (minutes), dock_bg = 0xRRGGBB}, read and changed here
 --   save(key)     keeps one of them
 --   DOCK_BG       the default background
@@ -74,6 +74,10 @@ return function(ImGui, theme, host)
     minutes("Break", "short_break", 1, 30)
     minutes("Long break", "long_break", 1, 60)
     if ImGui.IsItemHovered(ctx) then ImGui.SetTooltip(ctx, "After every 4th round") end
+
+    ImGui.SeparatorText(ctx, "Reactions")
+    checkbox("Winces when the master clips", "clipping")
+    if ImGui.IsItemHovered(ctx) then ImGui.SetTooltip(ctx, "When the master goes over 0 dB during playback.\nAt most every 20 seconds") end
 
     ImGui.SeparatorText(ctx, "Breaks and late nights")
     checkbox("Remind me to take breaks", "breaks")
