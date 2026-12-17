@@ -180,7 +180,7 @@ local function draw_arms(D, c, p, raised)
   for side = -1, 1, 2 do
     local x, y = p.hand_rx, p.hand_ry
     if side < 0 then x, y = p.hand_lx, p.hand_ly end
-    if (y < -62) == raised then
+    if (y < -62 or side > 0 and (p.front_r or 0) > 0.5) == raised then   -- front_r: in front of the face anyway
       local sx, sy = side * 33, -64
       -- The elbow bows outward, less as the arm stretches out
       local reach = math.sqrt((x - sx) ^ 2 + (y - sy) ^ 2)

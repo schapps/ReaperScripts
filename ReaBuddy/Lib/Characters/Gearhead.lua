@@ -99,7 +99,7 @@ return function(species)
     for side = -1, 1, 2 do
       local x, y = p.hand_rx, p.hand_ry
       if side < 0 then x, y = p.hand_lx, p.hand_ly end
-      if (y < -78) == raised then
+      if (y < -78 or side > 0 and (p.front_r or 0) > 0.5) == raised then   -- front_r: in front of the face anyway
         local sx, sy = side * (W - 3), -66
         local reach = math.sqrt((x - sx) ^ 2 + (y - sy) ^ 2)
         local bow = min(max(6, 36 - reach * 0.3), reach * 3)   -- a short arm can only bend so far

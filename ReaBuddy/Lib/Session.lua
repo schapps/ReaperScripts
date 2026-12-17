@@ -28,7 +28,8 @@ function S.new() return setmetatable({rendering = false, next_check = 0}, S) end
 -- it took, recorded = seconds, marked = "marker" or "region"}.
 -- Afterward: rendering, and play, which is GetPlayState without a render's "playing". pan: where
 -- the last touched track was just panned to, -1 left .. 1 right, or nil if it isn't being panned.
--- fader: how far its volume was just moved, in dB, or nil.
+-- fader: how far its volume was just moved, in dB, or nil. width: what its width was just set to,
+-- -1 .. 1 (100%), or nil.
 function S:update(now)
   local e = {}
 
@@ -63,11 +64,14 @@ function S:update(now)
     if reaper.GetMediaTrackInfo_Value(track, "I_PANMODE") == 6 then   -- dual pan: the middle of the two
       pan = (reaper.GetMediaTrackInfo_Value(track, "D_DUALPANL") + reaper.GetMediaTrackInfo_Value(track, "D_DUALPANR")) / 2
     end
+    local width = reaper.GetMediaTrackInfo_Value(track, "D_WIDTH")
     local db = 20 * math.log(math.max(reaper.GetMediaTrackInfo_Value(track, "D_VOL"), 1e-6), 10)
     if track ~= self.pan_track then
       self.pan_track, self.pan_was, self.pan_t, self.db_was, self.db_from, self.db_t = track, pan, nil, db, db, nil
+      self.width_was, self.width_t = width, nil
     else
       if math.abs(pan - self.pan_was) > 0.001 then self.pan_was, self.pan_t = pan, now end
+      if math.abs(width - self.width_was) > 0.001 then self.width_was, self.width_t = width, now end
       if math.abs(db - self.db_was) > 0.01 then   -- a new move starts from where it was left
         if not self.db_t or now - self.db_t >= PAN_HOLD then self.db_from = self.db_was end
         self.db_was, self.db_t = db, now
@@ -75,6 +79,7 @@ function S:update(now)
     end
   end
   self.pan = self.pan_t and now - self.pan_t < PAN_HOLD and self.pan_was or nil
+  self.width = self.width_t and now - self.width_t < PAN_HOLD and self.width_was or nil
   self.fader = self.db_t and now - self.db_t < PAN_HOLD and self.db_was - self.db_from or nil
 
   if self.play & 4 == 4 then

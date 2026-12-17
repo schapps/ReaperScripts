@@ -45,6 +45,7 @@ M.REST = {
   turn = 0,                -- keeps turning, for propellers and keys
   prop = 0, ink = 0,       -- how far out the prop is, and lines written (see Props.lua)
   press_l = 0, press_r = 0,   -- a paw just played a note on the synth: 1, fading to 0
+  front_r = 0,             -- 1: the right paw goes in front of the face, however low it is
   glass = 0, sand = 1,     -- the hourglass: how far out it is, and how much has run through
   calm = 0,                -- its sand is the color for work at 0, for a break at 1
   flip = 0, tip = 0,       -- being turned over, 0..1; lying on its side while paused
@@ -83,7 +84,7 @@ local SPRING = {
 -- Driven directly by their clips
 local DIRECT = {y = true, spin = true, yaw = true, breath = true, ink = true, level = true, roll = true, turn = true,
   sand = true, flip = true, flag_grip = true, jets = true,
-  press_l = true, press_r = true}
+  press_l = true, press_r = true, front_r = true}
 
 local CLIPS = {yawn = 3.6, hop = 0.62, startle = 0.75, twirl = 0.8, land = 0.5, cheer = 1.5,
   thumbs = 1.9, nod = 0.7, proud = 3.4, clap = 2.6,
@@ -481,6 +482,7 @@ function M:petted() self.pet = 1.6 end
 --   keys               pitches played on a MIDI keyboard this frame, for "keys"
 --   pan                a track being panned: where to, -1 left .. 1 right, or nil
 --   fader              a track's fader being moved: by how many dB, or nil
+--   width              a track's width being set: to what, -1 .. 1, or nil
 -- }
 function M:update(dt, i)
   self.t = self.t + dt
@@ -570,9 +572,12 @@ function M:update(dt, i)
   q.hand_lx, q.hand_rx = q.hand_lx - 5 * lv, q.hand_rx + 5 * lv
   q.hand_ly = q.hand_ly - (8 + 6 * sin(self.sway * 2)) * lv
   q.hand_ry = q.hand_ry - (8 - 6 * sin(self.sway * 2)) * lv
-  -- A track being panned: leans that way, and looks. All the way over, it wobbles a little.
+  -- A track being panned: leans that way, and looks, arms out for balance like on a tightrope.
+  -- All the way over, it wobbles a little and flaps.
   if i.pan and not busy and not i.recording and not asleep then
-    local k = i.pan
+    local k, s = i.pan, self.spots
+    local flap = abs(k) > 0.95 and sin(t * 12) * 4 or 0
+    hands(q, {s.wide[1], s.wide[2] - k * 16 + flap, s.wide[3], s.wide[4] + k * 16 - flap}, min(1, 0.45 + abs(k)))
     q.lean = q.lean + k * 0.14
     q.head_x, q.head_tilt = q.head_x + k * 8, q.head_tilt + k * 0.12
     q.face_x, q.face_y = k * 0.9, 0.1
@@ -581,8 +586,20 @@ function M:update(dt, i)
       q.eye_open, q.smile, q.ear_perk = max(q.eye_open, 1.08), 0.8, q.ear_perk + 0.3
     end
   end
-  -- A fader pushed way up: whoa! Pulled way down: leans in with a paw to its ear to hear it.
-  -- From 3 dB, all the way at 12.
+  -- A track's width being set: shows how wide with its paws, like "this big". Pressed together
+  -- for mono, crossed over for a flipped image.
+  if i.width and not busy and not i.recording and not asleep then
+    local s, w = self.spots, clamp(i.width, -1, 1)
+    local half, y = 5 + 47 * w, s.gift[2] - 22
+    hands(q, {-half, y + (w < 0 and 4 or 0), half, y})
+    q.face_x, q.face_y = 0, 0.55
+    q.ear_perk, q.brow, q.smile = q.ear_perk + 0.3, 0.4, 0.8
+    q.eye_open = max(q.eye_open, 1 + 0.08 * abs(w))
+    q.squash = q.squash - 0.02 * abs(w)
+  end
+
+  -- A fader pushed way up: whoa! Pulled down: a paw comes up to its chin, palm down, and
+  -- presses lower the further it goes, like tamping the sound down. Shows from 3 dB.
   local f = i.fader and not busy and not i.recording and not asleep and i.fader
   local k = f and clamp((abs(f) - 3) / 9, 0, 1) or 0
   if k > 0 and f > 0 then
@@ -590,12 +607,17 @@ function M:update(dt, i)
     q.head_y, q.squash, q.puff = q.head_y - 5 * k, q.squash - 0.04 * k, 0.35 * k
     q.mouth_open, q.eye_happy = 0.25 * k, 0
     hands(q, {q.hand_lx - 10, q.hand_ly - 14, q.hand_rx + 10, q.hand_ry - 14}, k)   -- paws up a little
-  elseif k > 0 then
+  elseif f and f < -3 then
     local s = self.spots
-    hands(q, {q.hand_lx, q.hand_ly, s.wide[3] - 2, s.cheeks[4] - 24}, k)   -- cupped behind its ear
-    q.head_y, q.head_tilt, q.face_x = q.head_y + 5 * k, q.head_tilt + 0.14 * k, 0.4 * k
-    q.ear_perk, q.brow, q.focus = q.ear_perk + 0.6 * k, 0.3 * k, 0.5 * k
-    q.eye_open = min(q.eye_open, 1 - 0.15 * k)
+    local on = clamp((-f - 3) / 2, 0, 1)    -- up to the chin quickly
+    local deep = clamp((-f - 3) / 18, 0, 1)   -- then down to the lap by 21 dB
+    local y = s.cheeks[4] + 8 + (s.rest[4] - 6 - s.cheeks[4] - 8) * deep + sin(t * 9) * 1.5 * on
+    hands(q, {q.hand_lx, q.hand_ly, 14, y}, on)
+    q.front_r = on > 0.3 and 1 or 0
+    q.face_x, q.face_y = q.face_x * (1 - on), 0.5 + 0.4 * deep
+    q.head_y, q.head_tilt = q.head_y + 3 * deep, q.head_tilt + 0.06 * on
+    q.eye_open, q.smile, q.brow = min(q.eye_open, 1 - 0.12 * on), 0.6, 0.2
+    q.ear_perk = q.ear_perk - 0.3 * deep
   end
   if self.perk > 0 then
     q.ear_perk, q.brow, q.head_tilt = 1, 0.8, q.head_tilt + 0.14

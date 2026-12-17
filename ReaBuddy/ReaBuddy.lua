@@ -1,6 +1,6 @@
 -- @description ReaBuddy
 -- @author Stephen Schappler
--- @version 0.10.10
+-- @version 0.10.11
 -- @about
 --   # ReaBuddy
 --
@@ -24,6 +24,7 @@
 --   [nomain] Lib/*.lua
 --   [nomain] Lib/Characters/*.lua
 -- @changelog
+--   12/16/26 v0.10.11 - Setting a track's width: the buddy shows how wide with its paws. Arms out for balance while panning, and a paw tamps down a fader pulled down.
 --   12/16/26 v0.10.10 - Reacts to panning, big fader moves and the master clipping (that one can be turned off in Settings).
 --   12/16/26 v0.10.9 - Playing a MIDI keyboard: the buddy takes out a little synth and plays along.
 --   12/16/26 v0.10.8 - Buddies in the shop show the skin they'll come back in, not always their first one.
@@ -178,6 +179,7 @@ local dev_hour
 local dev_notes               -- pitches to pretend were just played
 local dev_pan                 -- {pan, time}: pretend a track is being panned
 local dev_fader               -- {dB, time}: pretend a fader is being moved
+local dev_width               -- {width, time}: pretend a track's width is being set
 local dev_clip = false        -- pretend the master clips, once
 local midi_seen               -- the newest MIDI input event already looked at
 local note_t = -1             -- when the last floating note went up
@@ -424,6 +426,7 @@ local function dev_commands()
   elseif key == "here" then move_here = true   -- put the face under the cursor
   elseif key == "char" then if Characters[val] then choose(val) end
   elseif key == "skin" then wear(val); set_ext("skin_" .. char_id, skin.id)
+  elseif key == "width" then dev_width = {tonumber(val) or 1, reaper.time_precise()}   -- like width=-0.5
   elseif key == "fader" then dev_fader = {tonumber(val) or 0, reaper.time_precise()}   -- like fader=12
   elseif key == "clipped" then dev_clip = true
   elseif key == "pan" then dev_pan = {tonumber(val) or 0, reaper.time_precise()}   -- like pan=-1
@@ -784,6 +787,7 @@ local function frame(dt)
     activity = activity, keys = notes,
     pan = dev_pan and now - dev_pan[2] < 1.5 and dev_pan[1] or session.pan,
     fader = dev_fader and now - dev_fader[2] < 1.5 and dev_fader[1] or session.fader,
+    width = dev_width and now - dev_width[2] < 1.5 and dev_width[1] or session.width,
     holding = worn_items.hand ~= nil, turning = Accessories.turns(worn_items),
     mouse_x = ux - char.face[1], mouse_y = uy - char.face[2],
     dragging = grab ~= nil, drag_vx = drag_vx,
