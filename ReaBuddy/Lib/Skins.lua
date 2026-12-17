@@ -12,6 +12,7 @@
 --   glow     the Gearheads' screen; knobs, if accent doesn't suit them
 --   ink      the Gearheads' mouth, if the fur is dark but not around it
 --   sleeves, feet, head, tail, brow   other parts, where the style has them
+--   muzzle   a Softie's muzzle, if not light: it moves with the face, so marks on light don't line up
 --   punk     {h = hair, ac = accent, halo = outline, tee = shirt, bands = outline in several
 --            colors}, and anything else from a Punk skin
 --   price    makes it special: sold in the shop, once for every character
@@ -137,6 +138,7 @@ return function(F)
       punk = {h = 0xFF6BC8FF, ac = 0x6BE0FFFF, tee = 0x17133AFF, bands = {0x8F6BFFFF, 0xD65CE8FF, 0xFF6BC8FF, 0x6BB0FFFF}, halo = 0xC98CFFFF}},
     {id = "spartan", name = "Ghost of Sparta", price = 300, fur = MARKED, light = MARKED_LIGHT, accent = WAR, ears = 0xD8D4CCFF, sock = 0xD8D4CCFF, mask = 0x8A2026FF, line = 0x3A3436FF, inner = 0xE9C9C4FF, glow = 0xFF8A80FF, knobs = WAR,
       sleeves = ASH,   -- plain, or the stripe would show on an arm in front of the chest
+      muzzle = 0xF4F2EEFF,   -- and on a Softie's muzzle, which moves with the face
       punk = {h = 0x2A2426FF, ac = 0xE8333CFF, halo = 0xE8333CFF, tee = 0x5A3A2AFF}},
     {id = "littlebot", name = "Little Robot", price = 300, fur = 0xF5F7FAFF, visor = VISOR, eye = 0x6FD4FFFF, brow = 0x6FD4FFFF, light = 0xFFFFFFFF, belly = BOT_BLUE, accent = BOT_BLUE, ears = BOT_BLUE, sock = BOT_BLUE, feet = BOT_BLUE, tail = BOT_BLUE,
       line = 0x2A303AFF, inner = 0x9CCBFFFF, mask = VISOR, glow = 0x7FD8FFFF, knobs = BOT_BLUE, body = 0xF5F7FAFF,
@@ -298,7 +300,7 @@ return function(F)
     elseif animal == "cat" then pad = l.ears or l.accent; parts.ears = nil
     end
     if animal == "cat" or animal == "dog" then parts.ears = {l.ears or l.accent} end
-    return {fur = fur, light = light, pad = pad, inner = l.inner, tummy = tummy, mask = l.mask, patch = l.patch, ring = l.accent, brow = l.brow, visor = l.visor, eye = l.eye, finished = finished(fur), parts = next(parts) and parts or nil}
+    return {fur = fur, light = light, muzzle = l.muzzle, pad = pad, inner = l.inner, tummy = tummy, mask = l.mask, patch = l.patch, ring = l.accent, brow = l.brow, visor = l.visor, eye = l.eye, finished = finished(fur), parts = next(parts) and parts or nil}
   end
   CONVERT["Gearhead.lua"] = function(l, animal)
     return {case = l.fur, body = l.body or (animal == "penguin" and l.light) or (animal == "redpanda" and l.belly) or (animal == "dog" and not finished(l.fur) and l.light) or (animal == "otter" and l.head and l.fur) or nil,

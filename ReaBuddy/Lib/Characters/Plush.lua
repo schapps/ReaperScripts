@@ -379,7 +379,7 @@ return function(species)
     if species.beak then species.beak(D, c, open, p.smile); D.pop() return end
     D.push()
     D.translate(0, open * 3); D.scale(1 - open * 0.04, 1 + open * 0.2)
-    draw_piece(D, muzzle, p.puff * 0.5, c.light, c.light_mark, c.light_dark)
+    draw_piece(D, muzzle, p.puff * 0.5, c.muzzle, c.muzzle_mark, c.muzzle_dark)
     D.pop()
     species.nose(D, c)
     local y = species.mouth or -4
@@ -487,6 +487,9 @@ return function(species)
       light = light, light_mark = D.mix(light, glow, 0.3), light_dark = D.mix(light, shade, 0.17),
       pad = skin.pad, inner = skin.inner or skin.pad, stitch = D.mix(skin.pad, 0xFFFFFFFF, 0.35),
     }
+    -- The muzzle moves with the face, so marks meant to line up with the head's can't be on it
+    local muzzle = skin.muzzle or light
+    c.muzzle, c.muzzle_mark, c.muzzle_dark = muzzle, D.mix(muzzle, glow, 0.3), D.mix(muzzle, shade, 0.17)
     local parts = skin.parts or {}
     for _, part in ipairs({"ears", "head", "body", "arms", "legs"}) do
       local list = parts[part]

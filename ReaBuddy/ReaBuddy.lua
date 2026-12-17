@@ -1,6 +1,6 @@
 -- @description ReaBuddy
 -- @author Stephen Schappler
--- @version 0.10.13
+-- @version 0.10.14
 -- @about
 --   # ReaBuddy
 --
@@ -24,6 +24,7 @@
 --   [nomain] Lib/*.lua
 --   [nomain] Lib/Characters/*.lua
 -- @changelog
+--   12/16/26 v0.10.14 - Fixed the Ghost of Sparta stripe showing on a Softie's muzzle when it turns its head.
 --   12/16/26 v0.10.13 - Reacts to zooming, polarity flips, mutes and solos. Optional grooving to the project tempo (Settings).
 --   12/16/26 v0.10.12 - Turning an FX parameter: the buddy turns a big knob along with it. Fixed a sleepy "z" flashing when Punks and Gearheads blink, and the Ghost of Sparta stripe showing through an arm.
 --   12/16/26 v0.10.11 - Setting a track's width: the buddy shows how wide with its paws. Arms out for balance while panning, and a paw tamps down a fader pulled down.
