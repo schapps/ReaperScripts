@@ -8,8 +8,9 @@ local HOURS = {21, 22, 23, 0, 1, 2}   -- bedtimes to pick from
 local function clock(h) return ("%d %s"):format((h - 1) % 12 + 1, h >= 12 and "pm" or "am") end
 
 -- host: {
---   prefs         {size, opacity (0.2 to 1), solid, breaks, late, bedtime, clipping, groove, focus, short_break,
---                 long_break (minutes), dock_bg = 0xRRGGBB}, read and changed here
+--   prefs         {size, opacity (0.2 to 1), solid, bedtime, focus, short_break, long_break (minutes),
+--                 dock_bg = 0xRRGGBB, and a true or false for each of REACTIONS}, read and changed here
+--   REACTIONS     the list in Reactions.lua, for the Reactions tab
 --   save(key)     keeps one of them
 --   DOCK_BG       the default background
 --   docked()      whether it's docked now
@@ -37,7 +38,7 @@ return function(ImGui, theme, host)
     if changed then set(key, n) end
   end
 
-  local function contents()
+  local function general()
     local docked = host.docked()
     ImGui.PushItemWidth(ctx, 150)
 
@@ -74,26 +75,62 @@ return function(ImGui, theme, host)
     minutes("Break", "short_break", 1, 30)
     minutes("Long break", "long_break", 1, 60)
     if ImGui.IsItemHovered(ctx) then ImGui.SetTooltip(ctx, "After every 4th round") end
+    ImGui.PopItemWidth(ctx)
+  end
 
-    ImGui.SeparatorText(ctx, "Reactions")
-    checkbox("Winces when the master clips", "clipping")
-    if ImGui.IsItemHovered(ctx) then ImGui.SetTooltip(ctx, "When the master goes over 0 dB during playback.\nAt most every 20 seconds") end
-    checkbox("Grooves to the project tempo", "groove")
-    if ImGui.IsItemHovered(ctx) then ImGui.SetTooltip(ctx, "Sways and nods on the beat during playback.\nTurn it off for projects that never set a tempo") end
-
-    ImGui.SeparatorText(ctx, "Breaks and late nights")
-    checkbox("Remind me to take breaks", "breaks")
-    checkbox("Gets sleepy late at night", "late")
-    ImGui.BeginDisabled(ctx, not prefs.late)
-    if ImGui.BeginCombo(ctx, "Bedtime", clock(prefs.bedtime)) then
-      for _, h in ipairs(HOURS) do
-        if ImGui.Selectable(ctx, clock(h), h == prefs.bedtime) then set("bedtime", h) end
-      end
-      ImGui.EndCombo(ctx)
+  -- Every reaction, in two columns, each one on unless it's turned off
+  local function reactions()
+    local all_on, all_off = true, true
+    for _, r in ipairs(host.REACTIONS) do
+      if r.key then all_on, all_off = all_on and prefs[r.key], all_off and not prefs[r.key] end
+    end
+    ImGui.BeginDisabled(ctx, all_on)
+    if ImGui.Button(ctx, "Turn all on") then
+      for _, r in ipairs(host.REACTIONS) do if r.key then set(r.key, true) end end
+    end
+    ImGui.EndDisabled(ctx)
+    ImGui.SameLine(ctx)
+    ImGui.BeginDisabled(ctx, all_off)
+    if ImGui.Button(ctx, "Turn all off") then
+      for _, r in ipairs(host.REACTIONS) do if r.key then set(r.key, false) end end
     end
     ImGui.EndDisabled(ctx)
 
-    ImGui.PopItemWidth(ctx)
+    if not ImGui.BeginTable(ctx, "reactions", 2, ImGui.TableFlags_SizingFixedFit) then return end
+    ImGui.TableNextColumn(ctx)
+    for _, r in ipairs(host.REACTIONS) do
+      if r.section then
+        if r.column then ImGui.TableNextColumn(ctx) end
+        ImGui.SeparatorText(ctx, r.section)
+        if r.tip and ImGui.IsItemHovered(ctx) then ImGui.SetTooltip(ctx, r.tip) end
+      else
+        checkbox(r.label, r.key)
+        if r.tip and ImGui.IsItemHovered(ctx) then ImGui.SetTooltip(ctx, r.tip) end
+        if r.key == "late" then
+          ImGui.SetNextItemWidth(ctx, 150)
+          ImGui.BeginDisabled(ctx, not prefs.late)
+          if ImGui.BeginCombo(ctx, "Bedtime", clock(prefs.bedtime)) then
+            for _, h in ipairs(HOURS) do
+              if ImGui.Selectable(ctx, clock(h), h == prefs.bedtime) then set("bedtime", h) end
+            end
+            ImGui.EndCombo(ctx)
+          end
+          ImGui.EndDisabled(ctx)
+        end
+      end
+    end
+    ImGui.EndTable(ctx)
+  end
+
+  local function contents()
+    if ImGui.BeginTabBar(ctx, "tabs") then
+      local pick = S.tab   -- a tab to open at, once
+      S.tab = nil
+      local function flags(name) return pick == name and ImGui.TabItemFlags_SetSelected or ImGui.TabItemFlags_None end
+      if ImGui.BeginTabItem(ctx, "General", nil, flags("General")) then general(); ImGui.EndTabItem(ctx) end
+      if ImGui.BeginTabItem(ctx, "Reactions", nil, flags("Reactions")) then reactions(); ImGui.EndTabItem(ctx) end
+      ImGui.EndTabBar(ctx)
+    end
     if next(unsaved) and not ImGui.IsAnyItemActive(ctx) then S.flush() end
   end
 

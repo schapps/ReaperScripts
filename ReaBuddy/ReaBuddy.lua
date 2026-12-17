@@ -1,6 +1,6 @@
 -- @description ReaBuddy
 -- @author Stephen Schappler
--- @version 0.10.15
+-- @version 0.10.16
 -- @about
 --   # ReaBuddy
 --
@@ -24,6 +24,8 @@
 --   [nomain] Lib/*.lua
 --   [nomain] Lib/Characters/*.lua
 -- @changelog
+--   12/16/26 v0.10.16 - Settings has a Reactions tab, where every reaction can be turned off on its own.
+--   12/16/26 v0.10.16 - The synth sits a little lower, so paws land on the front of the keys.
 --   12/16/26 v0.10.15 - Grooving to the project tempo is on by default.
 --   12/16/26 v0.10.14 - Fixed the Ghost of Sparta stripe showing on a Softie's muzzle when it turns its head.
 --   12/16/26 v0.10.13 - Reacts to zooming, polarity flips, mutes and solos. Optional grooving to the project tempo (Settings).
@@ -120,10 +122,6 @@ local DOCK_BG  = 0x282828
 local SIDES, ABOVE = 60, 36   -- extra room when floating, in buddy units, for swinging big accessories around
 local prefs    = {            -- what the settings window changes
   size    = get_num("size", 1),
-  breaks  = get_num("breaks", 1) == 1,      -- reminds of breaks
-  late    = get_num("late", 1) == 1,        -- gets sleepy at night
-  clipping = get_num("clipping", 1) == 1,  -- winces when the master clips
-  groove  = get_num("groove", 1) == 1,     -- grooves to the project tempo
   bedtime = get_num("bedtime", Rest.BEDTIME),
   dock_bg = math.floor(get_num("dock_bg", DOCK_BG)) & 0xFFFFFF,
   opacity = math.max(0.2, math.min(1, get_num("opacity", 1))),   -- when floating
@@ -132,6 +130,10 @@ local prefs    = {            -- what the settings window changes
   short_break = get_num("short_break", Timer.SHORT),
   long_break  = get_num("long_break", Timer.LONG),
 }
+local REACTIONS = dofile(script_dir .. "Lib/Reactions.lua")   -- each on unless turned off, like prefs.react_save
+for _, r in ipairs(REACTIONS) do
+  if r.key then prefs[r.key] = get_num(r.key, 1) == 1 end
+end
 local timer   = Timer.new(prefs)
 local goodnight               -- when it was tucked in; closes soon after
 local dock     = get_num("dock", 0)
@@ -391,7 +393,7 @@ shop = dofile(script_dir .. "Lib/Shop.lua")(ctx, ImGui, theme, {
 })
 
 local settings = dofile(script_dir .. "Lib/Settings.lua")(ImGui, theme, {
-  prefs = prefs, DOCK_BG = DOCK_BG,
+  prefs = prefs, DOCK_BG = DOCK_BG, REACTIONS = REACTIONS,
   save = function(key)
     local v = prefs[key]
     if type(v) == "boolean" then v = v and 1 or 0 end
@@ -463,7 +465,7 @@ local function dev_commands()
     if item then worn_items[item.slot] = val else worn_items[val:gsub(":", "")] = nil end
     wear(skin.id); drawn.colors = nil
   elseif key == "shop" then shop.open = true; if val ~= "" then shop.dev(val) end
-  elseif key == "settings" then settings.open = true
+  elseif key == "settings" then settings.open, settings.tab = true, val ~= "" and val or nil   -- like settings=Reactions
   elseif key == "dockbg" then prefs.dock_bg = tonumber(val, 16)   -- until it's closed
   elseif key == "nomouse" then dev_nomouse = val == "1"
   elseif key == "idle" then rest.there_t, rest.worked_t = os.time() - tonumber(val), os.time() - tonumber(val)
@@ -739,6 +741,19 @@ local function frame(dt)
   local notes = played_notes()
   if dev_notes then notes, dev_notes = dev_notes, nil end
 
+  -- Reactions turned off in Settings: the buddy doesn't hear about what they react to.
+  -- Progress has already counted renders and recordings above.
+  if not prefs.react_save then event.saved = nil end
+  if not prefs.react_render_done then event.rendered = nil end
+  if not prefs.react_clap then event.recorded = nil end
+  if not prefs.react_edits then event.edited = nil end
+  if not prefs.react_markers then event.marked = nil end
+  if not prefs.react_phase then event.phased = nil end
+  if not prefs.react_mute then event.muted = nil end
+  if not prefs.react_solo then event.soloed = nil end
+  if not prefs.react_greet then opened = false end
+  local keys = prefs.react_keys and notes or {}
+
   local mouse_x, mouse_y = reaper.GetMousePosition()
   local busy = play & 1 == 1 or recording or session.rendering
   local woke = rest:update(os.time(), {
@@ -754,18 +769,22 @@ local function frame(dt)
   local clipped = prefs.clipping and play & 1 == 1 and not recording and master_db() > 0 or dev_clip
   dev_clip = false
 
+  local tool = watch.update(now)
+  if tool and prefs["react_" .. tool] == false then tool = nil end
+  local dozing = prefs.react_doze and rest.asleep
+
   -- How to react to all that
   local present = progress:present()
   local act = brain:update(now, {
     opened = opened, clock = os.time(), greeted = get_num("greeted", 0),
     recording = recording, hands = grab ~= nil or now < hands_until or goodnight ~= nil,
     leveled = progress.leveled ~= nil, present = present ~= nil,
-    rendering = session.rendering, rendered = event.rendered, saved = event.saved,
+    rendering = prefs.react_render_wait and session.rendering, rendered = event.rendered, saved = event.saved,
     recorded = event.recorded, edited = event.edited, marked = event.marked, flags = #buddy.flags,
     bell = timer.due and timer.phase or nil, settling = timer:settling(os.time()),
-    tool = watch.update(now), notes = #notes, clip = buddy.clip, clipped = clipped,
+    tool = tool, notes = #keys, clip = buddy.clip, clipped = clipped,
     muted = event.muted, soloed = event.soloed, phased = event.phased,
-    asleep = rest.asleep, woke = woke, due = rest.due, stage = rest.stage, busy = busy,
+    asleep = dozing, woke = prefs.react_doze and woke, due = rest.due, stage = rest.stage, busy = busy,
   })
   opened = false
   if progress.leveled then new_level, progress.leveled = progress.leveled, nil end
@@ -797,24 +816,25 @@ local function frame(dt)
 
   activity = dev_activity or brain.activity
   local pose = buddy:update(dt, {
-    activity = activity, keys = notes,
-    pan = dev_pan and now - dev_pan[2] < 1.5 and dev_pan[1] or session.pan,
-    fader = dev_fader and now - dev_fader[2] < 1.5 and dev_fader[1] or session.fader,
-    width = dev_width and now - dev_width[2] < 1.5 and dev_width[1] or session.width,
-    zoom = dev_zoom and now - dev_zoom[2] < 1.5 and dev_zoom[1] or session.zoom,
+    activity = activity, keys = keys,
+    pan = prefs.react_pan and (dev_pan and now - dev_pan[2] < 1.5 and dev_pan[1] or session.pan) or nil,
+    fader = prefs.react_fader and (dev_fader and now - dev_fader[2] < 1.5 and dev_fader[1] or session.fader) or nil,
+    width = prefs.react_width and (dev_width and now - dev_width[2] < 1.5 and dev_width[1] or session.width) or nil,
+    zoom = prefs.react_zoom and (dev_zoom and now - dev_zoom[2] < 1.5 and dev_zoom[1] or session.zoom) or nil,
     beat = prefs.groove and play & 1 == 1 and not recording and reaper.TimeMap2_timeToQN(0, reaper.GetPlayPosition()) or nil,
-    knob = dev_knob and now - dev_knob[3] < 2 and {value = dev_knob[1], up = dev_knob[2]} or session.knob,
+    knob = prefs.react_knob and (dev_knob and now - dev_knob[3] < 2 and {value = dev_knob[1], up = dev_knob[2]} or session.knob) or nil,
+    sway = prefs.react_sway, perk = prefs.react_perk, startle = prefs.react_startle, cans = prefs.react_cans,
     holding = worn_items.hand ~= nil, turning = Accessories.turns(worn_items),
     mouse_x = ux - char.face[1], mouse_y = uy - char.face[2],
     dragging = grab ~= nil, drag_vx = drag_vx,
     playing = play & 1 == 1, recording = recording, edited = event.edited, db = play & 1 == 1 and master_db() or -150,
-    sleepy = rest.sleepy, cap = rest.stage >= 2, asleep = rest.asleep, tuck = goodnight ~= nil,
+    sleepy = rest.sleepy, cap = rest.stage >= 2, asleep = dozing, tuck = goodnight ~= nil,
     glass = timer.phase ~= "off" and {sand = timer:sand(os.time()), calm = timer.phase ~= "focus",
                                       paused = timer.paused ~= nil, ready = timer.phase == "ready"} or nil,
   })
 
   -- Music notes float up from the synth while it plays along
-  if activity == "keys" and #notes > 0 and buddy.prop == "keys" and pose.prop > 0.9 and now - note_t > 0.3 then
+  if activity == "keys" and #keys > 0 and buddy.prop == "keys" and pose.prop > 0.9 and now - note_t > 0.3 then
     local side = math.random() < 0.5 and -1 or 1
     expressions:note(side * math.random(52, 72), -62 - math.random(0, 20))
     note_t = now

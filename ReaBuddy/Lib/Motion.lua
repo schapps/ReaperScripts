@@ -489,6 +489,8 @@ function M:petted() self.pet = 1.6 end
 --   zoom               the arrange view being zoomed: by how many doublings, in > 0, or nil
 --   beat               the project's position in beats while playing, to groove to, or nil
 --   knob               an FX parameter being turned: {value = 0..1, up = it went up last}, or nil
+--   sway, perk, startle, cans   false turns off swaying to playback, perking up at quiet details,
+--                      jumping at loud hits, and the recording headphones
 -- }
 function M:update(dt, i)
   self.t = self.t + dt
@@ -551,10 +553,10 @@ function M:update(dt, i)
   if i.playing and not i.recording then
     local db = i.db or -150
     want = clamp((db + 48) / 42, 0, 1)
-    if db > -60 and db < -32 and self.quiet_t > 0.6 then self.perk = 1.6 end
+    if db > -60 and db < -32 and self.quiet_t > 0.6 and i.perk ~= false then self.perk = 1.6 end
     self.play_t = self.play_t + dt
     if db > STARTLE.peak and db - self.slow_db > STARTLE.rise and self.play_t > STARTLE.after
-      and self.startle_cool == 0 and not busy then
+      and self.startle_cool == 0 and not busy and i.startle ~= false then
       self:play("startle")
       self.startle_cool = STARTLE.cooldown
     end
@@ -568,11 +570,11 @@ function M:update(dt, i)
   local heard = max(want > 0 and i.db or -60, -60)
   self.slow_db = self.slow_db + (heard - self.slow_db) * (1 - exp(-dt * (heard > self.slow_db and 3 or 0.12)))
   self.level = self.level + (want - self.level) * (1 - exp(-dt * (want > self.level and 14 or 3.5)))
-  local lv = self.level
-  self.sway = self.sway + dt * (2.6 + lv * 2.2)
-  q.level = lv
-  self.roll = ((self.roll or 0) + dt * 7 * lv) % (2 * pi)
+  q.level = self.level   -- for things that follow playback, like a Punk's outline, swaying or not
+  self.roll = ((self.roll or 0) + dt * 7 * self.level) % (2 * pi)
   q.roll = self.roll
+  local lv = i.sway ~= false and self.level or 0
+  self.sway = self.sway + dt * (2.6 + lv * 2.2)
   if i.beat then   -- grooving: the sway goes with the beat, one way and back every two, with a nod on each
     self.sway = i.beat * pi
     lv = max(lv, 0.45)
@@ -735,7 +737,7 @@ function M:update(dt, i)
   end
 
   -- Headphones for recording, put on and taken off with both hands
-  local recording = i.recording or false
+  local recording = i.recording and i.cans ~= false or false
   if recording ~= (self.was_recording or false) then self.was_recording, self.cans_t = recording, 0 end
   if self.cans_t then
     self.cans_t = self.cans_t + dt
@@ -959,7 +961,7 @@ function M:update(dt, i)
   -- Propellers, keys, lights and fireworks: slow by themselves, faster with the music and when
   -- it reacts. Not while it is carried or set down, which shakes things about enough already.
   if i.turning then
-    local speed = (i.recording or asleep) and 0 or self.clip and self.clip ~= "land" and not i.dragging and 13 or 0.7 + lv * 7
+    local speed = (i.recording or asleep) and 0 or self.clip and self.clip ~= "land" and not i.dragging and 13 or 0.7 + self.level * 7
     self.turn_v = self.turn_v + (speed - self.turn_v) * (1 - exp(-dt * 3))
     self.turn = (self.turn + self.turn_v * dt) % (2 * pi)
   end

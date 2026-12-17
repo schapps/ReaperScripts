@@ -268,7 +268,7 @@ local SYNTH, SYNTH_EDGE, IVORY, IVORY_EDGE, EBONY, SCREEN = 0x2E3440FF, 0x171B22
 local WHITES, BLACK_AFTER = 15, {[0] = true, [1] = true, [3] = true, [4] = true, [5] = true}
 Props.keys = {
   front = function(D, p)
-    D.translate(0, -29)
+    D.translate(0, -22)
     D.scale(p.prop)
     D.shape({-50, -17, 50, -17, 54, 14, -54, 14}, SYNTH, SYNTH_EDGE, 1.8)   -- tipped toward us
     D.line({-53, 12.4, 53, 12.4}, 0x00000050, 2.6)

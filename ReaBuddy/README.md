@@ -29,6 +29,7 @@ it's just happy to see you.
 - **Focus timer:** rounds of work and breaks, with an hourglass next to your buddy
 - **Looks out for you:** break reminders, and a buddy that gets sleepy when it's late
 - **Stays out of the way:** no sound, no popups, no stealing focus, and no expressions while you record
+- **Your call:** every reaction can be turned off on its own in Settings
 - **Never touches your project:** it only reads what's going on, so there are no undo points and nothing is saved in your RPP
 - Floats with a transparent background, or docks
 
@@ -392,9 +393,11 @@ to it later.
 
 ## Settings
 
-Right-click your buddy and choose **Settings...** Changes apply right away.
+Right-click your buddy and choose **Settings...** Changes apply right away. There are two
+tabs: **General** for the window and the focus timer, and **Reactions** for everything your
+buddy reacts to.
 
-<img src="images/settings.png" width="352" alt="The settings window">
+<img src="images/settings.png" width="352" alt="The General tab of the settings window">
 
 | Setting | What it does |
 | --- | --- |
@@ -404,11 +407,18 @@ Right-click your buddy and choose **Settings...** Changes apply right away.
 | **Docked** | Docks it, or floats it again |
 | **Docked background** | The color behind your buddy when docked. Type a hex value or click the swatch. **Reset** goes back to `#282828` |
 | **Focus**, **Break**, **Long break** | How long each part of the [focus timer](#focus-timer) is. The long break comes after every fourth round |
-| **Remind me to take breaks** | Turns the break reminder on or off |
-| **Gets sleepy late at night** | Turns late nights on or off |
-| **Bedtime** | When late nights start, from 9 pm to 2 am |
-| **Winces when the master clips** | Turns the [clipping reaction](#in-the-mixer-and-plugins) on or off. Handy for projects that clip on purpose |
-| **Grooves to the project tempo** | Sways and nods on the beat during playback. On unless you turn it off |
+
+### Reactions
+
+The **Reactions** tab has a checkbox for everything your buddy reacts to, from swaying
+with playback to wincing when the master clips. They're all on to start with. If there's one
+you'd rather do without, turn it off. **Turn all off** leaves a buddy that just sits with you,
+and **Turn all on** brings everything back. **Bedtime**, when late nights start, is here too.
+
+Turning off wincing at clipping is handy for projects that clip on purpose, and turning off
+grooving for projects that never set a tempo.
+
+<img src="images/settings-reactions.png" width="588" alt="The Reactions tab of the settings window, with a checkbox for every reaction">
 
 Docked at the bottom of REAPER:
 

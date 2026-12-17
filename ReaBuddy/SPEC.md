@@ -149,7 +149,7 @@ Built (`Lib/Shop.lua`, right-click > Shop and wardrobe). It's one window for buy
 1. **Buddy**: the main window. Floats with no title bar and a transparent background by default, and can be docked. Scales with its size.
 2. **Wardrobe**: buddy preview on the left, slots and items on the right. Locked items appear as silhouettes with the level that unlocks them.
 3. **Stats**: friendship, time together, renders, recordings, days worked together. Framed as memories, not productivity scores.
-4. **Settings** (`Lib/Settings.lua`, right-click > Settings): size, docking, docked background color (#282828 by default), focus timer lengths, wincing at clipping, grooving to the tempo, break reminders, late nights and bedtime. Not built yet: name, reduced motion, start with REAPER, reset.
+4. **Settings** (`Lib/Settings.lua`, right-click > Settings), in two tabs. **General**: size, opacity, docking, docked background color (#282828 by default) and focus timer lengths. **Reactions**: a checkbox for every reaction, all on by default, plus bedtime; the list is `Lib/Reactions.lua`, and `ReaBuddy.lua` leaves out what a turned off reaction would react to, so Brain and Motion never hear about it. Dev hook: `settings=Reactions` opens at a tab. Not built yet: name, reduced motion, start with REAPER, reset.
 
 Wardrobe, Stats and Settings use the shared `Common/ReaImGuiTheme.lua`.
 
