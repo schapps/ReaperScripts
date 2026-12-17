@@ -1,17 +1,14 @@
 # ReaBuddy
 
-A small animal that lives in a REAPER window, reacts to what you're doing and
+A small animal that lives in REAPER, reacts to what you're doing and
 cheers you on. It sways along with playback, puts on headphones while you record,
 throws confetti when a render finishes, and falls asleep when you wander off.
 
 ![Four buddies dancing: a bear in a scarf, a plush fox in star sunglasses, a robot cat with devil horns and wings, and a punk bear](images/hero.gif)
 
 Time spent working together earns points for new characters, outfits, skins and
-dances. There's nothing to feed and nothing to lose: come back after a month and
-it's just happy to see you.
-
-> **Early version.** ReaBuddy is on ReaPack, and still being worked on. See
-> [Installation](#installation).
+emotes. There's nothing to feed and nothing to lose: come back after a month and
+your buddy is just happy to see you.
 
 **Contents:** [Features](#features) · [Installation](#installation) ·
 [Getting started](#getting-started) · [What it reacts to](#what-it-reacts-to) ·
@@ -21,7 +18,7 @@ it's just happy to see you.
 ## Features
 
 - **85 characters:** seventeen animals, each in five art styles
-- **Reacts to your session:** playback, recording, saving, rendering, fast editing and more
+- **Reacts to your session:** playback, recording, saving, rendering, fast editing, and more
 - **Reacts to the mixer and plugins:** panning, faders, width, FX knobs, mutes, solos, clipping and more
 - **Plays along:** takes out a little synth when you play a MIDI keyboard, and grooves to the project tempo
 - **A number of accessories for each slot** (head, glasses, neck, back and held) that fit every character, plus 16 special skins and 12 emotes
@@ -79,9 +76,6 @@ If it gets dropped off the edge of the screen, it comes back by itself.
 | **Settings...** | The window, the focus timer, and which reactions are on. See [Settings](#settings) |
 | **Say goodnight** | Tucks it in, then closes the window |
 | **Close** | Closes the window |
-
-When it's floating, only the buddy itself catches the mouse. Clicks on the empty
-space around it go through to REAPER.
 
 ## What it reacts to
 
