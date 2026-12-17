@@ -29,7 +29,7 @@ it's just happy to see you.
 - **Focus timer:** rounds of work and breaks, with an hourglass next to your buddy
 - **Looks out for you:** break reminders, and a buddy that gets sleepy when it's late
 - **Stays out of the way:** no sound, no popups, no stealing focus, and no expressions while you record
-- **Your call:** every reaction can be turned off on its own in Settings
+- **Your call:** every reaction can be turned on or off on its own in [Settings](#reactions)
 - **Never touches your project:** it only reads what's going on, so there are no undo points and nothing is saved in your RPP
 - Floats with a transparent background, or docks
 
@@ -76,7 +76,7 @@ If it gets dropped off the edge of the screen, it comes back by itself.
 | **Emote** | Pick what a double-click does |
 | **Focus timer** | Start, pause or stop a round. See [Focus timer](#focus-timer) |
 | **Dock** | Dock it, or float it again |
-| **Settings...** | See [Settings](#settings) |
+| **Settings...** | The window, the focus timer, and which reactions are on. See [Settings](#settings) |
 | **Say goodnight** | Tucks it in, then closes the window |
 | **Close** | Closes the window |
 
@@ -86,6 +86,10 @@ space around it go through to REAPER.
 ## What it reacts to
 
 Your buddy never speaks. It uses its body and small graphics over its head.
+
+> **Every reaction on this page can be turned off.** Right-click your buddy, choose
+> **Settings...** and open the **Reactions** tab. They're all on to start with. See
+> [Reactions](#reactions).
 
 ### While you work
 
@@ -119,7 +123,7 @@ Renaming, searching, subprojects, coloring and splitting need js_ReaScriptAPI, a
 <table>
 <tr>
 <td align="center"><img src="images/keys.gif" width="220" alt="A plush cat playing a little synth, with music notes floating up"><br><b>Playing a MIDI keyboard</b><br>Takes out a little synth and plays along. Starts after 3 notes in 2 seconds, and controller knobs, faders and pads don't count</td>
-<td align="center"><img src="images/groove.gif" width="220" alt="A robot beagle swaying and nodding on the beat"><br><b>Grooving</b><br>Sways and nods on the beat when the project has a tempo. Turn it off in <a href="#settings">Settings</a> for projects that never set one</td>
+<td align="center"><img src="images/groove.gif" width="220" alt="A robot beagle swaying and nodding on the beat"><br><b>Grooving</b><br>Sways and nods on the beat when the project has a tempo. Turn it off in <a href="#reactions">Settings</a> for projects that never set one</td>
 </tr>
 </table>
 
@@ -141,7 +145,7 @@ These follow the last track you touched, and the plugin you're tweaking. Only th
 <tr>
 <td align="center"><img src="images/muting.gif" width="220" alt="A punk cat with a paw to its mouth"><br><b>Muting</b><br>Shh</td>
 <td align="center"><img src="images/soloing.gif" width="220" alt="A plush bear in a spotlight with its arms out"><br><b>Soloing</b><br>Steps into the spotlight</td>
-<td align="center"><img src="images/clipping.gif" width="220" alt="A pig wincing, with a big red exclamation point over its head"><br><b>Clipping</b><br>Winces when the master goes over 0 dB, at most every 20 seconds. You can turn it off in <a href="#settings">Settings</a></td>
+<td align="center"><img src="images/clipping.gif" width="220" alt="A pig wincing, with a big red exclamation point over its head"><br><b>Clipping</b><br>Winces when the master goes over 0 dB, at most every 20 seconds. You can turn it off in <a href="#reactions">Settings</a></td>
 </tr>
 </table>
 
@@ -159,7 +163,7 @@ These follow the last track you touched, and the plugin you're tweaking. Only th
 </table>
 
 - Stepping away from REAPER for five minutes counts as a break and restarts the 90 minutes.
-- Bedtime is 11 pm unless you change it. Late nights end at 5 am.
+- Bedtime is 11 pm unless you change it in [Settings](#reactions). Late nights end at 5 am.
 - Listening to a long playback, recording or rendering never puts it to sleep.
 
 ## Focus timer
@@ -441,6 +445,11 @@ outfit and settings are kept separately by REAPER, so pick those again.
 
 **It doesn't react to other windows, like the Renamer or Media Explorer.**
 Install js_ReaScriptAPI from ReaPack and restart REAPER.
+
+**I don't like one of the reactions.**
+Turn it off. Right-click your buddy, choose **Settings...**, and uncheck it in the
+**Reactions** tab. Every reaction has its own checkbox, and **Turn all off** leaves a buddy
+that just sits with you.
 
 **My hat disappeared.**
 Hats come off for the recording headphones and for the late-night nightcap, and
