@@ -1,6 +1,6 @@
 -- @description ReaBuddy
 -- @author Stephen Schappler
--- @version 0.10.14
+-- @version 0.10.15
 -- @about
 --   # ReaBuddy
 --
@@ -24,6 +24,7 @@
 --   [nomain] Lib/*.lua
 --   [nomain] Lib/Characters/*.lua
 -- @changelog
+--   12/16/26 v0.10.15 - Grooving to the project tempo is on by default.
 --   12/16/26 v0.10.14 - Fixed the Ghost of Sparta stripe showing on a Softie's muzzle when it turns its head.
 --   12/16/26 v0.10.13 - Reacts to zooming, polarity flips, mutes and solos. Optional grooving to the project tempo (Settings).
 --   12/16/26 v0.10.12 - Turning an FX parameter: the buddy turns a big knob along with it. Fixed a sleepy "z" flashing when Punks and Gearheads blink, and the Ghost of Sparta stripe showing through an arm.
@@ -122,7 +123,7 @@ local prefs    = {            -- what the settings window changes
   breaks  = get_num("breaks", 1) == 1,      -- reminds of breaks
   late    = get_num("late", 1) == 1,        -- gets sleepy at night
   clipping = get_num("clipping", 1) == 1,  -- winces when the master clips
-  groove  = get_num("groove", 0) == 1,     -- grooves to the project tempo
+  groove  = get_num("groove", 1) == 1,     -- grooves to the project tempo
   bedtime = get_num("bedtime", Rest.BEDTIME),
   dock_bg = math.floor(get_num("dock_bg", DOCK_BG)) & 0xFFFFFF,
   opacity = math.max(0.2, math.min(1, get_num("opacity", 1))),   -- when floating

@@ -79,7 +79,7 @@ return function(ImGui, theme, host)
     checkbox("Winces when the master clips", "clipping")
     if ImGui.IsItemHovered(ctx) then ImGui.SetTooltip(ctx, "When the master goes over 0 dB during playback.\nAt most every 20 seconds") end
     checkbox("Grooves to the project tempo", "groove")
-    if ImGui.IsItemHovered(ctx) then ImGui.SetTooltip(ctx, "Sways and nods on the beat during playback.\nOff by default: many projects never set a tempo") end
+    if ImGui.IsItemHovered(ctx) then ImGui.SetTooltip(ctx, "Sways and nods on the beat during playback.\nTurn it off for projects that never set a tempo") end
 
     ImGui.SeparatorText(ctx, "Breaks and late nights")
     checkbox("Remind me to take breaks", "breaks")
