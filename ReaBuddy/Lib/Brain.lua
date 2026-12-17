@@ -41,6 +41,7 @@ function B:reacting(now) return now < self.until_t and self.rank < LATE end
 --   settling           just started a round
 --   tool               activity for the focused tool, from Watch.lua
 --   clipped            the master just went over 0 dB
+--   muted, soloed, phased   a track was just muted, soloed, or had its polarity flipped
 --   notes              how many notes were played on a MIDI keyboard this frame
 --   clip               what it's playing now
 --   asleep, woke, due, stage   see Rest.lua. busy: playing, recording or rendering
@@ -108,6 +109,10 @@ function B:update(now, i)
   if i.clipped and not i.asleep and now - (self.clipped_t or -1e9) >= CLIPPED_EVERY and react(CUE, 1.4) then
     out.clip, out.show, self.clipped_t = "wince", "clipped", now
   end
+
+  if i.phased and not i.asleep and react(CUE, 1.1) then out.clip = "tumble" end   -- head over heels
+  if i.muted and not i.asleep and react(CUE, 1.6) then out.clip = "shh" end
+  if i.soloed and not i.asleep and react(CUE, 2.6) then out.clip = "spotlight" end
 
   if i.clip == "startle" and self.clip ~= "startle" and react(CUE, 1) then out.show = "surprise" end
   self.clip = i.clip

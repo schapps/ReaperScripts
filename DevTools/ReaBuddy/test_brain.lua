@@ -173,5 +173,14 @@ is("again after a while", run({{20, {clipped = true}}}, b).clip, "wince")
 is("not while asleep", run{{0, {clipped = true, asleep = true}}}.clip, nil)
 is("not while petted", run{{0, {clipped = true, hands = true}}}.clip, nil)
 
+-- Mute, solo and polarity
+is("shh for a mute", run{{0, {muted = true}}}.clip, "shh")
+is("spotlight for a solo", run{{0, {soloed = true}}}.clip, "spotlight")
+is("flips for polarity", run{{0, {phased = true}}}.clip, "tumble")
+is("not while recording", run{{0, {muted = true, recording = true}}}.clip, nil)
+is("not while asleep", run{{0, {soloed = true, asleep = true}}}.clip, nil)
+o, b = run{{0, {muted = true}}}; is("one at a time", run({{0.5, {phased = true}}}, b).clip, nil)
+is("then the next", run({{2, {phased = true}}}, b).clip, "tumble")
+
 print(ok .. " passed, " .. bad .. " failed")
 os.exit(bad == 0)

@@ -59,12 +59,13 @@ local function touched_param(playing)
 end
 
 -- Call every frame. Returns what just happened: {saved = true, edited = true, rendered = seconds
--- it took, recorded = seconds, marked = "marker" or "region"}.
+-- it took, recorded = seconds, marked = "marker" or "region", muted, soloed, phased = a track was
+-- muted, soloed, or had its polarity flipped}.
 -- Afterward: rendering, and play, which is GetPlayState without a render's "playing". pan: where
 -- the last touched track was just panned to, -1 left .. 1 right, or nil if it isn't being panned.
 -- fader: how far its volume was just moved, in dB, or nil. width: what its width was just set to,
 -- -1 .. 1 (100%), or nil. knob: the FX parameter being turned, {value = 0..1, up = true or false},
--- or nil.
+-- or nil. zoom: how far the arrange view was just zoomed, in doublings (in is more than 0), or nil.
 function S:update(now)
   local e = {}
 
@@ -114,6 +115,34 @@ function S:update(now)
     end
   end
   self.pan = self.pan_t and now - self.pan_t < PAN_HOLD and self.pan_was or nil
+
+  -- Zooming the arrange view, from where the zoom started. Switching projects isn't zooming.
+  local zoom, proj = reaper.GetHZoomLevel(), reaper.EnumProjects(-1)
+  if proj ~= self.zoom_proj then self.zoom_proj, self.zoom_was, self.zoom_t = proj, zoom, nil end
+  if math.abs(zoom / self.zoom_was - 1) > 1e-3 then
+    if not self.zoom_t or now - self.zoom_t >= PAN_HOLD then self.zoom_from = self.zoom_was end
+    self.zoom_was, self.zoom_t = zoom, now
+  end
+  self.zoom = self.zoom_t and now - self.zoom_t < PAN_HOLD and math.log(zoom / self.zoom_from, 2) or nil
+
+  -- Muting, soloing and flipping polarity, on any track. Adding or removing tracks isn't.
+  if now >= (self.scan_t or 0) then
+    self.scan_t = now + 0.1
+    local n, muted, soloed, phase = reaper.CountTracks(0), 0, 0, {}
+    for k = 0, n - 1 do
+      local tr = reaper.GetTrack(0, k)
+      if reaper.GetMediaTrackInfo_Value(tr, "B_MUTE") == 1 then muted = muted + 1 end
+      if reaper.GetMediaTrackInfo_Value(tr, "I_SOLO") > 0 then soloed = soloed + 1 end
+      phase[k + 1] = reaper.GetMediaTrackInfo_Value(tr, "B_PHASE") == 1 and "1" or "0"
+    end
+    phase = table.concat(phase)
+    if n == self.tracks and proj == self.tracks_proj then
+      e.muted = muted > self.muted or nil
+      e.soloed = soloed > self.soloed or nil
+      e.phased = phase ~= self.phase or nil
+    end
+    self.tracks, self.tracks_proj, self.muted, self.soloed, self.phase = n, proj, muted, soloed, phase
+  end
 
   -- Turning an FX parameter. Touching another one isn't, until it moves.
   local param, value = touched_param(self.play & 1 == 1)

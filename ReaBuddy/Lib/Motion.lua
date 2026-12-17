@@ -48,6 +48,7 @@ M.REST = {
   front_r = 0,             -- 1: the right paw goes in front of the face, however low it is
   knob = 0, knob_v = 0, knob_grip = 0,   -- a big knob beside it: how far out, its value, a paw on it
   sleepy = 0,              -- late at night: 0 wide awake .. 1 can't keep its eyes open
+  spot = 0,                -- in a spotlight, for a soloed track: 0..1
   glass = 0, sand = 1,     -- the hourglass: how far out it is, and how much has run through
   calm = 0,                -- its sand is the color for work at 0, for a break at 1
   flip = 0, tip = 0,       -- being turned over, 0..1; lying on its side while paused
@@ -91,7 +92,7 @@ local DIRECT = {y = true, spin = true, yaw = true, breath = true, ink = true, le
 local CLIPS = {yawn = 3.6, hop = 0.62, startle = 0.75, twirl = 0.8, land = 0.5, cheer = 1.5,
   thumbs = 1.9, nod = 0.7, proud = 3.4, clap = 2.6,
   stretch = 2.8, rub = 2.4, nodoff = 6.4,
-  flip = 1.3, plant = 1.5, wince = 1.4}
+  flip = 1.3, plant = 1.5, wince = 1.4, tumble = 1.1, shh = 1.6, spotlight = 2.6}
 local FLIPPED = 0.75       -- how far into the clip the hourglass is the right way up again
 local FLAGS_FOR = 5        -- seconds the flags stay up after the last new one
 M.MOST_FLAGS = 3
@@ -485,6 +486,8 @@ function M:petted() self.pet = 1.6 end
 --   pan                a track being panned: where to, -1 left .. 1 right, or nil
 --   fader              a track's fader being moved: by how many dB, or nil
 --   width              a track's width being set: to what, -1 .. 1, or nil
+--   zoom               the arrange view being zoomed: by how many doublings, in > 0, or nil
+--   beat               the project's position in beats while playing, to groove to, or nil
 --   knob               an FX parameter being turned: {value = 0..1, up = it went up last}, or nil
 -- }
 function M:update(dt, i)
@@ -570,6 +573,11 @@ function M:update(dt, i)
   q.level = lv
   self.roll = ((self.roll or 0) + dt * 7 * lv) % (2 * pi)
   q.roll = self.roll
+  if i.beat then   -- grooving: the sway goes with the beat, one way and back every two, with a nod on each
+    self.sway = i.beat * pi
+    lv = max(lv, 0.45)
+    if not busy and not asleep then q.head_y = q.head_y + 4 * max(0, cos(i.beat * 2 * pi)) ^ 3 end
+  end
   q.lean = q.lean + sin(self.sway) * 0.075 * lv
   q.head_tilt = q.head_tilt + sin(self.sway - 0.5) * 0.13 * lv
   q.head_x = q.head_x + sin(self.sway) * 4 * lv
@@ -637,6 +645,22 @@ function M:update(dt, i)
       q.eye_open, q.smile, q.ear_perk = max(q.eye_open, 1.08), 0.8, q.ear_perk + 0.3
     end
   end
+  -- Zooming the arrange view: way in, it leans in for a curious closer look; way out, it pulls back,
+  -- eyes wide. (A squint was tried for in, and looked like it was up to something.)
+  -- From about 1.4 times, all the way at 8.
+  local z = i.zoom and not busy and not i.recording and not asleep and i.zoom
+  local zk = z and clamp((abs(z) - 0.5) / 2.5, 0, 1) or 0
+  if zk > 0 and z > 0 then
+    q.head_y, q.squash, q.face_y = q.head_y + 5 * zk, q.squash + 0.03 * zk, 0.35 * zk
+    q.head_tilt, q.head_x = q.head_tilt + 0.12 * zk, q.head_x + 3 * zk
+    q.eye_open, q.brow, q.eye_happy = max(q.eye_open, 1 + 0.06 * zk), 0.6 * zk, 0
+    q.mouth_open, q.smile, q.ear_perk = 0.12 * zk, 0.4, q.ear_perk + 0.5 * zk
+  elseif zk > 0 then
+    q.head_y, q.squash, q.face_y = q.head_y - 6 * zk, q.squash - 0.04 * zk, -0.2 * zk
+    q.eye_open, q.brow, q.mouth_open = max(q.eye_open, 1 + 0.2 * zk), zk, 0.15 * zk
+    q.ear_perk, q.eye_happy = q.ear_perk + 0.6 * zk, 0
+  end
+
   -- An FX parameter being turned: a big knob pops up on its left, and it reaches up and turns it
   -- along with the parameter, right for up and left for down. The hourglass makes room.
   if i.knob then self.knob_v = i.knob.value end
@@ -751,7 +775,29 @@ function M:update(dt, i)
     self.clip_t = self.clip_t + dt
     if self.hold then self.clip_t = min(self.clip_t, self.hold * CLIPS[self.clip]) end  -- testing: freeze partway
     local n = self.clip_t / CLIPS[self.clip]
-    if n >= 1 then self.clip = nil
+    if n >= 1 then
+      if self.clip == "tumble" then self.pose.lean = self.pose.lean - 2 * pi end   -- all the way round is upright
+      self.clip = nil
+    elseif self.clip == "tumble" then   -- a track's polarity flipped: so does it, head over heels
+      local a, H = smooth((n - 0.1) / 0.72) * 2 * pi, 88   -- turning around its middle, H up
+      q.lean, q.x = a, -H * sin(a)
+      q.y = -H * (1 - cos(a)) - 4 * n * (1 - n) * 34
+      hands(q, self.spots.up)
+      q.eye_open, q.eye_happy, q.mouth_open, q.ear_perk = 0, 0, 0.3, 1
+      if n > 0.85 then q.squash, q.eye_happy, q.smile = 0.1 * (1 - n) / 0.15, 1, 1 end
+    elseif self.clip == "shh" then   -- a track muted: a paw up to its mouth, shh
+      local e = envelope(n, 0.02, 0.18, 0.75, 0.95)
+      hands(q, {q.hand_lx, q.hand_ly, 4, self.spots.cheeks[4] - 10}, e)
+      q.front_r = e > 0.3 and 1 or 0
+      q.eye_happy, q.smile, q.mouth_open = 0.9 * e, 0.3, 0
+      q.head_tilt, q.lean, q.face_x = q.head_tilt + 0.08 * e, q.lean - 0.03 * e, 0.3 * e
+    elseif self.clip == "spotlight" then   -- a track soloed: a moment in the spotlight
+      local e = envelope(n, 0, 0.12, 0.8, 0.98)
+      local bounce = abs(sin(self.clip_t * 6)) * 6 * e
+      local s = self.spots
+      hands(q, {s.wide[1] + 10, s.wide[2] + 14 - bounce, s.wide[3] - 10, s.wide[4] + 14 - bounce}, e)
+      q.spot, q.eye_happy, q.smile, q.ear_perk = 1, e, 1, 0.8 * e
+      q.face_y, q.head_tilt, q.squash = -0.4 * e, sin(self.clip_t * 3) * 0.06, -0.03 * e
     elseif self.clip == "yawn" then
       local e = envelope(n, 0.05, 0.32, 0.62, 0.8)
       q.mouth_open = e * (1 + sin(t * 22) * 0.025 * e)
@@ -923,7 +969,7 @@ function M:update(dt, i)
   local steps = max(1, math.ceil(dt / 0.008))
   local h = dt / steps
   for k, target in pairs(q) do
-    if DIRECT[k] then self.pose[k] = target
+    if DIRECT[k] or self.clip == "tumble" and (k == "lean" or k == "x") then self.pose[k] = target
     else
       local s = (self.clip == "clap" or self.playing_keys) and k:find("^hand") and CLAPPING or SPRING[k] or SPRING.default
       local w, x, v = s[1], self.pose[k], self.vel[k]

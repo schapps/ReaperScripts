@@ -52,6 +52,11 @@ What's built and what's still to come is under "Development phases".
 | Setting a track's width | Shows how wide with its paws: apart for wide, together for mono, crossed for flipped |
 | Turning an FX parameter | A big knob pops up on its left, and it reaches up and turns it along |
 | A fader moved a lot | Way up: whoa, ears up, eyes wide. Way down: tamps it down with a paw, lower the further it goes |
+| Zooming the arrange view | Way in: leans in for a curious closer look. Way out: pulls back, eyes wide |
+| Flipping a track's polarity | Flips head over heels |
+| Muting a track | "Shh": a paw to its mouth |
+| Soloing a track | A moment in a spotlight |
+| Playback, with grooving on | Sways and nods on the beat (off by default) |
 | The master clips | Winces with its paws over its ears, under a big red "!" (can be turned off) |
 | About 90 minutes of continuous work | Stretches and suggests a break, once |
 | No activity for 5 minutes | Dozes off, then wakes happily when you return |
@@ -144,7 +149,7 @@ Built (`Lib/Shop.lua`, right-click > Shop and wardrobe). It's one window for buy
 1. **Buddy**: the main window. Floats with no title bar and a transparent background by default, and can be docked. Scales with its size.
 2. **Wardrobe**: buddy preview on the left, slots and items on the right. Locked items appear as silhouettes with the level that unlocks them.
 3. **Stats**: friendship, time together, renders, recordings, days worked together. Framed as memories, not productivity scores.
-4. **Settings** (`Lib/Settings.lua`, right-click > Settings): size, docking, docked background color (#282828 by default), focus timer lengths, wincing at clipping, break reminders, late nights and bedtime. Not built yet: name, reduced motion, start with REAPER, reset.
+4. **Settings** (`Lib/Settings.lua`, right-click > Settings): size, docking, docked background color (#282828 by default), focus timer lengths, wincing at clipping, grooving to the tempo, break reminders, late nights and bedtime. Not built yet: name, reduced motion, start with REAPER, reset.
 
 Wardrobe, Stats and Settings use the shared `Common/ReaImGuiTheme.lua`.
 
@@ -289,6 +294,10 @@ Also built: one confetti party a minute at most, so a render queue gets short ch
 - **Fader moves**: moving the last touched track's volume 3 dB or more from where the move started gets a reaction, strongest at 12 dB. Up: whoa, with ears up, wide eyes and paws up a little. Down: a paw comes up to its chin, palm down, and presses lower the further it goes, like tamping the sound down, reaching its lap at 21 dB. (A paw cupped behind its ear was tried first and didn't read well.) Lasts while it's moving and 1.5 s after, like panning. Dev hook: `fader=12`.
 - **Width**: setting the last touched track's width makes it show how wide with its paws at chest height, like "this big": far apart at 100%, pressed together at mono, crossed over for a flipped image. Its eyes go to its paws. Lasts while it's moving and 1.5 s after, like panning. Dev hook: `width=-0.5`.
 - **FX parameters**: turning the last touched FX parameter (track, master or take FX) brings up a big knob on a stand on its left (the flags for markers are on the right); the hourglass, if it's out, tucks away until the knob is gone. It reaches up with its left paw and turns it along: the pointer and a ring of lit ticks follow the parameter's value, so it turns right as it goes up and left as it goes down. Its paw grips just behind the pointer, so the pointer still shows. The knob goes away 2 s after the parameter stops. Only the user's own moves count: not with parameter modulation on, and not with automation while playing. Uses `GetTouchedOrFocusedFX` (REAPER 7), or `GetLastTouchedFX` for track FX on older versions. Dev hook: `knob=0.7`.
+- **Zooming**: zooming the arrange view about 1.4 times or more from where the zoom started gets a reaction, strongest at 8 times. In: leans in for a curious closer look, head tilted and dipped, brows up and a small "ooh" (a squint was tried first and looked sinister). Out: pulls back, eyes wide and mouth open. Lasts 1.5 s after the zoom stops. Switching projects isn't zooming. Dev hook: `zoom=-3` (doublings).
+- **Polarity**: flipping any track's polarity makes it flip head over heels, turning around its middle with a little hop, and land happy. Dev hook: `event=phased`.
+- **Mute and solo**: muting a track gets a "shh", a paw up to its mouth with eyes closed. Soloing one gets a moment in a soft spotlight from above, with a happy bounce. Only for turning them on, not off. All tracks are checked every 0.1 s; adding or removing tracks doesn't count. Dev hooks: `event=muted`, `event=soloed`.
+- **Grooving** (Settings > Reactions, off by default, since many projects never set a tempo): during playback its sway follows the project's beats, one way and back every two, with a nod on each beat. It grooves even to quiet parts.
 
 These reactions to the mixer and plugins come after the activity props, so they take the paws even while it's taking notes or playing keys.
 - **The master clips**: over 0 dB on the master during playback, it winces with its paws on the sides of its head and eyes squeezed shut, under a big shaking red "!". At most every 20 seconds, and not while recording or asleep. Only the master counts: tracks mix in floating point, so a track over 0 dB doesn't distort, and loud tracks are normal in sound design. Settings > Reactions turns it off, for projects that clip on purpose. Dev hook: `clipped`.

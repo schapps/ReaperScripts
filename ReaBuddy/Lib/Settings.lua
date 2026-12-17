@@ -8,7 +8,7 @@ local HOURS = {21, 22, 23, 0, 1, 2}   -- bedtimes to pick from
 local function clock(h) return ("%d %s"):format((h - 1) % 12 + 1, h >= 12 and "pm" or "am") end
 
 -- host: {
---   prefs         {size, opacity (0.2 to 1), solid, breaks, late, bedtime, clipping, focus, short_break,
+--   prefs         {size, opacity (0.2 to 1), solid, breaks, late, bedtime, clipping, groove, focus, short_break,
 --                 long_break (minutes), dock_bg = 0xRRGGBB}, read and changed here
 --   save(key)     keeps one of them
 --   DOCK_BG       the default background
@@ -78,6 +78,8 @@ return function(ImGui, theme, host)
     ImGui.SeparatorText(ctx, "Reactions")
     checkbox("Winces when the master clips", "clipping")
     if ImGui.IsItemHovered(ctx) then ImGui.SetTooltip(ctx, "When the master goes over 0 dB during playback.\nAt most every 20 seconds") end
+    checkbox("Grooves to the project tempo", "groove")
+    if ImGui.IsItemHovered(ctx) then ImGui.SetTooltip(ctx, "Sways and nods on the beat during playback.\nOff by default: many projects never set a tempo") end
 
     ImGui.SeparatorText(ctx, "Breaks and late nights")
     checkbox("Remind me to take breaks", "breaks")

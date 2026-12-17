@@ -412,6 +412,12 @@ end
 
 -- flags: the kind of each one that's up, from Motion.lua. The transform is at 0,0 on the ground.
 function Props.scene(D, p, flags, c)
+  if (p.spot or 0) > 0.02 then   -- a spotlight from above, for a soloed track
+    local a = min(1, p.spot)
+    D.shape({-20, -260, 20, -260, 84, 0, -84, 0}, 0xFFF3B000 | math.floor(0x14 * a))   -- a soft edge
+    D.shape({-12, -260, 12, -260, 62, 0, -62, 0}, 0xFFF3B000 | math.floor(0x1C * a))
+    D.ellipse(0, 0, 70, 10, 0xFFF3B000 | math.floor(0x40 * a))
+  end
   if p.glass > 0.02 then D.push(); hourglass(D, p); D.pop() end
   if p.knob > 0.02 then
     D.push(); knob(D, p); D.pop()

@@ -1,6 +1,6 @@
 -- @description ReaBuddy
 -- @author Stephen Schappler
--- @version 0.10.12
+-- @version 0.10.13
 -- @about
 --   # ReaBuddy
 --
@@ -24,6 +24,7 @@
 --   [nomain] Lib/*.lua
 --   [nomain] Lib/Characters/*.lua
 -- @changelog
+--   12/16/26 v0.10.13 - Reacts to zooming, polarity flips, mutes and solos. Optional grooving to the project tempo (Settings).
 --   12/16/26 v0.10.12 - Turning an FX parameter: the buddy turns a big knob along with it. Fixed a sleepy "z" flashing when Punks and Gearheads blink, and the Ghost of Sparta stripe showing through an arm.
 --   12/16/26 v0.10.11 - Setting a track's width: the buddy shows how wide with its paws. Arms out for balance while panning, and a paw tamps down a fader pulled down.
 --   12/16/26 v0.10.10 - Reacts to panning, big fader moves and the master clipping (that one can be turned off in Settings).
@@ -120,6 +121,7 @@ local prefs    = {            -- what the settings window changes
   breaks  = get_num("breaks", 1) == 1,      -- reminds of breaks
   late    = get_num("late", 1) == 1,        -- gets sleepy at night
   clipping = get_num("clipping", 1) == 1,  -- winces when the master clips
+  groove  = get_num("groove", 0) == 1,     -- grooves to the project tempo
   bedtime = get_num("bedtime", Rest.BEDTIME),
   dock_bg = math.floor(get_num("dock_bg", DOCK_BG)) & 0xFFFFFF,
   opacity = math.max(0.2, math.min(1, get_num("opacity", 1))),   -- when floating
@@ -182,6 +184,7 @@ local dev_pan                 -- {pan, time}: pretend a track is being panned
 local dev_fader               -- {dB, time}: pretend a fader is being moved
 local dev_width               -- {width, time}: pretend a track's width is being set
 local dev_knob                -- {value, up, time}: pretend an FX parameter is being turned
+local dev_zoom                -- {doublings, time}: pretend the arrange view is being zoomed
 local dev_clip = false        -- pretend the master clips, once
 local midi_seen               -- the newest MIDI input event already looked at
 local note_t = -1             -- when the last floating note went up
@@ -428,6 +431,7 @@ local function dev_commands()
   elseif key == "here" then move_here = true   -- put the face under the cursor
   elseif key == "char" then if Characters[val] then choose(val) end
   elseif key == "skin" then wear(val); set_ext("skin_" .. char_id, skin.id)
+  elseif key == "zoom" then dev_zoom = {tonumber(val) or 0, reaper.time_precise()}   -- like zoom=-3
   elseif key == "knob" then   -- like knob=0.7
     local v = tonumber(val) or 0.5
     dev_knob = {v, not dev_knob or v >= dev_knob[1], reaper.time_precise()}
@@ -468,7 +472,7 @@ local function dev_commands()
     else timer[val](timer, os.time()) end
   elseif key == "goodnight" then goodnight = reaper.time_precise()
   elseif key == "show" then expressions:show(val)
-  elseif key == "event" then dev_event = val   -- saved, rendered (over 5 s), short (render), recorded, edited (lots), opened, level, marker, region
+  elseif key == "event" then dev_event = val   -- saved, rendered (over 5 s), short (render), recorded, edited (lots), opened, level, marker, region, muted, soloed, phased
   elseif key == "recording" then dev_recording = val == "1"
   elseif key == "spots" then show_spots = not show_spots
   elseif key == "quit" then running = false
@@ -726,7 +730,8 @@ local function frame(dt)
   elseif dev_event == "edited" then event.edited = true; for _ = 1, 19 do brain:update(now, {edited = true}) end
   elseif dev_event == "opened" then opened = true; set_ext("greeted", 0)
   elseif dev_event == "marker" or dev_event == "region" then event.marked = dev_event
-  elseif dev_event == "level" then progress.leveled = progress.level end
+  elseif dev_event == "level" then progress.leveled = progress.level
+  elseif dev_event == "muted" or dev_event == "soloed" or dev_event == "phased" then event[dev_event] = true end
   dev_event = nil
 
   local notes = played_notes()
@@ -757,6 +762,7 @@ local function frame(dt)
     recorded = event.recorded, edited = event.edited, marked = event.marked, flags = #buddy.flags,
     bell = timer.due and timer.phase or nil, settling = timer:settling(os.time()),
     tool = watch.update(now), notes = #notes, clip = buddy.clip, clipped = clipped,
+    muted = event.muted, soloed = event.soloed, phased = event.phased,
     asleep = rest.asleep, woke = woke, due = rest.due, stage = rest.stage, busy = busy,
   })
   opened = false
@@ -793,6 +799,8 @@ local function frame(dt)
     pan = dev_pan and now - dev_pan[2] < 1.5 and dev_pan[1] or session.pan,
     fader = dev_fader and now - dev_fader[2] < 1.5 and dev_fader[1] or session.fader,
     width = dev_width and now - dev_width[2] < 1.5 and dev_width[1] or session.width,
+    zoom = dev_zoom and now - dev_zoom[2] < 1.5 and dev_zoom[1] or session.zoom,
+    beat = prefs.groove and play & 1 == 1 and not recording and reaper.TimeMap2_timeToQN(0, reaper.GetPlayPosition()) or nil,
     knob = dev_knob and now - dev_knob[3] < 2 and {value = dev_knob[1], up = dev_knob[2]} or session.knob,
     holding = worn_items.hand ~= nil, turning = Accessories.turns(worn_items),
     mouse_x = ux - char.face[1], mouse_y = uy - char.face[2],
