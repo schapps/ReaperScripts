@@ -22,6 +22,8 @@ it's just happy to see you.
 
 - **85 characters:** seventeen animals, each in five art styles
 - **Reacts to your session:** playback, recording, saving, rendering, fast editing and more
+- **Reacts to the mixer and plugins:** panning, faders, width, FX knobs, mutes, solos, clipping and more
+- **Plays along:** takes out a little synth when you play a MIDI keyboard, and grooves to the project tempo
 - **A number of accessories for each slot** (head, glasses, neck, back and held) that fit every character, plus 16 special skins and 12 emotes
 - **Loadouts:** save your favorite looks and switch between them
 - **Focus timer:** rounds of work and breaks, with an hourglass next to your buddy
@@ -110,6 +112,37 @@ Your buddy never speaks. It uses its body and small graphics over its head.
 </table>
 
 Renaming, searching, subprojects, coloring and splitting need js_ReaScriptAPI, and only happen while that window has focus.
+
+### Playing along
+
+<table>
+<tr>
+<td align="center"><img src="images/keys.gif" width="220" alt="A plush cat playing a little synth, with music notes floating up"><br><b>Playing a MIDI keyboard</b><br>Takes out a little synth and plays along. Starts after 3 notes in 2 seconds, and controller knobs, faders and pads don't count</td>
+<td align="center"><img src="images/groove.gif" width="220" alt="A robot beagle swaying and nodding on the beat"><br><b>Grooving</b><br>Sways and nods on the beat when the project has a tempo. Turn it off in <a href="#settings">Settings</a> for projects that never set one</td>
+</tr>
+</table>
+
+### In the mixer and plugins
+
+These follow the last track you touched, and the plugin you're tweaking. Only the master counts for clipping.
+
+<table>
+<tr>
+<td align="center"><img src="images/panning.gif" width="220" alt="A fox leaning left and right with its arms out"><br><b>Panning</b><br>Leans the same way, with its arms out for balance</td>
+<td align="center"><img src="images/width.gif" width="220" alt="A punk rabbit holding its paws apart, then together, then crossed"><br><b>Width</b><br>Wide paws for wide, pressed together for mono, crossed for a flipped image</td>
+<td align="center"><img src="images/fader.gif" width="220" alt="A beaver perking up, then tamping down with a paw"><br><b>Faders</b><br>Perks up at a big push, and tamps the sound down with a paw as you pull one down</td>
+</tr>
+<tr>
+<td align="center"><img src="images/knob.gif" width="220" alt="A robot cat turning a big knob on a stand"><br><b>Turning an FX parameter</b><br>Turns a big knob along with it, left or right</td>
+<td align="center"><img src="images/zooming.gif" width="220" alt="A plush owl leaning in, then going wide eyed"><br><b>Zooming</b><br>Leans in, curious, as you zoom in, and goes wide eyed as you zoom out</td>
+<td align="center"><img src="images/polarity.gif" width="220" alt="A penguin doing a somersault"><br><b>Flipping polarity</b><br>Does a somersault</td>
+</tr>
+<tr>
+<td align="center"><img src="images/muting.gif" width="220" alt="A punk cat with a paw to its mouth"><br><b>Muting</b><br>Shh</td>
+<td align="center"><img src="images/soloing.gif" width="220" alt="A plush bear in a spotlight with its arms out"><br><b>Soloing</b><br>Steps into the spotlight</td>
+<td align="center"><img src="images/clipping.gif" width="220" alt="A pig wincing, with a big red exclamation point over its head"><br><b>Clipping</b><br>Winces when the master goes over 0 dB, at most every 20 seconds. You can turn it off in <a href="#settings">Settings</a></td>
+</tr>
+</table>
 
 ### Rest and late nights
 
@@ -216,7 +249,7 @@ Right-click your buddy and choose **Shop and wardrobe...**, or run the
 **ReaBuddy Shop and Wardrobe** action, which you can put on a toolbar or a shortcut.
 Click anything you own to put it on, and click an outfit piece again to take it off.
 Click something you don't own yet to try it on in the preview, then get it with the
-button. At the right of the outfit tabs, **Randomize** puts on something you own in every slot,
+button. Buddies you've worn before show up in the skin you last gave them. At the right of the outfit tabs, **Randomize** puts on something you own in every slot,
 in a random color, and **Remove all** takes everything off at once. Everything is bought with points, never money.
 
 ![The Buddies tab of the shop, with the fox being tried on](images/shop.png)
@@ -374,6 +407,8 @@ Right-click your buddy and choose **Settings...** Changes apply right away.
 | **Remind me to take breaks** | Turns the break reminder on or off |
 | **Gets sleepy late at night** | Turns late nights on or off |
 | **Bedtime** | When late nights start, from 9 pm to 2 am |
+| **Winces when the master clips** | Turns the [clipping reaction](#in-the-mixer-and-plugins) on or off. Handy for projects that clip on purpose |
+| **Grooves to the project tempo** | Sways and nods on the beat during playback. On unless you turn it off |
 
 Docked at the bottom of REAPER:
 

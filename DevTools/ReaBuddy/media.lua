@@ -36,7 +36,7 @@ local D = dofile(lib .. "Draw.lua")(ImGui)
 local Characters = dofile(lib .. "Characters.lua")(lib)
 local Motion = dofile(lib .. "Motion.lua")
 local Props = dofile(lib .. "Props.lua")
-Motion.EASEL, Motion.ITEM, Motion.GLASS, Motion.FLAG = Props.EASEL, Props.ITEM, Props.GLASS, Props.FLAG   -- for the paws to line up with
+Motion.EASEL, Motion.ITEM, Motion.GLASS, Motion.FLAG, Motion.KNOB = Props.EASEL, Props.ITEM, Props.GLASS, Props.FLAG, Props.KNOB   -- for the paws to line up with
 local Accessories = dofile(lib .. "Accessories.lua")
 local Expressions = dofile(lib .. "Expressions.lua")
 local Brain = dofile(lib .. "Brain.lua")
@@ -96,6 +96,12 @@ function Buddy:step(t, dt)
   i.holding, i.turning = self.worn.hand ~= nil, Accessories.turns(self.worn)
   self.input = i
   self.pose = self.motion:update(dt, i)
+  -- Music notes float up from the synth while it plays along, as in the main script
+  if i.activity == "keys" and #(i.keys or {}) > 0 and self.motion.prop == "keys" and self.pose.prop > 0.9 and self.now - (self.note_t or 0) > 0.3 then
+    local side = math.random() < 0.5 and -1 or 1
+    self.expressions:note(side * math.random(52, 72), -62 - math.random(0, 20))
+    self.note_t = self.now
+  end
   self.expressions:update(dt, self.hold or self.brain.hold)
   for k = #self.confetti, 1, -1 do
     local c = self.confetti[k]
@@ -181,9 +187,9 @@ end
 local SIZE = 220
 local function moment(name, secs, o)
   local c = Characters[o.char]
-  local room = o.room or 0   -- more space around it
+  local room = o.room or 0   -- more space around it; o.shift moves it right, for a prop on its left
   local scale = math.min(SIZE / (c.width + room), SIZE / (c.height + room))
-  animate(name, SIZE, SIZE, secs, {{SIZE / 2, SIZE - c.ground * scale - 2, scale, o}})
+  animate(name, SIZE, SIZE, secs, {{SIZE / 2 + (o.shift or 0) * scale, SIZE - c.ground * scale - 2, scale, o}})
 end
 
 -- Steady music: a beat at 112 bpm, in dB
@@ -276,6 +282,52 @@ moment("present", 6.4, {char = "plush_dog", script = function(t, b, e)
   b.cursor = {40 + math.max(0, 1 - (t + 0.2) / 2) * 60, -44}
   if t > 4 then b.cursor = nil end
   if b:at(t, 2.6) then b:wear("rainbow"); b:throw_confetti(); b.motion:play("cheer") end
+end})
+
+-- Playing along, and the mixer and plugins
+local function ramp(t, a, b) return math.min(1, math.max(0, (t - a) / (b - a))) end
+local TUNE = {{60, 64, 67}, {62}, {64}, {65, 69}, {67}, {65}, {64, 67}, {62}, {60, 64, 67}, {67}, {72}, {71}, {69, 72}, {67}, {65}, {64}}
+moment("keys", 6, {char = "plush_cat", script = function(t, b, e, i)
+  local n = math.floor(t / 0.22)
+  if t > 0.3 and t < 4.6 and b:at(t, n * 0.22) then
+    i.keys = TUNE[n % #TUNE + 1]
+    e.notes = #i.keys
+  end
+end})
+moment("groove", 4.3, {char = "gear_dog", script = function(t, b, e, i)
+  i.playing, i.db, i.beat, e.busy = true, music(t), t * 112 / 60, true
+  b.motion.startle_cool = 5
+end})
+moment("panning", 5, {char = "fox", script = function(t, b, e, i)
+  if t > 0.4 and t < 4 then i.pan = math.sin((t - 0.4) / 3.6 * math.pi * 2) * math.min(1, (t - 0.4) * 1.5) end
+end})
+moment("width", 6, {char = "punk_rabbit", script = function(t, b, e, i)
+  if t > 0.4 and t < 5.2 then   -- wide, then mono, then flipped, then back
+    local k = (t - 0.4) / 4.8
+    i.width = k < 0.3 and 1 - ramp(k, 0.05, 0.3) or k < 0.6 and -ramp(k, 0.38, 0.55) or -1 + 2 * ramp(k, 0.68, 0.92)
+  end
+end})
+moment("fader", 6.4, {char = "beaver", script = function(t, b, e, i)
+  if t > 0.4 and t < 2 then i.fader = 12 * ramp(t, 0.4, 0.9) end
+  if t > 2.8 and t < 5.6 then i.fader = -21 * ramp(t, 2.9, 5) end
+end})
+moment("knob", 5.6, {char = "gear_cat", room = 70, shift = 40, script = function(t, b, e, i)
+  if t > 0.4 and t < 4.6 then
+    local v = 0.5 + 0.4 * math.sin((t - 0.4) * 1.6)
+    i.knob = {value = v, up = math.cos((t - 0.4) * 1.6) >= 0}
+  end
+end})
+moment("zooming", 5.4, {char = "plush_owl", script = function(t, b, e, i)
+  if t > 0.4 and t < 2.2 then i.zoom = 3 * ramp(t, 0.4, 1) end
+  if t > 2.8 and t < 4.8 then i.zoom = -3 * ramp(t, 2.8, 3.4) end
+end})
+moment("polarity", 2.6, {char = "penguin", room = 40, script = function(t, b, e) e.phased = b:at(t, 0.4) end})
+moment("muting", 2.8, {char = "punk_cat", script = function(t, b, e) e.muted = b:at(t, 0.4) end})
+moment("soloing", 3.8, {char = "plush_bear", room = 30, script = function(t, b, e) e.soloed = b:at(t, 0.4) end})
+moment("clipping", 3, {char = "pig", room = 40, script = function(t, b, e, i)
+  i.playing, i.db = true, t > 0.4 and t < 0.9 and 1 or music(t)
+  b.motion.startle_cool = 5
+  e.clipped = b:at(t, 0.4)
 end})
 
 SIZE = 170
