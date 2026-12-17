@@ -226,9 +226,9 @@ moment("render", 7.2, {char = "gear_frog", script = function(t, b, e)
   if b:at(t, 2.6) then e.rendered = 30 end
 end})
 moment("saving", 2.8, {char = "cat", script = function(t, b, e) if b:at(t, 0.4) then e.saved = true end end})
-moment("editing", 5, {char = "rabbit", script = function(t, b, e)
-  if b:at(t, -0.5) then for _ = 1, 20 do b.brain:update(b.now, {edited = true}) end; b.brain.sweat_t = b.now + 2 end
-  e.edited = t % 0.3 < b.dt
+moment("editing", 5.6, {char = "rabbit", script = function(t, b, e)   -- takes out the keyboard, then mashes away
+  if b:at(t, 0.4) then for _ = 1, 20 do b.brain:update(b.now, {edited = true}) end; b.brain.sweat_t = b.now + 2.6 end
+  e.edited = t > 0.4 and t % 0.3 < b.dt
 end})
 moment("renaming", 7, {char = "plush_beaver", script = function(t, b, e) e.tool = t > 0.3 and t < 6.2 and "notes" or nil end})
 moment("searching", 6.4, {char = "fox", script = function(t, b, e) e.tool = t > 0.3 and t < 5.6 and "search" or nil end})
