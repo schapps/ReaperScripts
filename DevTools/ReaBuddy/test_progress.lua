@@ -26,6 +26,16 @@ local f0=p.data.friendship; t=run(p,7200,function() return {change=3600,cursor=0
 for _=1,9 do p:earn('pet',clock) end is('pet cap',p.data.today.pet,10)
 for _=1,9 do p:earn('render',clock) end is('render cap',p.data.today.render,15)
 is('next day, 2am still same day',p:earn('pet',clock+12*3600),0); is('next day',p:earn('pet',clock+20*3600),2); is('reset',p.data.today.render,nil)
+do -- saving: points to spend, no friendship, up to 40 a day
+  local file=os.tmpname(); os.remove(file)
+  local s=P.new(file,0)
+  is('save',s:earn('save',clock),2); is('save: points',s.data.points,202); is('save: no friendship',s.data.friendship,0)
+  for _=1,30 do s:earn('save',clock) end
+  is('save cap',s.data.points,240); is('save: past the cap',s:earn('save',clock),0)
+  s:save(); local again=P.new(file,0); is('save cap survives a restart',again:earn('save',clock),0); is('save points kept',again.data.points,240)
+  is('save: next day',again:earn('save',clock+20*3600),2)
+  os.remove(file); os.remove(file..'.bak')
+end
 is('no present yet or yes',p:present()~=nil,p.level>=3)
 p:add(200); is('present',p:present().id,'skin:rainbow'); is('points are three times friendship',p.data.points,p.data.friendship*3+200)
 p:unlock('skin:rainbow'); is('opened',p:present(),nil)

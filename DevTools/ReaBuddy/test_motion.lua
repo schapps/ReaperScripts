@@ -60,5 +60,73 @@ for _, id in ipairs({"twirl", "pirouette"}) do
   run(m, 2, {mouse_x = -120, mouse_y = 60}); is(id .. " follows it again once it moves", m.pose.face_x < -0.3, true)
 end
 
+-- Petting: every character has a nose, a belly and a head to pet, and ears if it has any,
+-- and they're still there when it leans
+for _, id in ipairs(Characters.order) do
+  local c = Characters[id]
+  local p = Motion.new(c).pose
+  is(id .. " nose", c.touch(p, 0, c.nose), "nose")
+  is(id .. " belly", c.touch(p, 0, -35), "belly")
+  is(id .. " forehead", c.touch(p, 0, c.nose - 42), "head")
+  is(id .. " misses", c.touch(p, 0, -400), nil)
+  local b = c.ears
+  if b then
+    is(id .. " left ear", c.touch(p, -b[1], c.nose - 58 + b[2]), "ear_l")
+    is(id .. " right ear", c.touch(p, b[1], c.nose - 58 + b[2]), "ear_r")
+  end
+  p.lean = 0.12
+  is(id .. " nose, leaning", c.touch(p, -c.nose * math.sin(0.12), c.nose * math.cos(0.12)), "nose")
+end
+m = Motion.new(Characters.bear)
+m:petted("belly"); run(m, 0.5, {}); m:petted("belly"); is("more ticklish", m.pet_n, 2)
+m:petted("nose"); is("starts over somewhere else", m.pet_n, 1); run(m, 0.5, {}); is("surprised by a boop", m.pose.eye_open > 1.1, true)
+run(m, 1, {}); is("then happy", m.pose.eye_happy > 0.8, true); run(m, 3, {}); is("over", m.pet, 0)
+m:petted("ear_l"); run(m, 0.8, {}); is("leans into a scratch", m.pose.head_tilt < -0.08, true)
+m:petted("elbow"); is("anything else is the head", m.pet_where, "head")
+
+-- The cursor dangled beside it gets a swipe, now and then
+local function dangle(secs, o)   -- returns how many swipes, and the pose's furthest reach to either side
+  math.randomseed(5)
+  local b, n, was, l, r = Motion.new(Characters[o.char or "bear"]), 0, nil, 0, 0
+  for k = 1, secs * 30 do
+    local i = {playful = true, mouse_x = (o.x or 110) + (o.still and 0 or 12 * math.sin(k / 3)), mouse_y = o.y or 20}
+    for key, v in pairs(o.i or {}) do i[key] = v end
+    local p = b:update(1 / 30, i)
+    if b.clip == "swipe" and was ~= "swipe" then n = n + 1 end
+    if b.clip == "swipe" then l, r = math.min(l, p.hand_lx), math.max(r, p.hand_rx) end
+    was = b.clip
+  end
+  return n, l, r
+end
+is("swipes", dangle(20, {}), 1)
+local often = dangle(600, {}); is("now and then", often >= 6 and often <= 15, true)
+is("not at a still cursor", dangle(60, {still = true}), 0)
+is("not on the buddy", dangle(60, {x = 20}), 0)
+is("not far away", dangle(60, {x = 300}), 0)
+for name, i in pairs({recording = {recording = true}, asleep = {asleep = true}, sleepy = {sleepy = 0.9}, carried = {dragging = true},
+                      ["taking notes"] = {activity = "notes"}, ["turned off"] = {playful = false}}) do
+  is("no swipe: " .. name, dangle(60, {i = i}), 0)
+end
+is("not past the hourglass", dangle(60, {x = -110, i = {glass = {sand = 0.5}}}), 0)
+for _, id in ipairs(Characters.order) do
+  local _, l, r = dangle(12, {char = id}); is(id .. " swipes right", r > Characters[id].hands.wide[3] and l > Characters[id].hands.wide[1], true)
+  _, l, r = dangle(12, {char = id, x = -110}); is(id .. " swipes left", l < Characters[id].hands.wide[1] and r < Characters[id].hands.wide[3], true)
+end
+m = Motion.new(Characters.bear); m:play("swipe"); run(m, 0.3, {mouse_x = 110, mouse_y = 0}); m:petted("head"); is("petting stops a swipe", m.clip, nil)
+m:play("swipe"); run(m, 0.1, {recording = true}); is("so does recording", m.clip, nil)
+
+-- High five: the paw that's up can be clicked, on everyone, and not once it's down
+for _, id in ipairs(Characters.order) do
+  local c = Characters[id]
+  local b = Motion.new(c)
+  local p = run(b, 1, {five = true})
+  local u = c.hands.up
+  is(id .. " paw up", p.palm > 0.8 and c.on_paw(p, u[3] + 6, u[4] - 2), true)
+  is(id .. " belly isn't the paw", c.on_paw(p, 0, -35), false); is(id .. " nose isn't the paw", c.on_paw(p, 0, c.nose), false)
+  run(b, 2, {}); is(id .. " paw down", p.palm < 0.05, true)
+end
+m = Motion.new(Characters.bear); m:play("five"); run(m, 0.15, {}); is("smack", m.pose.palm > 0.5 and m.pose.eye_happy > 0.5, true)
+run(m, 3, {}); is("over with", m.clip == nil and m.pose.palm < 0.05, true)
+
 print(("%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0)

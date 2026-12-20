@@ -151,10 +151,11 @@ end
 
 function E:clear() self.id = nil end
 
--- A few hearts floating up. spread, y: where they start
-function E:hearts(spread, y)
-  for _ = 1, 3 do
-    self.bits[#self.bits + 1] = {x = math.random(-floor(spread), floor(spread)), y = y - math.random(0, 15), t = -math.random() * 0.35,
+-- A few hearts floating up. spread, y: where they start. x: the middle, count: how many,
+-- wait: seconds before the first; all optional
+function E:hearts(spread, y, x, count, wait)
+  for _ = 1, count or 3 do
+    self.bits[#self.bits + 1] = {x = (x or 0) + math.random(-floor(spread), floor(spread)), y = y - math.random(0, 15), t = -(wait or 0) - math.random() * 0.35,
                                  r = 0.34 + math.random() * 0.24, sway = math.random() * 6}
   end
 end
@@ -162,6 +163,14 @@ end
 -- A music note floating up, from x, y
 function E:note(x, y)
   self.bits[#self.bits + 1] = {x = x, y = y, t = 0, r = 0.42 + math.random() * 0.2, sway = math.random() * 6, icon = "note"}
+end
+
+-- Sparkles flying out from x, y, for a high five
+function E:smack(x, y)
+  for k = 1, 6 do
+    local a = k / 6 * 2 * pi + 0.3
+    self.bits[#self.bits + 1] = {x = x, y = y, t = 0.35, r = 0.5, sway = 0, icon = "sparkle", dx = cos(a) * 44, dy = sin(a) * 44}
+  end
 end
 
 -- hold: one to keep showing while nothing else is, or nil
@@ -205,7 +214,10 @@ function E:draw(D, char, p, c, hat, quiet)
     local n = h.t / 1.4
     if n > 0 then
       D.push()
-      D.translate(h.x + sin(h.t * 3 + h.sway) * 5, h.y - n * 38)
+      if h.dx then   -- flies out, and slows down
+        local out = 1 - (1 - min(1, (n - 0.25) / 0.75)) ^ 3
+        D.translate(h.x + h.dx * out, h.y + h.dy * out)
+      else D.translate(h.x + sin(h.t * 3 + h.sway) * 5, h.y - n * 38) end
       D.scale(h.r * min(1, n * 6, (1 - n) * 4))
       icon(D, h.icon or "heart", family, c)
       D.pop()

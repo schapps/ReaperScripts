@@ -13,6 +13,7 @@
 --   ground           height of the ground line above the bottom of the canvas
 --   face = {x, y}    middle of the face, for looking at the cursor
 --   hearts           {spread, y}: where petting hearts start
+--   nose             height of the nose, for boops
 --   top              highest point at rest, for expressions and labels
 --   family           name of the style, for grouping
 --   fit              how accessories sit on it (see Accessories.lua); optional
@@ -24,6 +25,9 @@
 --   draw(D, c, pose, with_shadow, attach)
 --   pixelate(D, key, f)   draws what f does in the character's big pixels; optional
 --   hit(pose, x, y)  "head", "body", or nil when the point misses
+--   touch(pose, x, y)   what a click there pets: "nose", "ear_l", "ear_r", "belly", "head" or
+--                    nil. Made here from hit, nose and fit.buds, which is where its ears are
+--   on_paw(pose, x, y)   whether that's on its right paw, for a high five. Made here too
 --
 -- Units: the ground between the feet is 0,0 and y gets more negative going up. Aim for
 -- about 190 units tall sitting, so hops and sways look right.
@@ -60,6 +64,35 @@ local SHOP_SKINS = {
   },
 }
 
+local function around(x, y, cx, cy, a)
+  x, y = x - cx, y - cy
+  return cx + x * math.cos(a) + y * math.sin(a), cy + y * math.cos(a) - x * math.sin(a)
+end
+
+local function touch(char, hit, p, x, y)
+  local part = hit(p, x, y)
+  local ears = char.ears
+  if not part and ears then   -- ears reach past the head on some
+    local ex, ey = math.abs(x - p.x - p.head_x) - ears[1], y - p.y - p.head_y - char.nose + 58 - ears[2]
+    if ex * ex + ey * ey < 17 ^ 2 then part = "head" end
+  end
+  if not part then return end
+  local mid = char.nose - 12   -- about the middle of the head
+  x, y = around(x, y, p.x, p.y, p.lean)   -- as if it sat up straight
+  x, y = around(x - p.x - p.head_x, y - p.y - p.head_y, 0, mid + 40, p.head_tilt)
+  if ((x - p.face_x * 10) / 15) ^ 2 + ((y - char.nose - p.face_y * 7) / 11) ^ 2 <= 1 then return "nose" end
+  if part == "body" then return "belly" end
+  if ears then   -- the ear itself, or where it joins the head
+    local side = x < 0 and -1 or 1
+    local ex, ey = side * ears[1], mid - 46 + ears[2]
+    local outside = (x / 54) ^ 2 + ((y - mid) / 46) ^ 2 > 1
+    if (x - ex) ^ 2 + (y - ey) ^ 2 < 17 ^ 2 or outside and math.abs(x) > 10 and y < mid + (ears[2] > 5 and 30 or 0) then
+      return side < 0 and "ear_l" or "ear_r"
+    end
+  end
+  return "head"
+end
+
 return function(dir)
   local Finish = dofile(dir .. "Finish.lua")
   local Skins = dofile(dir .. "Skins.lua")(Finish)
@@ -95,6 +128,17 @@ return function(dir)
         end
         draw(D, c, p, ...)
         D.finish = nil
+      end
+      local hit, buds = char.hit, char.fit.buds
+      char.ears = buds and not buds.side and buds or animal == "axolotl" and {59, 27} or nil   -- gills count
+      function char.touch(p, x, y) return touch(char, hit, p, x, y) end
+      function char.on_paw(p, x, y)
+        x, y = around(x, y, p.x, p.y, p.lean)
+        return (x - p.x - p.hand_rx) ^ 2 + (y - p.y - p.hand_ry + 4) ^ 2 < 24 ^ 2
+      end
+      function char.hit(p, x, y)
+        local on = char.touch(p, x, y)
+        return on and (on == "belly" and "body" or "head")
       end
       return char
     end

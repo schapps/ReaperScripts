@@ -25,8 +25,9 @@ All in `Lib/Characters/`.
 5. **Check the graphics over its head**: `HEIGHT=19000 DevTools/ReaBuddy/sheet expressions out.png`. They sit above `top`.
 6. **Check it working**: `HEIGHT=19000 DevTools/ReaBuddy/sheet working out.png`. Headphones should sit over the ears, which comes from `fit.buds`, or for animals without ears on the sides without crossing the eyes (`fit.cans`, `cans_y`, `cans_arch`), and paws should meet when clapping.
 7. **Check it resting**: `HEIGHT=19000 DevTools/ReaBuddy/sheet resting out.png`. The nightcap shouldn't cover an eye (`fit.cap`), and the blanket should cover the feet (`fit.blanket`).
-8. **Check it wearing things**: `HEIGHT=88000 DevTools/ReaBuddy/sheet outfits out.png`. Adjust with `fit`. Earbuds go in the ears (`fit.buds`): `HEADS=1 HEIGHT=3000 DevTools/ReaBuddy/sheet buds out.png` shows them close up.
-9. **Try it in REAPER**: `rt run ReaBuddy/ReaBuddy.lua`, then use the dev commands below.
+8. **Check petting**: `HEIGHT=15000 DevTools/ReaBuddy/sheet petting out.png`. Dots show what counts as its nose, ears, belly and head. They come from `nose`, `hit` and `fit.buds`. `sheet swipe` shows it reaching for the cursor with either paw, and `sheet five` its open paw for a high five, which should be clear of its ears.
+9. **Check it wearing things**: `HEIGHT=88000 DevTools/ReaBuddy/sheet outfits out.png`. Adjust with `fit`. Earbuds go in the ears (`fit.buds`): `HEADS=1 HEIGHT=3000 DevTools/ReaBuddy/sheet buds out.png` shows them close up.
+10. **Try it in REAPER**: `rt run ReaBuddy/ReaBuddy.lua`, then use the dev commands below.
 
 ### Polygons are checked in REAPER
 
@@ -120,6 +121,6 @@ rt eval 'reaper.SetExtState("SPS_ReaBuddy", "dev", "char=gear_fox", false)'
 | `recording=1`, `recording=0` | Act as if recording |
 | `nomouse=1`, then `idle=299` | Ignore the mouse, and pretend nobody's been there for that many seconds |
 | `worked=91`, `goodnight` | Minutes worked without a break; tuck it in |
-| `pet`, `hour=23.5`, `spots`, `here`, `quit` | Pet, pretend it's late, mark accessory spots, move to the cursor, close |
+| `pet`, `pet=belly` (or `ear_l`, `ear_r`, `nose`), `hour=23.5`, `spots`, `here`, `quit` | Pet, pretend it's late, mark accessory spots, move to the cursor, close |
 
 These change the saved settings in the test install, so back up `Data/ReaBuddy/save.txt` first if it matters. Friendship and buying have their own tests: `lua DevTools/ReaBuddy/test_progress.lua`.

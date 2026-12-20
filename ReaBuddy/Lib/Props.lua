@@ -298,8 +298,26 @@ Props.keys = {
   end,
 }
 
--- The thumb of a thumbs up, on top of the right paw. c.thumb = {color, ink, ink width}
+-- An open paw held up for a high five, palm out. p.palm: 0..1
+local function palm(D, p, c)
+  local k, col, ink, w = min(1.4, p.palm), c.thumb[1], c.thumb[2], c.thumb[3]
+  local pad = D.mix(col, 0xFF9DA6FF, 0.6)
+  D.push(); D.scale(k)
+  for q = -1.5, 1.5 do D.ellipse(q * 6.4, -11.5 + q * q * 1.9, 4.8, 5.6, col, ink, w) end
+  D.ellipse(0, 0, 12, 11, col, ink, w)
+  for q = -1.5, 1.5 do
+    local x, y = q * 6.4, -11 + q * q * 1.9
+    D.ellipse(x, y + 1, 4, 5, col)   -- no line between fingers and palm
+    D.ellipse(x, y - 0.5, 2.3, 2.7, pad)
+  end
+  D.ellipse(0, 1.5, 6, 4.6, pad)
+  D.pop()
+end
+
+-- What the right paw does by itself: the thumb of a thumbs up, on top of it, or opening up
+-- for a high five. c.thumb = {color, ink, ink width}
 function Props.thumb(D, spot, p, c)
+  if spot == "hand" and p.palm > 0.05 then palm(D, p, c) end
   if spot ~= "hand" or p.thumb < 0.05 then return end
   local k = min(1.15, p.thumb)
   D.limb(-4, -2, -8, -8 * k, -5, -14.5 * k, 6, c.thumb[1], c.thumb[2], c.thumb[3])

@@ -263,7 +263,7 @@ return function(s, dir, finishes)
     name = s.name, family = "Polygons", skins = s.skins,
     width = s.width or 270, height = s.height or 310, ground = 22,
     face = {0, -HEAD_Y}, top = s.top_y or -188,
-    fit = {eyes = {eyes[1], 14}, cans = 62, cans_y = 50}, hearts = {spread = 45, y = -165},
+    fit = {eyes = {eyes[1], 14}, cans = 62, cans_y = 50}, hearts = {spread = 45, y = -165}, nose = 11 - HEAD_Y,
     hands = {
       write = {-36, -34, -3, -61}, think = {-36, -34, 24, -88}, peer = {-33, -33, 41, -92}, lowered = {-33, -33, 42, -46},
       gift = {-31, -40, 31, -40}, rest = {-27, -38, 27, -38}, cheeks = {-33, -82, 33, -82}, up = {-60, -96, 60, -96},

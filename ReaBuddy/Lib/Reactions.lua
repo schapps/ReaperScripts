@@ -13,6 +13,7 @@ return {
   {key = "react_save", label = "Thumbs up when you save", tip = "Or a small nod if you save often"},
   {key = "react_render_wait", label = "Waits with you while you render"},
   {key = "react_render_done", label = "Celebrates when a render finishes"},
+  {key = "react_five", label = "Asks for a high five after a long render", tip = "Holds up a paw for 20 seconds after a render\nof 20 seconds or more. Click the paw"},
   {key = "react_edits", label = "Mashes a keyboard during lots of quick edits"},
   {key = "react_markers", label = "Plants a flag for markers and regions"},
   {key = "react_greet", label = "Waves hello when it opens", tip = "At most once an hour"},
@@ -38,6 +39,9 @@ return {
   {key = "react_mute", label = "Shushes when you mute a track"},
   {key = "react_solo", label = "Steps into a spotlight when you solo a track"},
   {key = "clipping", label = "Winces when the master clips", tip = "When the master goes over 0 dB during playback.\nAt most every 20 seconds"},
+
+  {section = "For fun"},
+  {key = "react_swipe", label = "Swipes at the cursor", tip = "Now and then, when you wiggle it beside your buddy"},
 
   {section = "Rest and late nights"},
   {key = "react_doze", label = "Dozes off when you're away", tip = "After 5 minutes without activity"},

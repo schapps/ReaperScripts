@@ -45,6 +45,7 @@ M.REST = {
   turn = 0,                -- keeps turning, for propellers and keys
   prop = 0, ink = 0,       -- how far out the prop is, and lines written (see Props.lua)
   press_l = 0, press_r = 0,   -- a paw just played a note on the synth: 1, fading to 0
+  palm = 0,                -- the right paw is open, palm out, for a high five: 0..1
   front_r = 0,             -- 1: the right paw goes in front of the face, however low it is
   knob = 0, knob_v = 0, knob_grip = 0,   -- a big knob beside it: how far out, its value, a paw on it
   sleepy = 0,              -- late at night: 0 wide awake .. 1 can't keep its eyes open
@@ -77,7 +78,7 @@ local SPRING = {
   eye_open = {38, 1}, eye_happy = {26, 1}, mouth_open = {18, 0.95},
   ear_perk = {20, 0.42}, ear_l = {24, 0.35}, ear_r = {24, 0.35},
   head_tilt = {9, 0.65}, lean = {10, 0.45}, squash = {20, 0.38},
-  face_x = {10, 1}, face_y = {10, 1}, puff = {16, 0.5}, prop = {17, 0.5}, peer = {16, 1}, thumb = {22, 0.6},
+  face_x = {10, 1}, face_y = {10, 1}, puff = {16, 0.5}, prop = {17, 0.5}, peer = {16, 1}, thumb = {22, 0.6}, palm = {20, 0.5},
   cans = {15, 0.75}, focus = {14, 1},
   doze = {6, 1}, cap = {11, 0.6}, blanket = {8, 0.75},
   glass = {15, 0.6}, calm = {8, 1}, tip = {11, 0.5},
@@ -90,9 +91,9 @@ local DIRECT = {y = true, spin = true, yaw = true, breath = true, ink = true, le
   press_l = true, press_r = true, front_r = true, knob_v = true, knob_grip = true, sleepy = true}
 
 local CLIPS = {yawn = 3.6, hop = 0.62, startle = 0.75, twirl = 0.8, land = 0.5, cheer = 1.5,
-  thumbs = 1.9, nod = 0.7, proud = 3.4, clap = 2.6,
+  five = 1.5, thumbs = 1.9, nod = 0.7, proud = 3.4, clap = 2.6,
   stretch = 2.8, rub = 2.4, nodoff = 6.4,
-  flip = 1.3, plant = 1.5, wince = 1.4, tumble = 1.1, shh = 1.6, spotlight = 2.6}
+  swipe = 1.9, flip = 1.3, plant = 1.5, wince = 1.4, tumble = 1.1, shh = 1.6, spotlight = 2.6}
 local FLIPPED = 0.75       -- how far into the clip the hourglass is the right way up again
 local FLAGS_FOR = 5        -- seconds the flags stay up after the last new one
 M.MOST_FLAGS = 3
@@ -102,6 +103,11 @@ local CLAPPING = {45, 0.9}  -- springs for hands, or they couldn't keep up: clap
 -- A jump scare is rare: the peak on the master has to be nearly at full scale, far over what
 -- it's been hearing lately, and not right after pressing play. Levels in dB, times in seconds.
 local STARTLE = {peak = -6, rise = 30, after = 1.5, cooldown = 90}
+
+-- A paw swipe at the cursor, when it's been dangled beside the buddy for a moment. Now and then,
+-- so it stays a surprise. Where counts is measured from the face, in buddy units; on the buddy
+-- itself it's there to pet it, and that shouldn't get swatted.
+local SWIPE = {near = 62, far = 190, above = 80, below = 110, speed = 50, lured = 0.7, first = 8, every = {40, 90}}
 
 -- Clips that can be done with something in the right paw. For the rest it's put away first.
 local KEEPS_HELD = {twirl = true, hop = true, startle = true, land = true, cheer = true, nod = true, proud = true,
@@ -434,7 +440,9 @@ function M.new(character)
   self.next_blink, self.blink_t = 2, nil
   self.next_look, self.look_x, self.look_y = 3, 0, 0
   self.next_twitch, self.next_yawn = 5, 20
-  self.pet, self.sway, self.slow_db, self.quiet_t, self.play_t = 0, 0, -60, 0, 0
+  self.next_swipe, self.lure, self.moved_t = SWIPE.first, 0, -1e9
+  self.pet, self.pet_t, self.pet_n = 0, 0, 0
+  self.sway, self.slow_db, self.quiet_t, self.play_t = 0, -60, 0, 0
   self.perk, self.startle_cool, self.was_dragging = 0, 0, false
   self.level = 0
   self.turn, self.turn_v = 0, 0
@@ -445,13 +453,14 @@ end
 
 -- Can be called at any time: the hands glide to the new character's spots.
 function M:set_character(character)
-  self.spots, self.rest = character.hands, {}
+  self.spots, self.rest, self.nose = character.hands, {}, character.nose
+  self.face = character.face
   for k, v in pairs(M.REST) do self.rest[k] = v end
   hands(self.rest, self.spots.rest)
 end
 
 function M:play(clip)
-  if CLIPS[clip] then self.clip, self.clip_t = clip, 0 end
+  if CLIPS[clip] then self.clip, self.clip_t, self.swipe_side = clip, 0, nil end
 end
 
 function M.length(clip) return CLIPS[clip] or 0 end
@@ -468,10 +477,22 @@ function M:plant(kind)
   else for k = 1, #self.flags do self.vel["flag" .. k] = self.vel["flag" .. k] + 5 end end
 end
 
-function M:petted() self.pet = 1.6 end
+-- Where it's petted decides what it does: "belly" tickles, "ear_l" and "ear_r" get a scratch,
+-- "nose" is a boop, and anything else is a pat on the head. Again in the same place before it's
+-- over keeps it going, and a belly gets more ticklish each time.
+local PETS = {head = 1.6, belly = 1.7, ear_l = 1.9, ear_r = 1.9, nose = 1.8}
+function M:petted(where)
+  if not PETS[where] then where = "head" end
+  if self.pet > 0 and where == self.pet_where and where ~= "nose" then self.pet_n = self.pet_n + 1
+  else self.pet_t, self.pet_n = 0, 1 end
+  self.pet, self.pet_where = PETS[where], where
+  if self.clip == "swipe" then self.clip = nil end   -- caught
+end
 
 -- dt: seconds. i: {
 --   mouse_x, mouse_y   cursor relative to the face, in buddy units, or nil to ignore it
+--   five               holding up a paw for a high five
+--   playful            may swipe at the cursor
 --   dragging, drag_vx  picked up, and how fast it's being moved (units/s)
 --   playing, recording, db   transport, and the master level in dB
 --   sleepy             0 wide awake .. 1 can't keep its eyes open
@@ -531,6 +552,27 @@ function M:update(dt, i)
     else self.front = nil end
   end
   if i.recording then lx, ly = 0, 0 end   -- sits still
+
+  -- The cursor dangled beside it: watches closely, then takes a swipe at it
+  local mx, my = i.mouse_x, i.mouse_y
+  if mx then
+    if self.toy_x and dt > 0 and abs(mx - self.toy_x) + abs(my - self.toy_y) > SWIPE.speed * dt then self.moved_t = t end
+    self.toy_x, self.toy_y = mx, my
+  end
+  if self.clip == "swipe" and (i.recording or asleep) then self.clip = nil end
+  local lured = i.playful and mx and t > self.next_swipe and t - self.moved_t < 0.25
+    and abs(mx) > SWIPE.near and abs(mx) < SWIPE.far and my > -SWIPE.above and my < SWIPE.below
+    and not busy and not i.recording and not asleep and self.pet <= 0 and sleepy < 0.5 and not i.activity and not i.five
+    and not (i.pan or i.fader or i.width or i.zoom or i.knob)
+    and not (i.glass and mx < 0) and not (#self.flags > 0 and mx > 0)   -- something's in the way there
+  self.lure = clamp(self.lure + (lured and dt or -dt * 2), 0, SWIPE.lured)
+  if lured and self.lure >= SWIPE.lured then
+    self:play("swipe")
+    self.lure, self.next_swipe = 0, t + rnd(SWIPE.every[1], SWIPE.every[2])
+  elseif self.lure > 0 then
+    local k = self.lure / SWIPE.lured
+    q.ear_perk, q.eye_open = 0.7 * k, 1 + 0.1 * k
+  end
   q.face_x, q.face_y = lx, ly
   q.head_tilt = q.head_tilt + lx * 0.05
 
@@ -748,6 +790,19 @@ function M:update(dt, i)
     elseif not recording then self.cans_t = nil end
   end
 
+  -- Waiting for a high five: a paw up, with a little "come on" bounce now and then
+  self.five_n = i.five and (self.five_n or 0) + dt or nil
+  if i.five and not busy and not i.recording and not asleep and self.pet <= 0 then
+    local s, k = self.spots, self.five_n % 2.4
+    local bounce = k > 1.5 and k < 2.1 and abs(sin((k - 1.5) / 0.6 * 2 * pi)) or 0
+    hands(q, {q.hand_lx, q.hand_ly, s.up[3] + 6, s.up[4] - 2 - bounce * 6})
+    q.palm = 1
+    q.squash, q.lean = q.squash - 0.03 * bounce, q.lean + 0.02
+    q.head_tilt, q.ear_perk, q.brow = q.head_tilt - 0.06, 0.5 + 0.4 * bounce, 0.6
+    q.smile, q.eye_open = 1, max(q.eye_open, 1.05)
+    q.face_x, q.face_y = q.face_x * 0.6, q.face_y * 0.6
+  end
+
   -- Asleep: slow deep breaths, and nothing else
   q.cap = (i.cap or i.tuck) and 1 or 0
   if asleep then
@@ -764,12 +819,49 @@ function M:update(dt, i)
 
   -- Being petted: melts into it
   if self.pet > 0 then
-    self.pet = max(0, self.pet - dt)
+    self.pet, self.pet_t = max(0, self.pet - dt), self.pet_t + dt
+    local s, n, where = self.spots, self.pet_t, self.pet_where
     q.eye_happy, q.smile, q.blush = 1, 1, 0.75
-    q.head_tilt = sin(t * 7) * 0.07
-    q.squash = q.squash + 0.045 + sin(t * 14) * 0.012
-    q.ear_perk = -0.5
-    hands(q, self.spots.cheeks)
+    if where == "belly" then   -- tickles: squirms and giggles, paws trying to cover it
+      local k = min(1, 0.4 + 0.2 * self.pet_n)
+      local y, squirm = (s.gift[2] + s.gift[4]) / 2 - 2, sin(n * 15)
+      hands(q, {-17 + squirm * 5 * k, y - 5 * k * abs(sin(n * 12)), 17 + squirm * 5 * k, y - 5 * k * abs(cos(n * 12))})
+      q.lean, q.head_tilt = squirm * 0.08 * k, -squirm * 0.12 * k
+      q.head_x, q.head_y = squirm * 5 * k, q.head_y + 3 + sin(n * 22) * 2.5 * k
+      q.squash = q.squash + 0.05 + sin(n * 22) * 0.025 * k
+      q.mouth_open = 0.35 + 0.2 * k + 0.12 * sin(n * 22)
+      q.ear_perk, q.feet_swing = 0.3, sin(n * 13) * 0.35 * k
+      q.face_x, q.face_y = 0, 0.35
+      if self.pet_n > 3 then q.tear = 1 end   -- laughing that hard
+    elseif where == "ear_l" or where == "ear_r" then   -- leans into the scratch, that ear fluttering
+      local side = where == "ear_l" and -1 or 1
+      local e = smooth(n / 0.25)
+      q.head_tilt, q.lean = side * (0.17 + sin(n * 9) * 0.03) * e, side * 0.05 * e
+      q.head_x, q.head_y = side * 6 * e, q.head_y + 3 * e
+      q[where] = sin(n * 24) * 0.22
+      q.ear_perk = -0.25
+      q.face_x, q.face_y = side * 0.35, -0.15
+      q.squash = q.squash + 0.03 + abs(sin(n * 12)) * 0.03   -- a foot thumping along
+      q.feet_swing = sin(n * 24) * 0.12
+    elseif where == "nose" then   -- boop: scrunches up, stares, then rubs it, delighted
+      q.face_x, q.face_y = 0, 0.1
+      if n < 0.16 then
+        q.eye_happy, q.eye_open, q.smile, q.head_y, q.squash, q.ear_perk = 0, 0, 0.2, 7, 0.1, -0.8
+      elseif n < 0.75 then
+        q.eye_happy, q.eye_open, q.brow, q.smile, q.mouth_open = 0, 1.22, 1, 0.3, 0.14
+        q.head_y, q.squash, q.ear_perk = -4, -0.04, 1
+      else
+        local e = envelope(n, 0.75, 0.95, 1.45, 1.75)
+        hands(q, {q.hand_lx, q.hand_ly, 4 + sin(n * 16) * 5, self.nose + 6}, e)
+        q.front_r = e > 0.3 and 1 or 0
+        q.head_tilt, q.ear_perk = 0.1 * e, 0.4
+      end
+    else   -- melts into it
+      q.head_tilt = sin(t * 7) * 0.07
+      q.squash = q.squash + 0.045 + sin(t * 14) * 0.012
+      q.ear_perk = -0.5
+      hands(q, s.cheeks)
+    end
   end
 
   -- Clips
@@ -800,6 +892,29 @@ function M:update(dt, i)
       hands(q, {s.wide[1] + 10, s.wide[2] + 14 - bounce, s.wide[3] - 10, s.wide[4] + 14 - bounce}, e)
       q.spot, q.eye_happy, q.smile, q.ear_perk = 1, e, 1, 0.8 * e
       q.face_y, q.head_tilt, q.squash = -0.4 * e, sin(self.clip_t * 3) * 0.06, -0.03 * e
+    elseif self.clip == "swipe" then   -- crouches, wiggles, then bats at the cursor, twice
+      local s, c = self.spots, self.clip_t
+      local tx, ty = (self.toy_x or 100) + self.face[1], (self.toy_y or 20) + self.face[2]
+      self.swipe_side = self.swipe_side or (tx < 0 and -1 or 1)
+      local side, k = self.swipe_side, self.swipe_side < 0 and 1 or 3
+      -- From about the shoulder, as far as an arm goes. Angles are down from straight out.
+      local x, y = side * 24, (s.rest[k + 1] + s.wide[k + 1]) / 2
+      local reach = math.sqrt((s.wide[k] - x) ^ 2 + (s.wide[k + 1] - y) ^ 2) + 8
+      local at = clamp(math.atan(ty - y, max(1, (tx - x) * side)), -0.8, 0.5)
+      local crouch, done = envelope(c, 0, 0.2, 0.45, 0.6), smooth((c - 1.3) / 0.35)
+      local ready = max(at - 0.9, -0.7)   -- up beside its cheek; any higher covers an eye
+      local hit = max(envelope(c, 0.55, 0.64, 0.72, 0.9), envelope(c, 0.95, 1.04, 1.12, 1.3))
+      local paw = ready + (at + 0.4 - ready) * hit
+      local far = reach * (0.95 + 0.05 * hit)
+      local px, py = x + cos(paw) * far * side, y + sin(paw) * far
+      if side < 0 then hands(q, {px, py, q.hand_rx, q.hand_ry}, smooth(c / 0.25) * (1 - done))
+      else hands(q, {q.hand_lx, q.hand_ly, px, py}, smooth(c / 0.25) * (1 - done)) end
+      q.squash, q.head_y = q.squash + 0.09 * crouch - 0.03 * hit, q.head_y + 4 * crouch
+      q.lean = q.lean + sin(c * 26) * 0.035 * crouch + side * 0.1 * hit
+      q.head_x, q.head_tilt = q.head_x + side * 5 * hit, q.head_tilt + side * 0.05 * hit
+      q.eye_open, q.eye_happy = 1 + 0.2 * (1 - done), done
+      q.ear_perk, q.brow = 0.8 - 0.4 * done, 0.4 * (1 - done)
+      q.mouth_open, q.smile = 0.22 * hit, 0.6 + 0.4 * done
     elseif self.clip == "yawn" then
       local e = envelope(n, 0.05, 0.32, 0.62, 0.8)
       q.mouth_open = e * (1 + sin(t * 22) * 0.025 * e)
@@ -838,6 +953,18 @@ function M:update(dt, i)
       q.eye_happy, q.smile, q.ear_perk, q.mouth_open = 1, 1, 1, 0.3
       q.head_tilt = sin(n * 4 * pi) * 0.08
       hands(q, self.spots.up)
+    elseif self.clip == "five" then   -- smack! Then a happy hop, paws in the air
+      local s, c = self.spots, self.clip_t
+      local smack, b = envelope(c, 0, 0.06, 0.12, 0.3), clamp((c - 0.3) / 0.5, 0, 1)
+      local e = 1 - smooth((c - 1.1) / 0.35)
+      q.palm = (1 + 0.35 * smack) * e
+      hands(q, {s.rest[1], s.rest[2], s.up[3] + 6 - 4 * smack, s.up[4] - 2 + 9 * smack}, e)
+      if b > 0 then hands(q, {s.up[1], s.up[2], q.hand_rx, q.hand_ry}, e) end
+      q.y = -4 * b * (1 - b) * 22
+      q.squash = 0.1 * smack + (b > 0 and b < 0.8 and -0.06 or 0.04 * e)
+      q.lean, q.head_tilt = -0.07 * smack, -0.05 * e
+      q.eye_happy, q.smile, q.ear_perk, q.mouth_open, q.blush = 1, 1, 1, 0.35 * e, 0.7
+      q.face_x, q.face_y = 0, 0
     elseif self.clip == "thumbs" then
       local e = envelope(n, 0.02, 0.16, 0.8, 0.97)
       local s, push = self.spots, sin(clamp(n * 5, 0, 1) * pi) * 7
@@ -954,7 +1081,7 @@ function M:update(dt, i)
   end
   self.was_dragging = i.dragging
 
-  local free = i.dragging or (not self.clip or KEEPS_HELD[self.clip]) and self.pet <= 0 and not act
+  local free = i.dragging or (not self.clip or KEEPS_HELD[self.clip] or self.clip == "swipe" and self.swipe_side == -1) and self.pet <= 0 and not act and not i.five
     and not (self.cans_t and self.cans_t < CLAP_AFTER)
   q.held = i.holding and free and not asleep and 1 or 0
 
@@ -973,7 +1100,7 @@ function M:update(dt, i)
   for k, target in pairs(q) do
     if DIRECT[k] or self.clip == "tumble" and (k == "lean" or k == "x") then self.pose[k] = target
     else
-      local s = (self.clip == "clap" or self.playing_keys) and k:find("^hand") and CLAPPING or SPRING[k] or SPRING.default
+      local s = (self.clip == "clap" or self.clip == "swipe" or self.playing_keys) and k:find("^hand") and CLAPPING or SPRING[k] or SPRING.default
       local w, x, v = s[1], self.pose[k], self.vel[k]
       for _ = 1, steps do
         v = v + (w * w * (target - x) - 2 * s[2] * w * v) * h
@@ -994,7 +1121,7 @@ local REACH = {
   lean = 170, head_tilt = 60, squash = 170, spin = 80, yaw = 60, breath = 1.2, face_x = 8, face_y = 6,
   eye_open = 10, eye_happy = 14, brow = 8, mouth_open = 20, smile = 5, blush = 6, tear = 4,
   ear_perk = 8, ear_l = 22, ear_r = 22, feet_drop = 40, feet_swing = 45, puff = 6,
-  peer = 40, prop = 45, thumb = 20, cans = 45, focus = 10, doze = 25, held = 60, turn = 12, cap = 50, blanket = 70, ink = 30, level = 25, roll = 8,
+  peer = 40, prop = 45, thumb = 20, palm = 25, cans = 45, focus = 10, doze = 25, held = 60, turn = 12, cap = 50, blanket = 70, ink = 30, level = 25, roll = 8,
   glass = 60, sand = 40, calm = 20, flip = 90, tip = 50, flag1 = 70, flag2 = 70, flag3 = 70, flag_up = 45, flag_grip = 20,
 }
 

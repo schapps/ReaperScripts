@@ -45,6 +45,24 @@ o = run{{0, {rendered = 4.9}}}; is("short render", o.clip, "cheer"); is("short: 
 o, b = run{{0, {rendering = true}}, {9, {rendering = true}}, {10, {}}}; is("cancelled", o.clip, nil); is("cancelled: stops watching", b.activity, nil)
 is("petting wins over a render", run{{0, {rendered = 30, hands = true}}}.clip, nil)
 
+-- A high five after a long render
+local function rendered(secs, steps, more)
+  local i = {rendered = secs, fives = true}
+  for k, v in pairs(more or {}) do i[k] = v end
+  local _, b = run{{0, i}}
+  if steps then run(steps, b) end
+  return b
+end
+is("not during the dance", rendered(30, {{3, {}}}).five, false); is("paw up after it", rendered(30, {{3.5, {}}}).five, true)
+is("down again if nobody takes it", rendered(30, {{3.5, {}}, {23.5, {}}}).five, false)
+is("not for a shorter render", rendered(19, {{3.5, {}}}).five, false); is("not when turned off", rendered(30, {{3.5, {}}}, {fives = false}).five, false)
+b = rendered(30, {{3.5, {}}}); b:fived(); run({{4, {}}}, b); is("only once", b.five, false)
+b = rendered(30, {{3.5, {}}, {4, {hands = true}}}); is("down while petted", b.five, false); run({{6, {}}}, b); is("up again after", b.five, true)
+for _, w in ipairs{"recording", "rendering", "asleep", "present"} do is("over: " .. w, rendered(30, {{3.5, {}}, {4, {[w] = true}}, {5, {}}}).five, false) end
+b = rendered(30, {{3.5, {}}}); is("a save goes first", run({{5, {saved = true}}}, b).clip, "thumbs"); is("paw down for it", b.five, false)
+run({{7, {tool = "notes"}}}, b); is("back up", b.five, true); is("over a tool", b.activity, nil)
+is("no break reminder meanwhile", run({{8, {due = true}}}, b).rested, nil)
+
 -- Overlaps
 o = run{{0, {saved = true, rendered = 30}}}; is("render wins over save", o.clip, "proud")
 o = run{{0, {opened = true, clock = CLOCK, saved = true}}}; is("greeting wins over save", o.clip, "wave")

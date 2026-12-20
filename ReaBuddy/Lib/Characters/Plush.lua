@@ -537,6 +537,7 @@ return function(species)
     top = -126 - (species.ear_height or 58),
     fit = fit,
     hearts = {spread = 45, y = -168},
+    nose = -126 + species.muzzle[3] - (species.mouth == 10 and 0 or 8),   -- the pig's is the whole muzzle
     hands = with_own{  -- left x, y, right x, y
       write   = {-36, -34, -3, -61},    -- holding a notepad, pencil at the start of the page
       think   = {-36, -34, 24, -88},    -- same, pencil to the chin

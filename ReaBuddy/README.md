@@ -58,6 +58,22 @@ buddy isn't out yet, it comes out too.
 | ![A shark being petted, with hearts](images/petting.gif) | ![A frog being picked up and swung around](images/dragging.gif) | ![A rabbit doing a triple spin](images/emote-pirouette.gif) |
 | **Click** to pet it | **Drag** to pick it up and move it | **Double-click** for its emote |
 
+Where you click matters:
+
+| | | |
+| :---: | :---: | :---: |
+| ![A bear giggling and squirming](images/petting-belly.gif) | ![A plush fox leaning into an ear scratch](images/petting-ear.gif) | ![A robot cat surprised by a boop, then rubbing its nose](images/petting-nose.gif) |
+| **Belly:** tickles, more each time | **Ears:** leans into the scratch | **Nose:** boop |
+
+Its eyes follow the cursor when it's close. Wiggle the cursor beside your buddy and, now
+and then, it takes a swipe at it:
+
+![A cat crouching, wiggling and batting at the cursor](images/swipe.gif)
+
+After a render of 20 seconds or more, it holds up a paw. Click the paw for a high five:
+
+![A plush beagle dancing after a render, then getting a high five](images/highfive.gif)
+
 If it gets dropped off the edge of the screen, it comes back by itself.
 
 **Right-click** your buddy for the menu:
@@ -231,6 +247,9 @@ shows your level, and the bar next to it how far it is to the next one.
 | Finish a render | 15 | 45 |
 | Finish a recording longer than 5 seconds | 6 | 30 |
 | Pet your buddy | 6 | 30 |
+| Save a project that has unsaved changes | 2 | 40 |
+
+Saving only earns points, not friendship.
 
 A minute is active if you've edited, recorded, played something or moved the edit
 cursor in the last two minutes. Playback left running by itself stops counting

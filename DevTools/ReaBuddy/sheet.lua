@@ -55,7 +55,7 @@ Motion.EASEL, Motion.ITEM, Motion.GLASS, Motion.FLAG = Props.EASEL, Props.ITEM, 
 local Accessories = dofile(lib .. "Accessories.lua")
 local Expressions = dofile(lib .. "Expressions.lua")
 local dressed = id:match("^skins_(.+)")   -- an animal
-local lineup = dressed or id == "finishes" or id == "timer" or id == "props" or id == "lineup" or id == "outfits" or id == "buds" or id == "held" or id == "items" or id == "colors" or id == "expressions" or id == "working" or id == "resting" or id == "emote"
+local lineup = dressed or id == "finishes" or id == "timer" or id == "props" or id == "lineup" or id == "outfits" or id == "buds" or id == "held" or id == "items" or id == "colors" or id == "expressions" or id == "working" or id == "resting" or id == "petting" or id == "swipe" or id == "five" or id == "emote"
 local char = assert(Characters[lineup and Characters.order[1] or id], "no character called " .. id)
 
 -- Poses ----------------------------------------------------------------------
@@ -106,7 +106,7 @@ local function draw(pose_def, skin, accessories, show, at)
     b.next_look = 1e9
     if i.db and i.db > -14 then b.startle_cool = 5 end
     if s > (pose_def.stop or 1e9) * 30 then i.recording = false end
-    if pose_def.pet then b:petted() end
+    if pose_def.pet == true then b:petted() elseif s == 1 then for _ = 1, pose_def.pet and (pose_def.times or 1) or 0 do b:petted(pose_def.pet) end end
     if pose_def.perk then b.perk = 1 end
     if pose_def.blink then b.blink_t = 0 end
     pose = b:update(1 / 30, i)
@@ -334,6 +334,50 @@ if id == "working" or id == "resting" then   -- everyone, recording and editing,
       put(k == 1 and char.name or o[1], (draw(pose[o[1]], char.skins[1], o[2], o[3])), 0.6)
     end
     ::skip::
+  end
+  local f = assert(io.open(out_path, "w")); f:write(table.concat(html)); f:close()
+  for _, p in ipairs(problems) do print("  ! " .. p) end
+  return
+end
+if id == "petting" then   -- everyone, petted in each place. On the first: what's a nose (red), ear (blue), belly (green) or head (yellow)
+  local COLOR = {nose = "#f33", ear_l = "#39f", ear_r = "#06c", belly = "#3c3", head = "#fd3"}
+  for _, cid in ipairs(Characters.order) do
+    char = Characters[cid]
+    local body = draw(POSES[1], char.skins[1])
+    local pose, dots = Motion.new(char).pose, {}
+    for x = -100, 100, 5 do for y = -250, 10, 5 do
+      local on = char.touch(pose, x, y)
+      if on then dots[#dots + 1] = ('<circle cx="%d" cy="%d" r="1.6" fill="%s"/>'):format(x, y, COLOR[on]) end
+    end end
+    put(char.name, body .. table.concat(dots), 0.6)
+    for _, p in ipairs({{"head", 0.9}, {"belly", 0.5}, {"belly", 0.72, 5}, {"ear_l", 0.8}, {"ear_r", 0.9}, {"nose", 0.14}, {"nose", 0.5}, {"nose", 1.25}}) do
+      put(p[1], (draw({p[1], secs = p[2], pet = p[1], times = p[3]}, char.skins[1])), 0.6)
+    end
+  end
+  local f = assert(io.open(out_path, "w")); f:write(table.concat(html)); f:close()
+  for _, p in ipairs(problems) do print("  ! " .. p) end
+  return
+end
+if id == "swipe" then   -- everyone, going for the cursor (the dot): getting ready, then batting at it
+  for _, cid in ipairs(Characters.order) do
+    char = Characters[cid]
+    for _, p in ipairs({{"Ready", 0.2, 110, 20}, {"Swipe", 0.37, 110, 20}, {"Swipe, high", 0.37, 110, -70}, {"Swipe, low", 0.37, 90, 100}, {"Left, ready", 0.2, -110, 0}, {"Left", 0.37, -110, 0}, {"Pleased", 0.9, 110, 20}}) do
+      local dot = ('<circle cx="%d" cy="%d" r="4" fill="#f33"/>'):format(char.face[1] + p[3], char.face[2] + p[4])
+      put(char.name .. ": " .. p[1], draw({p[1], clip = "swipe", hold = p[2], i = {mouse_x = p[3], mouse_y = p[4]}}, char.skins[1]) .. dot, 0.6)
+    end
+  end
+  local f = assert(io.open(out_path, "w")); f:write(table.concat(html)); f:close()
+  for _, p in ipairs(problems) do print("  ! " .. p) end
+  return
+end
+if id == "five" then   -- everyone, asking for a high five and getting it. The ring is where to click
+  for _, cid in ipairs(Characters.order) do
+    char = Characters[cid]
+    local u = char.hands.up
+    for _, p in ipairs({{"Asks", secs = 1.2, i = {five = true}}, {"Smack", clip = "five", hold = 0.07}, {"Hop", clip = "five", hold = 0.35}}) do
+      local ring = p.clip and "" or ('<circle cx="%d" cy="%d" r="24" fill="none" stroke="#f33"/>'):format(u[3] + 6, u[4] - 6)
+      put(char.name .. ": " .. p[1], draw(p, char.skins[1]) .. ring, 0.6)
+    end
   end
   local f = assert(io.open(out_path, "w")); f:write(table.concat(html)); f:close()
   for _, p in ipairs(problems) do print("  ! " .. p) end

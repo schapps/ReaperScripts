@@ -82,7 +82,7 @@ function Buddy:at(t, when) return t >= when and t - self.dt < when end
 
 function Buddy:step(t, dt)
   self.dt, self.now = dt, self.now + dt
-  local e, i = {clock = 1e6, greeted = 1e6, clip = self.motion.clip, flags = #self.motion.flags}, {db = -150}
+  local e, i = {clock = 1e6, greeted = 1e6, clip = self.motion.clip, flags = #self.motion.flags, fives = self.fives}, {db = -150}
   if self.script then self.script(t, self, e, i) end
   local act = self.brain:update(self.now, e)
   if act.stop then self.motion.clip = nil; self.expressions.id = nil end
@@ -90,7 +90,7 @@ function Buddy:step(t, dt)
   if act.clip then self.motion:play(act.clip) end
   if act.show then self.expressions:show(act.show) end
   if act.confetti then self:throw_confetti() end
-  i.activity = i.activity or self.brain.activity
+  i.activity, i.five = i.activity or self.brain.activity, self.brain.five
   i.recording, i.asleep, i.edited = e.recording, e.asleep, e.edited
   if self.cursor then i.mouse_x, i.mouse_y = self.cursor[1] - self.c.face[1], self.cursor[2] - self.c.face[2] end
   i.holding, i.turning = self.worn.hand ~= nil, Accessories.turns(self.worn)
@@ -260,6 +260,33 @@ moment("petting", 3.6, {char = "shark", script = function(t, b)
   local near = math.min(1, math.max(0, (t + 0.1) / 0.7)) * math.min(1, math.max(0, (3.5 - t) / 0.6))
   b.cursor = {f[1] + 18 + (1 - near) * 110, f[2] - 34 + (1 - near) * 60}
   if b:at(t, 0.9) or b:at(t, 1.6) then b.motion:petted(); b.expressions:hearts(b.c.hearts.spread, b.c.hearts.y) end
+end})
+-- where: see touch in Characters.lua. x, y: where the cursor goes; times: clicks
+local function petting(name, char, where, x, y, times, ...)
+  local hearts = {...}
+  moment("petting-" .. name, 4, {char = char, script = function(t, b)
+    local near = math.min(1, math.max(0, (t + 0.1) / 0.7)) * math.min(1, math.max(0, (3.9 - t) / 0.6))
+    b.cursor = {x + (1 - near) * 110, y + (1 - near) * 60}
+    for _, at in ipairs(times) do
+      if b:at(t, at) then b.motion:petted(where); b.expressions:hearts(hearts[1], b.c.hearts.y, table.unpack(hearts, 2)) end
+    end
+  end})
+end
+petting("belly", "bear", "belly", 12, -40, {0.8, 1.2, 1.6, 2}, 45)
+petting("ear", "plush_fox", "ear_r", 40, -172, {0.8, 1.7}, 18, 38)
+petting("nose", "gear_cat", "nose", 2, -114, {0.9}, 8, 0, 1, 0.8)
+moment("swipe", 4.4, {char = "cat", script = function(t, b, e, i)   -- the cursor wiggles beside it
+  local near = math.min(1, math.max(0, (t + 0.1) / 0.6)) * math.min(1, math.max(0, (4.3 - t) / 0.6))
+  local hit = math.max(0, 1 - math.abs(t - 2.02) / 0.12) + math.max(0, 1 - math.abs(t - 2.42) / 0.12)   -- knocked about a little
+  b.cursor = {88 + (1 - near) * 60 + math.sin(t * 9) * 8 + hit * 8, -100 + math.sin(t * 6) * 10 + hit * 10}
+  if b:at(t, 1.4) then b.motion:play("swipe") end
+end})
+moment("highfive", 7, {char = "plush_dog", fives = true, script = function(t, b, e)   -- the end of the dance, then smack
+  if b:at(t, 0.3) then e.rendered = 30 end
+  local u = b.c.hands.up
+  local near = math.min(1, math.max(0, (t - 4.2) / 0.7)) * math.min(1, math.max(0, (6.8 - t) / 0.5))
+  b.cursor = {u[3] + 4 + (1 - near) * 70, u[4] - 4 + (1 - near) * 90}
+  if b:at(t, 5.1) then b.brain:fived(); b.motion:play("five"); b.expressions:smack(u[3] + 6, u[4] - 2) end
 end})
 moment("dragging", 4.4, {char = "frog", room = 150, script = function(t, b, e, i)
   local held = t > 0.5 and t < 3.2

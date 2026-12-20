@@ -277,6 +277,7 @@ return function(species)
     top = HEAD_Y - (species.ear_height or 62),
     fit = fit,
     hearts = {spread = 45, y = -182},
+    nose = HEAD_Y + 20,
     hands = {  -- left x, y, right x, y
       rest    = {-arm, -25, arm, -25},
       cheeks  = {-56, -108, 56, -108},

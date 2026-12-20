@@ -316,6 +316,7 @@ return function(species)
     top = species.top or -188,
     fit = fit,
     hearts = {spread = 45, y = -165},
+    nose = species.nose_y or -110,
     hands = {  -- left x, y, right x, y
       write   = {-36, -34, -3, -61},    -- holding a notepad, pencil at the start of the page
       think   = {-36, -34, 24, -88},    -- same, pencil to the chin

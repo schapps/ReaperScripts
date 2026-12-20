@@ -1,6 +1,6 @@
 -- @description ReaBuddy
 -- @author Stephen Schappler
--- @version 0.10.18
+-- @version 0.10.22
 -- @about
 --   # ReaBuddy
 --
@@ -24,6 +24,10 @@
 --   [nomain] Lib/*.lua
 --   [nomain] Lib/Characters/*.lua
 -- @changelog
+--   12/19/26 v0.10.22 - Saving a project with unsaved changes earns 2 points, up to 40 a day.
+--   12/19/26 v0.10.21 - After a long render, your buddy holds up a paw. Click it for a high five.
+--   12/19/26 v0.10.20 - Wiggle the cursor beside your buddy and now and then it takes a swipe at it.
+--   12/19/26 v0.10.19 - Petting depends on where you click: tickle its belly, scratch an ear or boop its nose.
 --   12/19/26 v0.10.18 - Shop cards are easier to tell apart: a check on what you own, gold for what you can afford, and dimmed with a lock for the rest.
 --   12/17/26 v0.10.17 - Fixed a crash when hiding REAPER on a Mac (Cmd+H) with the buddy open.
 --   12/16/26 v0.10.16 - Settings has a Reactions tab, where every reaction can be turned off on its own.
@@ -271,12 +275,15 @@ local function dye(id, color)
   if now and now.id == id then put_on(slot, dyed(id)); wear(skin.id) end
 end
 
-local function pet()
+local function pet(where)   -- see touch in Characters.lua
   goodnight = nil   -- still awake after all
-  buddy:petted()
+  buddy:petted(where)
   progress:earn("pet", os.time())
-  expressions:hearts(char.hearts.spread, char.hearts.y)
-  hands_until = reaper.time_precise() + 1.6
+  local h = char.hearts
+  if where == "nose" then expressions:hearts(8, h.y, 0, 1, 0.8)   -- once it's over the surprise
+  elseif where == "ear_l" or where == "ear_r" then expressions:hearts(18, h.y, where == "ear_l" and -38 or 38)
+  else expressions:hearts(h.spread, h.y) end
+  hands_until = reaper.time_precise() + buddy.pet
 end
 
 -- Something the user asked for, so reactions leave it alone
@@ -284,6 +291,14 @@ local function perform(clip)
   goodnight = nil
   buddy:play(clip)
   reaction, hands_until = nil, reaper.time_precise() + Motion.length(clip)
+end
+
+-- Its paw was clicked while it held it up
+local function high_five()
+  brain:fived()
+  perform("five")
+  expressions:smack(char.hands.up[3] + 6, char.hands.up[4] - 2)
+  progress:earn("pet", os.time())
 end
 
 local function say(text, length) bubble = {text = text, t = 0, length = length or 4} end
@@ -443,7 +458,8 @@ local function dev_commands()
   reaper.SetExtState(EXT, "dev", "", false)
   local key, val = cmd:match("^(%w+)=?(.*)$")
   if key == "hour" then dev_hour = tonumber(val)
-  elseif key == "pet" then pet()
+  elseif key == "pet" then pet(val)   -- or pet=belly, ear_l, ear_r, nose
+  elseif key == "five" and val == "" then high_five()   -- event=rendered makes it ask for one
   elseif key == "dock" then set_dock = tonumber(val)
   elseif key == "at" then back_x, back_y = (val:match("^%-?%d+") or 0) + 0, (val:match(",(%-?%d+)$") or 0) + 0   -- window corner, as if dropped there
   elseif key == "here" then move_here = true   -- put the face under the cursor
@@ -593,7 +609,7 @@ local function step(d, dt)
 end
 
 local hover_t = 0
-local TIP = "Click: pet\nDouble-click" .. (reaper.JS_Mouse_GetState and ((reaper.GetOS():find("OSX") or reaper.GetOS():find("mac")) and " or Cmd+click" or " or Ctrl+click") or "") .. ": emote\nDrag: pick up\nRight-click: menu"
+local TIP = "Click: pet. Try its ears, nose and belly\nDouble-click" .. (reaper.JS_Mouse_GetState and ((reaper.GetOS():find("OSX") or reaper.GetOS():find("mac")) and " or Cmd+click" or " or Ctrl+click") or "") .. ": emote\nDrag: pick up\nRight-click: menu"
 
 -- See-through when floating, to see the arrange view behind it. Fading each shape would show
 -- the ones behind it, so this fades the whole window instead, with js_ReaScriptAPI. With
@@ -686,7 +702,8 @@ local function frame(dt)
   -- Mouse
   local G = Props.GLASS
   local on_glass = not press and buddy.pose.glass > 0.5 and math.abs(ux - G.x) < G.reach and math.abs(uy - G.y) < G.tall
-  over = on_glass and "glass" or char.hit(buddy.pose, ux, uy)
+  local on_paw = brain.five and not on_glass and buddy.pose.palm > 0.5 and char.on_paw(buddy.pose, ux, uy)
+  over = on_glass and "glass" or on_paw and "paw" or char.hit(buddy.pose, ux, uy)
   local hovered = over and ImGui.IsWindowHovered(ctx)
   if hovered and on_glass then
     ImGui.SetMouseCursor(ctx, ImGui.MouseCursor_Hand)
@@ -698,19 +715,20 @@ local function frame(dt)
     end
     hovered = false   -- the rest is for the buddy itself
   end
-  if hovered and ImGui.IsMouseClicked(ctx, 0) then press = {x = mx, y = my, emote = cmd_down()} end
+  if hovered and ImGui.IsMouseClicked(ctx, 0) then press = {x = mx, y = my, emote = cmd_down(), on = on_paw and "paw" or char.touch(buddy.pose, ux, uy)} end
   if press and not ImGui.IsMouseDown(ctx, 0) then
     if not grab then
       local present = activity == "gift" and progress:present()
-      if present then open_present(present)
+      if press.on == "paw" then high_five()
+      elseif present then open_present(present)
       elseif press.emote then perform(emote)
-      else pet() end
+      elseif buddy.clip ~= "five" then pet(press.on) end   -- a second click doesn't cut it short
     end
     press, grab = nil, nil
   elseif press and not grab and not docked and (mx - press.x) ^ 2 + (my - press.y) ^ 2 > 36 then
     grab = {dx = wx - press.x, dy = wy - press.y}
   end
-  if hovered and ImGui.IsMouseDoubleClicked(ctx, 0) then perform(emote) end
+  if hovered and ImGui.IsMouseDoubleClicked(ctx, 0) and buddy.clip ~= "five" and not on_paw then perform(emote) end
   if hovered and ImGui.IsMouseClicked(ctx, 1) then ImGui.OpenPopup(ctx, "menu") end
   if hovered then ImGui.SetMouseCursor(ctx, ImGui.MouseCursor_Hand) end
 
@@ -721,7 +739,7 @@ local function frame(dt)
   elseif hover_t < 1.2 then hover_t = 0 end
   if hover_t > 1.2 and hover_t < 6 then
     local cc, vc = theme.Push(ctx)
-    ImGui.SetTooltip(ctx, TIP)
+    ImGui.SetTooltip(ctx, on_paw and "Click: high five!" or TIP)
     theme.Pop(ctx, cc, vc)
   end
 
@@ -737,6 +755,7 @@ local function frame(dt)
   local hour = dev_hour or date.hour + date.min / 60
   progress:together(os.time())
   if event.rendered then progress:earn("render", os.time()); progress:count("renders", 1) end
+  if event.saved then progress:earn("save", os.time()) end   -- only if there was something to save: see Session.lua
   if event.recorded and event.recorded > 5 then progress:earn("record", os.time()); progress:count("recorded", event.recorded) end
   progress:update(dt, now, {change = reaper.GetProjectStateChangeCount(0), cursor = reaper.GetCursorPosition(),
                             playing = play & 1 == 1, recording = recording,
@@ -756,7 +775,7 @@ local function frame(dt)
   if dev_notes then notes, dev_notes = dev_notes, nil end
 
   -- Reactions turned off in Settings: the buddy doesn't hear about what they react to.
-  -- Progress has already counted renders and recordings above.
+  -- Progress has already counted saves, renders and recordings above.
   if not prefs.react_save then event.saved = nil end
   if not prefs.react_render_done then event.rendered = nil end
   if not prefs.react_clap then event.recorded = nil end
@@ -793,7 +812,7 @@ local function frame(dt)
     opened = opened, clock = os.time(), greeted = get_num("greeted", 0),
     recording = recording, hands = grab ~= nil or now < hands_until or goodnight ~= nil,
     leveled = progress.leveled ~= nil, present = present ~= nil,
-    rendering = prefs.react_render_wait and session.rendering, rendered = event.rendered, saved = event.saved,
+    rendering = prefs.react_render_wait and session.rendering, rendered = event.rendered, fives = prefs.react_five, saved = event.saved,
     recorded = event.recorded, edited = event.edited, marked = event.marked, flags = #buddy.flags,
     bell = timer.due and timer.phase or nil, settling = timer:settling(os.time()),
     tool = tool, notes = #keys, clip = buddy.clip, clipped = clipped,
@@ -839,6 +858,9 @@ local function frame(dt)
     knob = prefs.react_knob and (dev_knob and now - dev_knob[3] < 2 and {value = dev_knob[1], up = dev_knob[2]} or session.knob) or nil,
     sway = prefs.react_sway, perk = prefs.react_perk, startle = prefs.react_startle, cans = prefs.react_cans,
     holding = worn_items.hand ~= nil, turning = Accessories.turns(worn_items),
+    five = brain.five,
+    playful = prefs.react_swipe and not (over or press or menu_open or shop.open or settings.open) and now >= hands_until
+      and not brain:reacting(now) and not (reaper.JS_Mouse_GetState and reaper.JS_Mouse_GetState(3) ~= 0),   -- not while dragging something
     mouse_x = ux - char.face[1], mouse_y = uy - char.face[2],
     dragging = grab ~= nil, drag_vx = drag_vx,
     playing = play & 1 == 1, recording = recording, edited = event.edited, db = play & 1 == 1 and master_db() or -150,
@@ -889,7 +911,7 @@ local function frame(dt)
   end
 
   draw_bubble(dl, dt, gx, gy + (char.top - 18) * scale, x0, x0 + w, scale)
-  apply_fade(dt, now, brain:reacting(now) or bubble ~= nil or #confetti > 0 or activity == "gift"
+  apply_fade(dt, now, brain:reacting(now) or bubble ~= nil or #confetti > 0 or activity == "gift" or brain.five
     or over ~= nil or press ~= nil or grab ~= nil or menu_open or now < hands_until or goodnight ~= nil)
 
   menu_open = false
@@ -941,8 +963,8 @@ local function loop()
   settings.draw()
   frames = frames + 1
   cost = cost + ((reaper.time_precise() - now) * 1000 - cost) * 0.03
-  reaper.SetExtState(EXT, "dev_state", ("press=%s grab=%s over=%s clip=%s activity=%s show=%s timer=%s fade=%.2f flags=%d db=%.0f cost=%.2fms frames=%d redraws=%d"):format(
-    press ~= nil, grab ~= nil, over, buddy.clip, activity, expressions.id or expressions.holding, timer.phase == "off" and "off" or timer:status(os.time()), fade.shown, #buddy.flags, master_db(), cost, frames, redraws), false)
+  reaper.SetExtState(EXT, "dev_state", ("press=%s grab=%s over=%s clip=%s five=%s palm=%.1f activity=%s show=%s timer=%s fade=%.2f flags=%d db=%.0f cost=%.2fms frames=%d redraws=%d"):format(
+    press ~= nil, grab ~= nil, over, buddy.clip, brain.five, buddy.pose.palm, activity, expressions.id or expressions.holding, timer.phase == "off" and "off" or timer:status(os.time()), fade.shown, #buddy.flags, master_db(), cost, frames, redraws), false)
   if running then reaper.defer(loop) end
 end
 

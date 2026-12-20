@@ -15,6 +15,7 @@ local WATCH_AFTER = 1         -- renders shorter than this aren't worth watching
 local DOTS_AFTER = 20
 local PARTY_OVER = 5          -- shorter renders get a short cheer
 local PARTY_EVERY = 60        -- and so do ones right after a party, like a render queue
+local FIVE_OVER, FIVE_FOR = 20, 20   -- after a party for a render this long, holds up a paw for this long
 local CURIOUS_AFTER, CURIOUS_EVERY = 2.5, 45
 local CLAP_OVER = 5           -- seconds of recording, the same as for points
 local FOCUS_EDITS, FOCUS_WITHIN, FOCUS_FOR = 20, 60, 8   -- this many edits in this long, until this long without one
@@ -28,11 +29,15 @@ function B.new() return setmetatable({until_t = -1, rank = 99, edits = {}, playe
 -- Whether a reaction is still playing. The late night ones don't count: they're the buddy's own.
 function B:reacting(now) return now < self.until_t and self.rank < LATE end
 
+-- It got its high five
+function B:fived() self.five, self.five_t = false, nil end
+
 -- now: seconds. i: {
 --   opened             the script just started; clock and greeted: os.time now and last greeting
 --   recording, hands   hands: picked up, petted, or doing something the user asked for
 --   leveled, present   just reached a level; a present is waiting to be opened
 --   rendering, rendered   rendered: seconds it took, on the frame it finished
+--   fives              may ask for a high five after a long render
 --   recorded           seconds it recorded, on the frame it stopped
 --   saved, edited      on the frame it happened
 --   marked             "marker" or "region", on the frame one was added
@@ -49,7 +54,7 @@ function B:reacting(now) return now < self.until_t and self.rank < LATE end
 -- Returns what to start this frame: {clip, show, confetti, greeted, level, rested, bell, plant, stop}. stop
 -- means drop whatever reaction is still going; rested, that the break reminder was shown; bell,
 -- to announce it; plant, the flag to put up. Afterward: activity, for Motion, and hold, an
--- expression that stays for as long as it's set.
+-- expression that stays for as long as it's set; five, that it's holding up a paw for a high five.
 function B:update(now, i)
   local out = {}
   local blocked = i.recording or i.hands
@@ -81,6 +86,7 @@ function B:update(now, i)
     local party = i.rendered >= PARTY_OVER and now - (self.party_t or -1e9) >= PARTY_EVERY
     if react(RENDER, party and 3.4 or 1.5) then
       if party then out.clip, out.show, out.confetti, self.party_t = "proud", "sparkles", true, now
+        if i.fives and i.rendered >= FIVE_OVER then self.five_t = now + 3.4 end   -- after the dance
       else out.clip = "cheer" end
     end
   end
@@ -149,8 +155,13 @@ function B:update(now, i)
   self.hold = not blocked and self.activity == "await" and now - self.render_t >= DOTS_AFTER and "dots"
     or not blocked and i.asleep and "zzz" or nil
 
+  -- A paw up for a high five. Anything else comes first, and if nobody takes it, it just puts it down.
+  if self.five_t and (i.recording or i.rendering or i.asleep or i.present or now >= self.five_t + FIVE_FOR) then self.five_t = nil end
+  self.five = self.five_t ~= nil and now >= self.five_t and now >= self.until_t and not blocked and not self.keys
+  if self.five then self.activity = nil end
+
   -- Things that can wait until nothing else is going on
-  local quiet = not (blocked or i.busy or i.asleep or i.clip or self.later) and now >= self.until_t
+  local quiet = not (blocked or self.five_t or i.busy or i.asleep or i.clip or self.later) and now >= self.until_t
     and (self.activity == nil or self.activity == "gift")
   if i.due and quiet and react(BREAK, 6) then out.clip, out.show, out.rested, quiet = "stretch", "tea", true, false end
   local function now_and_then(key, stage, every)

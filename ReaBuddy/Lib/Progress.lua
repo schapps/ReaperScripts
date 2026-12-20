@@ -16,11 +16,13 @@ local DAY_STARTS = 5 * 3600  -- working past midnight still belongs to the day b
 local WELCOME = 200          -- points to spend from the start, enough for any buddy
 local POINTS = 3             -- points for each friendship earned, so the shop fills faster than the levels
 
--- Friendship for each thing, and the most it can give in a day (points are POINTS times this)
+-- Friendship for each thing, and the most it can give in a day (points are POINTS times this).
+-- spend: gives points to spend instead, exactly this many, and no friendship
 local EARN = {
   render = {points = 5, cap = 15},
   record = {points = 2, cap = 10},
   pet    = {points = 2, cap = 10},
+  save   = {points = 2, cap = 40, spend = true},
 }
 
 -- What reaching a level gives, as a present to open. id: goes in the save file.
@@ -149,7 +151,7 @@ function P:add(n)
   end
 end
 
--- Something worth points happened: "render", "record" or "pet". clock: os.time()
+-- Something worth points happened: "render", "record", "pet" or "save". clock: os.time()
 function P:earn(what, clock)
   local d, e = self.data, EARN[what]
   local day = os.date("%Y-%m-%d", clock - DAY_STARTS)
@@ -158,7 +160,7 @@ function P:earn(what, clock)
   local n = math.min(e.points, e.cap - had)
   if n <= 0 then return 0 end
   d.today[what] = had + n
-  self:add(n)
+  if e.spend then d.points, self.dirty = d.points + n, true else self:add(n) end
   return n
 end
 

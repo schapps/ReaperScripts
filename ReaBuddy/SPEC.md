@@ -76,6 +76,10 @@ It's company, never a telling-off. A render finishing still gets confetti, just 
 ## Interacting
 
 - **Click**: pet it. **Double-click**: it does a trick.
+- **Petting by area** (built 2026-12-19, `touch` in `Lib/Characters.lua`, poses in `Lib/Motion.lua`): the belly tickles, more with each click until it laughs itself to tears; an ear gets a scratch that it leans into; the nose is a boop: scrunch, stare, then a delighted rub. Anywhere else is the usual pat on the head. Animals without ears only have the other three, and an axolotl's gills count as ears. All of them earn the same.
+- **Swiping at the cursor** (built 2026-12-19, `SWIPE` and the `swipe` clip in `Lib/Motion.lua`): its eyes already followed a nearby cursor. Keep it moving beside the buddy for 0.7 s and it perks up, crouches, wiggles and bats at it twice with the paw on that side. Then not again for 40 to 90 seconds. Never with the cursor on the buddy (that's for petting), a mouse button down (needs js_ReaScriptAPI), a menu, the shop or settings open, or while recording, asleep, very sleepy or busy with something. Settings > Reactions turns it off. Dev hook: `swipe`.
+- **High five** (built 2026-12-19): after the dance for a render of 20 seconds or more, it holds up an open paw for 20 seconds, with a little bounce now and then. Clicking the paw (`on_paw` in `Lib/Characters.lua`) gets a smack, sparkles and a happy hop, and earns the same as petting. Nobody takes it: it just puts the paw down, no disappointment. Other reactions and petting go first and it comes back up after; recording, a new render or a present ends it. Timing is in `Lib/Brain.lua`. Settings > Reactions turns it off. Dev hooks: `event=rendered` to be asked, `five` to give it.
+- **Skipped for now** (2026-12-19): throwing it (tumbles, lands dizzy, shakes it off) and the daily treat, with a favorite for each animal.
 - **Drag**: pick it up; it dangles, then lands. Let go of it off screen (or unplug its monitor) and it comes back to the nearest screen, so it can always be reached.
 - **Right-click**: menu for Wardrobe, Stats, Settings, Say goodnight, Close.
 - **Treat**: one per day, from the menu. Purely a bonus; skipping it has no effect.
@@ -84,7 +88,7 @@ Any modifier-click gets a tooltip.
 
 ## Friendship and unlocks
 
-Two numbers grow together, at the same rate:
+Two numbers grow together:
 
 - **Friendship** never goes down. It sets the level, and some levels come with a present to open.
 - **Points** are for spending in the shop. Buying something never lowers the level. The first 200 are a welcome present, with no friendship.
@@ -97,8 +101,9 @@ Nothing is random and nothing costs real money. Built: earning, levels, presents
 | Render finished | 5 | 15 |
 | Recording finished | 2 | 10 |
 | Petting | 2 | 10 |
+| Saving a project with unsaved changes | none, 2 points instead | 40 points |
 
-Points are three times friendship (`POINTS` in `Lib/Progress.lua`, raised from 1 on 2026-12-15), so the shop fills faster than the levels go up.
+Points are three times friendship (`POINTS` in `Lib/Progress.lua`, raised from 1 on 2026-12-15), so the shop fills faster than the levels go up. Saving is the exception (`spend` in `EARN`): just points, as agreed on 2026-12-19.
 
 A minute is active if the project changed, the transport ran, or the edit cursor moved in the last 2 minutes. Looped playback with no other activity stops counting after 15 minutes.
 

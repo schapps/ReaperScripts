@@ -13,6 +13,9 @@
 #   DevTools/ReaBuddy/sheet working [out.png]            everyone, recording, clapping and editing
 #   DevTools/ReaBuddy/sheet props [out.png]              everyone, with the box, easel and scissors
 #   DevTools/ReaBuddy/sheet timer [out.png]              everyone, with the focus timer's hourglass and marker flags
+#   DevTools/ReaBuddy/sheet petting [out.png]          everyone, petted in each place, with what counts as which
+#   DevTools/ReaBuddy/sheet swipe [out.png]            everyone, swiping at the cursor
+#   DevTools/ReaBuddy/sheet five [out.png]             everyone, getting a high five
 #   DevTools/ReaBuddy/sheet resting [out.png]            everyone, asleep, stretching and late at night
 #   DevTools/ReaBuddy/sheet all [out folder]             all of them
 set -e
