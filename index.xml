@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="SPS Scripts" commit="7891502ed28a15508ffecf75ba0916de6c7e870c">
+<index version="1" name="SPS Scripts" commit="2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e">
   <category name="Common">
     <reapack name="ReaImGuiTheme.lua" type="script" desc="Schapps ReaImGUI Theme">
       <metadata>
@@ -13879,6 +13879,174 @@ Guide with pictures
         <source file="Lib/Characters/RoundBody.lua">https://github.com/schapps/ReaperScripts/raw/7891502ed28a15508ffecf75ba0916de6c7e870c/ReaBuddy/Lib/Characters/RoundBody.lua</source>
         <source file="Lib/Characters/Shark.lua">https://github.com/schapps/ReaperScripts/raw/7891502ed28a15508ffecf75ba0916de6c7e870c/ReaBuddy/Lib/Characters/Shark.lua</source>
         <source file="Lib/Characters/Turtle.lua">https://github.com/schapps/ReaperScripts/raw/7891502ed28a15508ffecf75ba0916de6c7e870c/ReaBuddy/Lib/Characters/Turtle.lua</source>
+      </version>
+      <version name="0.10.23" author="Stephen Schappler" time="2026-12-20T03:59:41Z">
+        <changelog><![CDATA[12/19/26 v0.10.23 - Added ten golden accessories to earn, like a floppy disk on a chain for 1000 saves, and a crown for collecting all the rest.
+12/19/26 v0.10.22 - Saving a project with unsaved changes earns 2 points, up to 40 a day.
+12/19/26 v0.10.21 - After a long render, your buddy holds up a paw. Click it for a high five.
+12/19/26 v0.10.20 - Wiggle the cursor beside your buddy and now and then it takes a swipe at it.
+12/19/26 v0.10.19 - Petting depends on where you click: tickle its belly, scratch an ear or boop its nose.
+12/19/26 v0.10.18 - Shop cards are easier to tell apart: a check on what you own, gold for what you can afford, and dimmed with a lock for the rest.
+12/17/26 v0.10.17 - Fixed a crash when hiding REAPER on a Mac (Cmd+H) with the buddy open.
+12/16/26 v0.10.16 - Settings has a Reactions tab, where every reaction can be turned off on its own.
+12/16/26 v0.10.16 - The synth sits a little lower, so paws land on the front of the keys.
+12/16/26 v0.10.15 - Grooving to the project tempo is on by default.
+12/16/26 v0.10.14 - Fixed the Ghost of Sparta stripe showing on a Softie's muzzle when it turns its head.
+12/16/26 v0.10.13 - Reacts to zooming, polarity flips, mutes and solos. Optional grooving to the project tempo (Settings).
+12/16/26 v0.10.12 - Turning an FX parameter: the buddy turns a big knob along with it. Fixed a sleepy "z" flashing when Punks and Gearheads blink, and the Ghost of Sparta stripe showing through an arm.
+12/16/26 v0.10.11 - Setting a track's width: the buddy shows how wide with its paws. Arms out for balance while panning, and a paw tamps down a fader pulled down.
+12/16/26 v0.10.10 - Reacts to panning, big fader moves and the master clipping (that one can be turned off in Settings).
+12/16/26 v0.10.9 - Playing a MIDI keyboard: the buddy takes out a little synth and plays along.
+12/16/26 v0.10.8 - Buddies in the shop show the skin they'll come back in, not always their first one.
+12/16/26 v0.10.7 - New wig: Soldier spikes (120 points), one big spike sweeping up to the side, with smaller ones flaring out, in six hair colors. Ears poke through it.
+12/16/26 v0.10.7 - New wig: Huntress braids (120 points), a big wavy mane with two beaded braids, in six hair colors.
+12/16/26 v0.10.7 - The singing blob floats up where the little ghost does, so held items don't hide it.
+12/16/26 v0.10.6 - New held item: Skeleton key sword (130 points), a giant silver key with a brass handle.
+12/16/26 v0.10.6 - New necklace: Clear green memory card (60 points), see-through with the board inside.
+12/16/26 v0.10.6 - The way too big sword sits lower across the back, so more of it shows.
+12/16/26 v0.10.6 - Renamed the Cargo pack to Porter pack, and the Save point crystal to Save crystal.
+12/16/26 v0.10.6 - The galactic wrench is simpler: a shorter shaft held inside its loop guard, and two plain upright jaws.
+12/16/26 v0.10.6 - Hats on frogs sit on the head behind the eyes (and the robot frog's meters), bigger than before.
+12/16/26 v0.10.6 - The hunter's tricorne sits lower on the head, more so on Classic, Softies and Polygons.
+12/16/26 v0.10.5 - New emote: Double dab (80 points), a dab to each side.
+12/16/26 v0.10.5 - Fixed arms flashing into long spikes when a paw passes over the shoulder, as in the dab.
+12/16/26 v0.10.4 - Lots of quick edits: it now squints and mashes at a keyboard instead of rolling up its sleeves.
+12/16/26 v0.10.4 - Fixed arms flashing into long spikes for a frame when petted.
+12/16/26 v0.10.4 - Rapid edits, like splitting over and over, now each count toward it, and it puts the keyboard away 8 seconds after the last edit.
+12/16/26 v0.10.3 - Robots' eyes stay solid when startled or picked up: no more pupils.
+12/15/26 v0.10.2 - Added the Burlap skin: warm brown, with a coarse woven texture.
+12/15/26 v0.10.2 - Everything now earns three times as many points. Levels come at the same pace.
+12/15/26 v0.10.1 - The galactic wrench has a new shape: a long shaft, a loop grip, and a wide toothed head.
+12/15/26 v0.10.0 - Added a Game night section to the shop: 22 nods to favorite games.
+12/15/26 v0.10.0 - Added the Ghost of Sparta skin: ash white, with a red stripe over one eye.
+12/15/26 v0.10.0 - Added the Little Robot skin: white and blue, with glowing eyes on a dark visor.
+12/15/26 v0.10.0 - Added the Robot Jump emote: a blast up on foot thrusters and a soft landing.
+12/15/26 v0.10.0 - In the shop, click something you own to put it on, and click it again to take it off. Randomize and Remove all dress or undress it in one click.
+12/15/26 v0.9.0 - Added earbuds to the shop. They go in each character's own ears.
+12/15/26 v0.9.0 - Headphones now go over the ears too, for animals with ears on top.
+12/15/26 v0.9.0 - Lights, fireworks and propellers no longer race while you drag the buddy.
+12/14/26 v0.8.0 - New Opacity setting makes your buddy see-through while floating, so you can see REAPER behind it (needs js_ReaScriptAPI). With "Solid while it reacts" on, it turns solid while it reacts, talks or is under the mouse, then fades back.
+12/14/26 v0.8.0 - Fixed ReaBuddy closing with an "ImGui programming error" when a polygon-style buddy was docked or floated again.
+12/14/26 v0.7.2 - Fixed an "ImGui_EndChild: Missing EndTabBar()" error in the shop when its window was very short, for example docked in a thin docker.
+12/14/26 v0.7.1 - Speech bubble text is bigger and uses a bold comic-style font.
+12/14/26 v0.7.0 - Everyone now starts with 200 points, enough to pick any buddy right away. Existing saves get them once too.
+12/14/26 v0.6.0 - Added a baseball cap and a sideways cap to the shop, each in six colors.
+12/14/26 v0.5.0 - Added a turtle in all five styles, with three skins of its own.
+12/14/26 v0.4.0 - Added 33 holiday accessories to the shop, from Valentine's Day to Christmas.
+12/14/26 v0.3.0 - Added a friendship level badge and progress bar, and icons in the menu and shop tabs.
+12/14/26 v0.2.0 - First release on ReaPack.]]></changelog>
+        <source main="main">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/ReaBuddy.lua</source>
+        <source main="main" file="ReaBuddy Shop and Wardrobe.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/ReaBuddy%20Shop%20and%20Wardrobe.lua</source>
+        <source file="Lib/Accessories.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Accessories.lua</source>
+        <source file="Lib/Brain.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Brain.lua</source>
+        <source file="Lib/Characters.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters.lua</source>
+        <source file="Lib/Draw.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Draw.lua</source>
+        <source file="Lib/Expressions.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Expressions.lua</source>
+        <source file="Lib/Finish.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Finish.lua</source>
+        <source file="Lib/Icons.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Icons.lua</source>
+        <source file="Lib/Level.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Level.lua</source>
+        <source file="Lib/Motion.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Motion.lua</source>
+        <source file="Lib/Progress.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Progress.lua</source>
+        <source file="Lib/Props.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Props.lua</source>
+        <source file="Lib/Raster.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Raster.lua</source>
+        <source file="Lib/Reactions.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Reactions.lua</source>
+        <source file="Lib/Rest.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Rest.lua</source>
+        <source file="Lib/Session.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Session.lua</source>
+        <source file="Lib/Settings.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Settings.lua</source>
+        <source file="Lib/Shop.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Shop.lua</source>
+        <source file="Lib/Skins.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Skins.lua</source>
+        <source file="Lib/Timer.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Timer.lua</source>
+        <source file="Lib/Watch.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Watch.lua</source>
+        <source file="Lib/Characters/Axolotl.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/Axolotl.lua</source>
+        <source file="Lib/Characters/Bear.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/Bear.lua</source>
+        <source file="Lib/Characters/Beaver.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/Beaver.lua</source>
+        <source file="Lib/Characters/Cat.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/Cat.lua</source>
+        <source file="Lib/Characters/Dog.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/Dog.lua</source>
+        <source file="Lib/Characters/Fox.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/Fox.lua</source>
+        <source file="Lib/Characters/Frog.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/Frog.lua</source>
+        <source file="Lib/Characters/GearAxolotl.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/GearAxolotl.lua</source>
+        <source file="Lib/Characters/GearBear.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/GearBear.lua</source>
+        <source file="Lib/Characters/GearBeaver.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/GearBeaver.lua</source>
+        <source file="Lib/Characters/GearCat.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/GearCat.lua</source>
+        <source file="Lib/Characters/GearDog.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/GearDog.lua</source>
+        <source file="Lib/Characters/GearFox.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/GearFox.lua</source>
+        <source file="Lib/Characters/GearFrog.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/GearFrog.lua</source>
+        <source file="Lib/Characters/GearKoala.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/GearKoala.lua</source>
+        <source file="Lib/Characters/GearOtter.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/GearOtter.lua</source>
+        <source file="Lib/Characters/GearOwl.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/GearOwl.lua</source>
+        <source file="Lib/Characters/GearPenguin.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/GearPenguin.lua</source>
+        <source file="Lib/Characters/GearPig.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/GearPig.lua</source>
+        <source file="Lib/Characters/GearRabbit.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/GearRabbit.lua</source>
+        <source file="Lib/Characters/GearRaccoon.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/GearRaccoon.lua</source>
+        <source file="Lib/Characters/GearRedPanda.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/GearRedPanda.lua</source>
+        <source file="Lib/Characters/GearShark.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/GearShark.lua</source>
+        <source file="Lib/Characters/GearTurtle.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/GearTurtle.lua</source>
+        <source file="Lib/Characters/Gearhead.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/Gearhead.lua</source>
+        <source file="Lib/Characters/Koala.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/Koala.lua</source>
+        <source file="Lib/Characters/Otter.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/Otter.lua</source>
+        <source file="Lib/Characters/Owl.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/Owl.lua</source>
+        <source file="Lib/Characters/Penguin.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/Penguin.lua</source>
+        <source file="Lib/Characters/Pig.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/Pig.lua</source>
+        <source file="Lib/Characters/Plush.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/Plush.lua</source>
+        <source file="Lib/Characters/PlushAxolotl.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PlushAxolotl.lua</source>
+        <source file="Lib/Characters/PlushBear.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PlushBear.lua</source>
+        <source file="Lib/Characters/PlushBeaver.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PlushBeaver.lua</source>
+        <source file="Lib/Characters/PlushCat.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PlushCat.lua</source>
+        <source file="Lib/Characters/PlushDog.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PlushDog.lua</source>
+        <source file="Lib/Characters/PlushFox.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PlushFox.lua</source>
+        <source file="Lib/Characters/PlushFrog.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PlushFrog.lua</source>
+        <source file="Lib/Characters/PlushKoala.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PlushKoala.lua</source>
+        <source file="Lib/Characters/PlushOtter.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PlushOtter.lua</source>
+        <source file="Lib/Characters/PlushOwl.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PlushOwl.lua</source>
+        <source file="Lib/Characters/PlushPenguin.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PlushPenguin.lua</source>
+        <source file="Lib/Characters/PlushPig.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PlushPig.lua</source>
+        <source file="Lib/Characters/PlushRabbit.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PlushRabbit.lua</source>
+        <source file="Lib/Characters/PlushRaccoon.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PlushRaccoon.lua</source>
+        <source file="Lib/Characters/PlushRedPanda.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PlushRedPanda.lua</source>
+        <source file="Lib/Characters/PlushShark.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PlushShark.lua</source>
+        <source file="Lib/Characters/PlushTurtle.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PlushTurtle.lua</source>
+        <source file="Lib/Characters/Polygon.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/Polygon.lua</source>
+        <source file="Lib/Characters/PolygonAxolotl.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PolygonAxolotl.lua</source>
+        <source file="Lib/Characters/PolygonBear.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PolygonBear.lua</source>
+        <source file="Lib/Characters/PolygonBeaver.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PolygonBeaver.lua</source>
+        <source file="Lib/Characters/PolygonCat.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PolygonCat.lua</source>
+        <source file="Lib/Characters/PolygonDog.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PolygonDog.lua</source>
+        <source file="Lib/Characters/PolygonFox.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PolygonFox.lua</source>
+        <source file="Lib/Characters/PolygonFrog.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PolygonFrog.lua</source>
+        <source file="Lib/Characters/PolygonKoala.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PolygonKoala.lua</source>
+        <source file="Lib/Characters/PolygonOtter.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PolygonOtter.lua</source>
+        <source file="Lib/Characters/PolygonOwl.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PolygonOwl.lua</source>
+        <source file="Lib/Characters/PolygonPenguin.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PolygonPenguin.lua</source>
+        <source file="Lib/Characters/PolygonPig.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PolygonPig.lua</source>
+        <source file="Lib/Characters/PolygonRabbit.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PolygonRabbit.lua</source>
+        <source file="Lib/Characters/PolygonRaccoon.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PolygonRaccoon.lua</source>
+        <source file="Lib/Characters/PolygonRedPanda.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PolygonRedPanda.lua</source>
+        <source file="Lib/Characters/PolygonShark.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PolygonShark.lua</source>
+        <source file="Lib/Characters/PolygonTurtle.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PolygonTurtle.lua</source>
+        <source file="Lib/Characters/Punk.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/Punk.lua</source>
+        <source file="Lib/Characters/PunkAxolotl.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PunkAxolotl.lua</source>
+        <source file="Lib/Characters/PunkBear.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PunkBear.lua</source>
+        <source file="Lib/Characters/PunkBeaver.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PunkBeaver.lua</source>
+        <source file="Lib/Characters/PunkCat.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PunkCat.lua</source>
+        <source file="Lib/Characters/PunkDog.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PunkDog.lua</source>
+        <source file="Lib/Characters/PunkFox.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PunkFox.lua</source>
+        <source file="Lib/Characters/PunkFrog.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PunkFrog.lua</source>
+        <source file="Lib/Characters/PunkKoala.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PunkKoala.lua</source>
+        <source file="Lib/Characters/PunkOtter.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PunkOtter.lua</source>
+        <source file="Lib/Characters/PunkOwl.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PunkOwl.lua</source>
+        <source file="Lib/Characters/PunkPenguin.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PunkPenguin.lua</source>
+        <source file="Lib/Characters/PunkPig.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PunkPig.lua</source>
+        <source file="Lib/Characters/PunkRabbit.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PunkRabbit.lua</source>
+        <source file="Lib/Characters/PunkRaccoon.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PunkRaccoon.lua</source>
+        <source file="Lib/Characters/PunkRedPanda.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PunkRedPanda.lua</source>
+        <source file="Lib/Characters/PunkShark.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PunkShark.lua</source>
+        <source file="Lib/Characters/PunkTurtle.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/PunkTurtle.lua</source>
+        <source file="Lib/Characters/Rabbit.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/Rabbit.lua</source>
+        <source file="Lib/Characters/Raccoon.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/Raccoon.lua</source>
+        <source file="Lib/Characters/RedPanda.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/RedPanda.lua</source>
+        <source file="Lib/Characters/RoundBody.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/RoundBody.lua</source>
+        <source file="Lib/Characters/Shark.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/Shark.lua</source>
+        <source file="Lib/Characters/Turtle.lua">https://github.com/schapps/ReaperScripts/raw/2acceb0e5eb227bbb567982b8fa9e1dad4c81a1e/ReaBuddy/Lib/Characters/Turtle.lua</source>
       </version>
     </reapack>
   </category>
