@@ -124,6 +124,8 @@ A skin is one fur color, or a list of colors for each body part (ears, head, bod
 
 Built (`Lib/Shop.lua`, right-click > Shop and wardrobe). It's one window for buying and for dressing up, so it replaces the separate wardrobe. Clicking something owned puts it on straight away, and clicking an outfit piece that's on takes it off. Clicking something not owned tries it on in a live preview, with a button to get it. There are no timers or limited offers.
 
+Cards show at a glance where things stand (`LOOK` in `Lib/Shop.lua`): owned ones are plain with a green check, ones there are points enough for are gold with the price on a tag, and the rest are dimmed with a lock. A locked one is clear while it's being tried on.
+
 | What | Price | Notes |
 |---|---|---|
 | Buddies | 200 | The five bears are free, one per style |

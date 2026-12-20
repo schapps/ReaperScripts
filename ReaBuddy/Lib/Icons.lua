@@ -14,6 +14,8 @@ local ICONS = {
   settings = {"\u{f013}", 0xB4BAC2FF},   -- fa-gear
   night    = {"\u{f186}", 0xA3A8F5FF},   -- fa-moon
   close    = {"\u{f00d}", 0xB4BAC2FF},   -- fa-xmark
+  owned    = {"\u{f00c}", 0x93D08AFF},   -- fa-check
+  locked   = {"\u{f023}", 0x9AA0A8FF},   -- fa-lock
 }
 
 return function(ctx, ImGui, theme)

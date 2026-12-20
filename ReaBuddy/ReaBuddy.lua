@@ -1,6 +1,6 @@
 -- @description ReaBuddy
 -- @author Stephen Schappler
--- @version 0.10.17
+-- @version 0.10.18
 -- @about
 --   # ReaBuddy
 --
@@ -24,6 +24,7 @@
 --   [nomain] Lib/*.lua
 --   [nomain] Lib/Characters/*.lua
 -- @changelog
+--   12/19/26 v0.10.18 - Shop cards are easier to tell apart: a check on what you own, gold for what you can afford, and dimmed with a lock for the rest.
 --   12/17/26 v0.10.17 - Fixed a crash when hiding REAPER on a Mac (Cmd+H) with the buddy open.
 --   12/16/26 v0.10.16 - Settings has a Reactions tab, where every reaction can be turned off on its own.
 --   12/16/26 v0.10.16 - The synth sits a little lower, so paws land on the front of the keys.

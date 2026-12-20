@@ -13,6 +13,12 @@ local max, min, floor, abs = math.max, math.min, math.floor, math.abs
 local CARD_W, CARD_H, PIC_H, GAP = 128, 158, 108, 8
 local DOTS_H, DOT_R, DOT_STEP = 20, 6, 19   -- colors to pick from, under the rest of the card
 local PREVIEW_W = 250
+-- How a card looks: yours, not yours but there are points enough for it, and not yet
+local LOOK = {
+  yours  = {bg = 0x33363BFF, hot = 0x3E4248FF, name = 0xE6E6E6FF},
+  ready  = {bg = 0x40392AFF, hot = 0x4C4432FF, name = 0xF6EBD0FF, edge = 0xF3D37AB0},
+  locked = {bg = 0x26282BFF, hot = 0x2F3135FF, name = 0x8C9096FF, veil = 0x99},   -- the veil fades the picture
+}
 
 -- host: {
 --   characters, accessories, motion, progress, newdraw (a fresh Draw layer)
@@ -359,6 +365,12 @@ return function(ctx, ImGui, theme, host)
     return over
   end
 
+  local function look_of(item, mine)
+    if mine then return LOOK.yours end
+    local for_sale = not item.goal and not item.level
+    return for_sale and progress.data.points >= item.price and LOOK.ready or LOOK.locked
+  end
+
   local function card(item, now)
     local x, y = ImGui.GetCursorScreenPos(ctx)
     local h = item.kind == "wear" and CARD_H + DOTS_H or CARD_H   -- all the same in a tab
@@ -366,7 +378,10 @@ return function(ctx, ImGui, theme, host)
     if not ImGui.IsItemVisible(ctx) then return end
     local dl, hot = ImGui.GetWindowDrawList(ctx), ImGui.IsItemHovered(ctx)
     local mine, used = owned(item), in_use(item, now)
-    ImGui.DrawList_AddRectFilled(dl, x, y, x + CARD_W, y + h, hot and 0x3E4248FF or 0x33363BFF, 8)
+    local look = look_of(item, mine)
+    local bg = hot and look.hot or look.bg
+    ImGui.DrawList_AddRectFilled(dl, x, y, x + CARD_W, y + h, bg, 8)
+    if look.edge then ImGui.DrawList_AddRect(dl, x + 0.5, y + 0.5, x + CARD_W - 0.5, y + h - 0.5, look.edge, 8, 0, 1) end
     local color = item.colors and dots(dl, item, x, y, hot)
     if clicked then
       if color then host.dye(item.id, color.id) end   -- a new color for one that's on just changes it
@@ -381,20 +396,30 @@ return function(ctx, ImGui, theme, host)
     if color then ImGui.SetTooltip(ctx, color.name)
     elseif hot and mine and item.kind == "wear" and item.id then ImGui.SetTooltip(ctx, used and "Click to take it off" or "Click to put it on") end
     picture(dl, item, x + 4, y + 6, CARD_W - 8, PIC_H - 6, now)
+    if look.veil and selected ~= item then   -- clear while it's being tried on
+      ImGui.DrawList_AddRectFilled(dl, x + 3, y + 3, x + CARD_W - 3, y + PIC_H + 2, bg & 0xFFFFFF00 | look.veil, 6)
+    end
+    local badge = look == LOOK.locked and "locked" or look == LOOK.yours and (item.id and item.kind ~= "loadout") and "owned"
+    if badge then host.icons.draw(dl, badge, x + CARD_W - 7 - ImGui.GetFontSize(ctx) * 1.3, y + 7) end
     local function text(s, ty, color)
       local tw = ImGui.CalcTextSize(ctx, s)
       ImGui.DrawList_AddText(dl, x + (CARD_W - tw) / 2, ty, color, s)
     end
     local line = ImGui.GetTextLineHeight(ctx)
     local ty = y + PIC_H + 4
-    text(fit(item.name or item.look.name, CARD_W - 12), ty, 0xE6E6E6FF)
+    text(fit(item.name or item.look.name, CARD_W - 12), ty, look.name)
     if item.kind == "loadout" and not used then text(Characters[item.look.char].name, ty + line + 2, 0xA0A0A0FF)
     elseif used then text("In use", ty + line + 2, theme.GetAccentColor())
     elseif item.kind == "wear" and not item.id then   -- nothing to own
     elseif mine then text("Yours", ty + line + 2, 0xA0A0A0FF)
-    elseif item.goal then text(("%d of %d %s"):format(min(item.goal.goal, progress:progress(item.goal)), item.goal.goal, item.goal.unit), ty + line + 2, 0xA0A0A0FF)
-    elseif item.level then text(("Level %d present"):format(item.level), ty + line + 2, 0xA0A0A0FF)
-    else text(("%d points"):format(item.price), ty + line + 2, progress.data.points >= item.price and 0xF3D37AFF or 0xA0A0A0FF) end
+    elseif item.goal then text(("%d of %d %s"):format(min(item.goal.goal, progress:progress(item.goal)), item.goal.goal, item.goal.unit), ty + line + 2, look.name)
+    elseif item.level then text(("Level %d present"):format(item.level), ty + line + 2, look.name)
+    elseif look == LOOK.ready then   -- the price on a gold tag
+      local price = ("%d points"):format(item.price)
+      local half = ImGui.CalcTextSize(ctx, price) / 2 + 9
+      ImGui.DrawList_AddRectFilled(dl, x + CARD_W / 2 - half, ty + line + 1, x + CARD_W / 2 + half, ty + line * 2 + 4, 0xF3D37AFF, 8)
+      text(price, ty + line + 2, 0x2A2418FF)
+    else text(("%d points"):format(item.price), ty + line + 2, look.name) end
   end
 
   local function grid(list, now)
