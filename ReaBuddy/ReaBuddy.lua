@@ -1,6 +1,6 @@
 -- @description ReaBuddy
 -- @author Stephen Schappler
--- @version 0.10.22
+-- @version 0.10.23
 -- @about
 --   # ReaBuddy
 --
@@ -24,6 +24,7 @@
 --   [nomain] Lib/*.lua
 --   [nomain] Lib/Characters/*.lua
 -- @changelog
+--   12/19/26 v0.10.23 - Added ten golden accessories to earn, like a floppy disk on a chain for 1000 saves, and a crown for collecting all the rest.
 --   12/19/26 v0.10.22 - Saving a project with unsaved changes earns 2 points, up to 40 a day.
 --   12/19/26 v0.10.21 - After a long render, your buddy holds up a paw. Click it for a high five.
 --   12/19/26 v0.10.20 - Wiggle the cursor beside your buddy and now and then it takes a swipe at it.
@@ -203,6 +204,7 @@ local dev_knob                -- {value, up, time}: pretend an FX parameter is b
 local dev_zoom                -- {doublings, time}: pretend the arrange view is being zoomed
 local dev_clip = false        -- pretend the master clips, once
 local midi_seen               -- the newest MIDI input event already looked at
+local edit_t = -1             -- when an edit last counted toward the golden scissors
 local note_t = -1             -- when the last floating note went up
 local drawn = {pose = {}}     -- what the last full drawing showed, for reusing it
 local redraws = 0
@@ -279,6 +281,7 @@ local function pet(where)   -- see touch in Characters.lua
   goodnight = nil   -- still awake after all
   buddy:petted(where)
   progress:earn("pet", os.time())
+  progress:count("pets", 1)
   local h = char.hearts
   if where == "nose" then expressions:hearts(8, h.y, 0, 1, 0.8)   -- once it's over the surprise
   elseif where == "ear_l" or where == "ear_r" then expressions:hearts(18, h.y, where == "ear_l" and -38 or 38)
@@ -299,6 +302,7 @@ local function high_five()
   perform("five")
   expressions:smack(char.hands.up[3] + 6, char.hands.up[4] - 2)
   progress:earn("pet", os.time())
+  progress:count("fives", 1)
 end
 
 local function say(text, length) bubble = {text = text, t = 0, length = length or 4} end
@@ -755,8 +759,10 @@ local function frame(dt)
   local hour = dev_hour or date.hour + date.min / 60
   progress:together(os.time())
   if event.rendered then progress:earn("render", os.time()); progress:count("renders", 1) end
-  if event.saved then progress:earn("save", os.time()) end   -- only if there was something to save: see Session.lua
+  if event.saved then progress:earn("save", os.time()); progress:count("saves", 1) end   -- only if there was something to save: see Session.lua
   if event.recorded and event.recorded > 5 then progress:earn("record", os.time()); progress:count("recorded", event.recorded) end
+  if event.marked then progress:count("marks", 1) end
+  if event.edited and now - edit_t >= 1 then progress:count("edits", 1); edit_t = now end   -- at most one a second, so a script can't rush it
   progress:update(dt, now, {change = reaper.GetProjectStateChangeCount(0), cursor = reaper.GetCursorPosition(),
                             playing = play & 1 == 1, recording = recording,
                             late = Rest.past(hour, prefs.bedtime) and os.time() or nil})
@@ -836,6 +842,7 @@ local function frame(dt)
   if act.rested then rest:reminded(os.time()) end
   if act.bell == "focus" then
     local round = timer.round
+    progress:count("rounds", 1)
     next_phase()
     say(("Round %d done!\nTime for a %d minute break"):format(round, timer.length // 60), 7)
   elseif act.bell == "break" then

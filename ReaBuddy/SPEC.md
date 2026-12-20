@@ -121,7 +121,9 @@ A skin is one fur color, or a list of colors for each body part (ears, head, bod
 - Face: mustache
 - Background: studio, campsite, forest field recording, night sky
 
-**Milestones** (built, `MILESTONES` in `Lib/Progress.lua`) give four accessories that aren't sold: golden headphones for 100 renders, golden tape reels for 10 hours of recording, a miner's helmet for working past bedtime on 10 nights, and a birthday cake after a year. The shop shows what to do and how far along it is, and each arrives as a present to open. Late nights count even when the sleepy behavior is turned off.
+**Milestones** (built, `MILESTONES` in `Lib/Progress.lua`) give accessories that aren't sold: golden headphones for 100 renders, golden tape reels for 10 hours of recording, a miner's helmet for working past bedtime on 10 nights, a golden floppy disk on a chain for 1000 saves, a birthday cake after a year, and the golden ones below. A save counts if the project had unsaved changes, past the daily limit on points too, from 0.10.23 on. The shop shows what to do and how far along it is, and each arrives as a present to open. Late nights count even when the sleepy behavior is turned off.
+
+**Golden ones** (agreed 2026-12-19) are a section of their own at the end of each tab. Besides the headphones, reels and floppy: shades for 100 active hours, an hourglass for 100 focus rounds, a flag for 1000 markers or regions, scissors for 5000 edits, a paw medallion for 1000 pets, a glove for 50 high fives, a bow tie for owning 50 accessories, wings for friendship level 20, and a crown for all the others. Anything with an id starting `gold_` counts toward the crown, so adding another one raises its goal; whoever has the crown keeps it. No streaks. A golden microphone for recordings, a keytar for MIDI notes and a clapperboard for an hour-long render were ideas for later.
 
 **Held items** are in the right paw (drumsticks in both). They're put away while the paw is needed: tool props, petting, sleeping, putting headphones on, and clips that aren't in `KEEPS_HELD` in `Lib/Motion.lua`.
 

@@ -332,15 +332,29 @@ notes or clap, and picks it up again afterward.
 
 #### Earned accessories
 
-Four accessories can't be bought. They arrive as presents, and the shop shows how far
-along you are:
+These accessories can't be bought. They arrive as presents, and the shop shows how far
+along you are. The golden ones have their own section at the end of each tab.
 
 | Present | For |
 | --- | --- |
 | **Golden headphones** | 100 finished renders |
 | **Golden tape reels** | 10 hours of recording |
 | **Miner's helmet** | Working past bedtime on 10 nights |
+| **Golden floppy disk** | Saving 1000 times, in any project |
+| **Golden shades** | 100 active hours together |
+| **Golden hourglass** | 100 finished focus rounds |
+| **Golden flag** | Adding 1000 markers or regions |
+| **Golden scissors** | 5000 edits |
+| **Golden paw medallion** | Petting your buddy 1000 times |
+| **Golden glove** | 50 high fives |
+| **Golden bow tie** | Owning 50 accessories |
+| **Golden wings** | Reaching friendship level 20 |
+| **Golden crown** | Getting all the other golden ones |
 | **Birthday cake** | A year together |
+
+- **Saves** count when the project has unsaved changes.
+- **Markers, regions and edits:** several at once, like from a script, count as one.
+- **Focus rounds** count when they run out, not when you skip to the break.
 
 ### Skins
 

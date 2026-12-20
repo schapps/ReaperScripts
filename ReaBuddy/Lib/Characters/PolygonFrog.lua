@@ -18,7 +18,7 @@ return {
     for q = -1, 1, 2 do t:ellipse(q * 5, 4, 2.3, 2, c.line) end
   end,
   ear_hit = {33, -40, 21, 21},
-  fit = {cap = {-4, -1, 0.5}, head = {0, 5, 0.6}, behind = {0, -2, 0.9}, hats = {red_braids = {0, -4, 1.75, behind = true}, spiky_hair = {0, -21, 1.5, behind = true}, beanie = {0, 5}, party = {0, 6}, windscreen = {0, 4}, crown = {0, 6}, beret = {0, 10}, chef = {0, 8}, frog_hat = {0, 9}, side_cap = {0, 10, 1.25}, pirate = {0, 5, 1.25}, pumpkin = {0, 6}, santa = {0, 5, 1.25}, race_helmet = {0, 8}, boppers = {0, 4}, antlers = {0, 3}, bunny_ears = {0, 3}, tricorne = {0, -12}}, cans = 66, cans_arch = 62, halo = 20, mask = 30},
+  fit = {cap = {-4, -1, 0.5}, head = {0, 5, 0.6}, behind = {0, -2, 0.9}, hats = {red_braids = {0, -4, 1.75, behind = true}, spiky_hair = {0, -21, 1.5, behind = true}, beanie = {0, 5}, party = {0, 6}, windscreen = {0, 4}, crown = {0, 6}, gold_crown = {0, 6}, beret = {0, 10}, chef = {0, 8}, frog_hat = {0, 9}, side_cap = {0, 10, 1.25}, pirate = {0, 5, 1.25}, pumpkin = {0, 6}, santa = {0, 5, 1.25}, race_helmet = {0, 8}, boppers = {0, 4}, antlers = {0, 3}, bunny_ears = {0, 3}, tricorne = {0, -12}}, cans = 66, cans_arch = 62, halo = 20, mask = 30},
   hands = {peer = {-33, -33, 46, -126}},
   top_y = -182,
 }

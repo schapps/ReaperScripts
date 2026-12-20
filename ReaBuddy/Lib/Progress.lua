@@ -30,13 +30,29 @@ P.REWARDS = {
   [3] = {id = "skin:rainbow", name = "Rainbow fur"},
 }
 
--- Presents for things done along the way. goal is in the units of P:progress.
+-- Presents for things done along the way. goal is in the units of P:progress. The
+-- golden ones (wear:gold_...) count toward the golden crown.
 P.MILESTONES = {
   {id = "wear:gold_cans", name = "Golden headphones", stat = "renders", goal = 100, unit = "renders", hint = "Finish 100 renders", thanks = "For 100 renders"},
   {id = "wear:gold_reels", name = "Golden tape reels", stat = "recorded", goal = 10, unit = "hours", hint = "Record for 10 hours", thanks = "For 10 hours of recording"},
   {id = "wear:miner", name = "Miner's helmet", stat = "nights", goal = 10, unit = "nights", hint = "Work late 10 nights", thanks = "For 10 late nights"},
+  {id = "wear:gold_floppy", name = "Golden floppy disk", stat = "saves", goal = 1000, unit = "saves", hint = "Save your work 1000 times", thanks = "For 1000 saves"},
+  {id = "wear:gold_shades", name = "Golden shades", stat = "minutes", goal = 100, unit = "hours", hint = "Work together for 100 hours", thanks = "For 100 hours together"},
+  {id = "wear:gold_hourglass", name = "Golden hourglass", stat = "rounds", goal = 100, unit = "rounds", hint = "Finish 100 focus rounds", thanks = "For 100 focus rounds"},
+  {id = "wear:gold_flag", name = "Golden flag", stat = "marks", goal = 1000, unit = "added", hint = "Add 1000 markers or regions", thanks = "For 1000 markers and regions"},
+  {id = "wear:gold_scissors", name = "Golden scissors", stat = "edits", goal = 5000, unit = "edits", hint = "Make 5000 edits", thanks = "For 5000 edits"},
+  {id = "wear:gold_paw", name = "Golden paw medallion", stat = "pets", goal = 1000, unit = "pets", hint = "Pet your buddy 1000 times", thanks = "For 1000 pets"},
+  {id = "wear:gold_glove", name = "Golden glove", stat = "fives", goal = 50, unit = "high fives", hint = "Give 50 high fives", thanks = "For 50 high fives"},
+  {id = "wear:gold_bowtie", name = "Golden bow tie", stat = "wardrobe", goal = 50, unit = "owned", hint = "Own 50 accessories", thanks = "For owning 50 accessories"},
+  {id = "wear:gold_wings", name = "Golden wings", stat = "level", goal = 20, unit = "levels", hint = "Reach friendship level 20", thanks = "For friendship level 20"},
   {id = "wear:cake", name = "Birthday cake", stat = "days", goal = 365, unit = "days", hint = "A year together", thanks = "For a year together"},
 }
+
+-- The last one: for having all the other golden ones
+local golden = {}
+for _, m in ipairs(P.MILESTONES) do if m.id:find("^wear:gold_") then golden[#golden + 1] = m.id end end
+P.MILESTONES[#P.MILESTONES + 1] = {id = "wear:gold_crown", name = "Golden crown", stat = "golden", goal = #golden, unit = "golden items",
+  hint = "Get every other golden item", thanks = "You have everything golden!"}
 
 -- Friendship needed to get from this level to the next
 local function cost(level) return 60 + 30 * (level - 1) end
@@ -164,7 +180,8 @@ function P:earn(what, clock)
   return n
 end
 
--- Adds to a lifetime total: "renders", "recorded" (seconds) or "nights"
+-- Adds to a lifetime total: "renders", "saves", "recorded" (seconds), "nights", "minutes"
+-- (active ones), "rounds" (of the focus timer), "marks" (markers and regions), "edits", "pets" or "fives"
 function P:count(what, n)
   local c = self.data.count
   c[what] = (c[what] or 0) + n
@@ -181,7 +198,17 @@ end
 function P:progress(m)
   local d = self.data
   if m.stat == "days" then return d.first and math.max(0, ((self.clock or d.first) - d.first) // 86400) or 0 end
-  return (d.count[m.stat] or 0) // (m.stat == "recorded" and 3600 or 1)
+  if m.stat == "level" then return self.level end
+  if m.stat == "wardrobe" then
+    local n = 0
+    for id in pairs(d.unlocked) do if id:find("^wear:") then n = n + 1 end end
+    return n
+  elseif m.stat == "golden" then
+    local n = 0
+    for _, id in ipairs(golden) do if d.unlocked[id] then n = n + 1 end end
+    return n
+  end
+  return (d.count[m.stat] or 0) // (m.stat == "recorded" and 3600 or m.stat == "minutes" and 60 or 1)
 end
 
 function P.milestone(id)
@@ -201,6 +228,7 @@ function P:update(dt, now, i)
     if self.active >= 60 then
       self.active = self.active - 60
       self:add(1)
+      self:count("minutes", 1)
       if i.late then   -- counts once a night
         local night = os.date("%Y-%m-%d", i.late - DAY_STARTS)
         if self.data.night ~= night then self.data.night = night; self:count("nights", 1) end

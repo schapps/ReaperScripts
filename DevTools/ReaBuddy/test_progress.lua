@@ -57,6 +57,7 @@ do -- milestones
   q:unlock('wear:gold_cans'); is('opened once',next_id(),nil)
   q:count('recorded',35999); is('just under 10 hours',next_id(),nil); is('whole hours',q:progress(P.milestone('wear:gold_reels')),9)
   q:count('recorded',1.5); is('10 hours',next_id(),'wear:gold_reels'); q:unlock('wear:gold_reels')
+  q:count('saves',999); is('999 saves',next_id(),nil); q:count('saves',1); is('1000 saves',next_id(),'wear:gold_floppy'); q:unlock('wear:gold_floppy')
   local late=os.time{year=2026,month=12,day=12,hour=23}
   local function work(clk,t0) for s=1,180 do q:update(1,t0+s,{change=t0+s,cursor=0,late=clk}) end end
   work(late,1e6); is('a late night',q.data.count.nights,1); work(late+3*3600,2e6); is('same night, 2 am',q.data.count.nights,1)
@@ -66,6 +67,24 @@ do -- milestones
   is('earned ones cost nothing',q.data.points>=at,true)
   for _,m in ipairs(P.MILESTONES) do is('complete '..m.id,m.name~=nil and m.hint~=nil and m.thanks~=nil,true) end
   for _,e in ipairs{'','.bak'} do os.remove(path..e) end; r.dirty=true; r:save()
+end
+do -- golden ones, and the crown for having them all
+  local file=os.tmpname(); os.remove(file); local q=P.new(file,0)
+  local function next_id() local m=q:present(); return m and m.id end
+  local golden={'gold_cans','gold_reels','gold_floppy'}
+  for _,m in ipairs{{'minutes',5999,'gold_shades'},{'rounds',99,'gold_hourglass'},{'marks',999,'gold_flag'},{'edits',4999,'gold_scissors'},{'pets',999,'gold_paw'},{'fives',49,'gold_glove'}} do
+    q:count(m[1],m[2]); is('not yet: '..m[3],next_id(),nil); q:count(m[1],1); is('earned: '..m[3],next_id(),'wear:'..m[3]); q:unlock('wear:'..m[3]); golden[#golden+1]=m[3]
+  end
+  for k=1,43 do q.data.unlocked['wear:x'..k]=true end; q.data.unlocked['char:fox']=true
+  is('49 accessories',q:progress(P.milestone('wear:gold_bowtie')),49); is('not yet: bow tie',next_id(),nil)
+  q.data.unlocked['wear:x44']=true; is('50 accessories',next_id(),'wear:gold_bowtie'); q:unlock('wear:gold_bowtie')
+  q:unlock('skin:rainbow'); local need=0; for l=1,19 do need=need+60+30*(l-1) end
+  q:add(need-1); is('level 19',q.level,19); is('not yet: wings',next_id(),nil); q:add(1); is('level 20',next_id(),'wear:gold_wings'); q:unlock('wear:gold_wings')
+  for k=1,3 do is('no crown yet '..k,next_id(),nil); q:unlock('wear:'..golden[k]) end
+  local crown=P.milestone('wear:gold_crown'); is('all of them',q:progress(crown),crown.goal); is('how many',crown.goal,11); is('crown',next_id(),'wear:gold_crown')
+  q:unlock('wear:gold_crown'); is('nothing left',next_id(),nil); is('reloaded',P.new(file,0):progress(P.milestone('wear:gold_shades')),100)
+  for s=0,180 do q:update(1,s,{change=s,cursor=0}) end; is('active minutes count',q.data.count.minutes,6003)
+  for _,e in ipairs{'','.bak'} do os.remove(file..e) end
 end
 do -- loadouts
   local path=os.tmpname(); os.remove(path); local q=P.new(path,0)
@@ -102,6 +121,7 @@ do -- every accessory is either sold or earned, with its own id
   end end
   is('no such color',A.dyed('bowtie','plaid'),'bowtie'); is('only the one',A.dyed('crown','red'),'crown'); is('never picked',A.dyed('bowtie',''),'bowtie'); is('headphones in color keep the hair',A.hides_hair{head='cans.blue'},false)
   for _,id in ipairs{'cans','gold_cans'} do is(id..' keeps the hair',A.hides_hair{head=id},false) end
+  local last; for _,a in ipairs(A.list) do is('golden ones last: '..a.id,last=='Golden' and a.group~='Golden',false); last=a.group end
   for _,m in ipairs(P.MILESTONES) do is('exists: '..m.id,seen[m.id:sub(6)],true) end
 end
 r:add(1); r:save(); is('saves after recovery',P.new(path,0).data.friendship,p.data.friendship+1)

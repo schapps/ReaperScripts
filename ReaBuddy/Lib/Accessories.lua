@@ -45,6 +45,7 @@ local A = {}
 A.SLOTS = {"head", "eyes", "neck", "back", "hand"}
 
 local GOLD, INK = 0xF3C14BFF, 0x33241FFF
+local GOLD_EDGE, GOLD_SHINE = 0x8A6018FF, 0xFFE9A8FF   -- for things that are all gold
 
 local function mix(a, b, t)
   local out = 0
@@ -256,6 +257,26 @@ end
 -- How far wings are lifted: they flap in the air and breathe on the ground
 local function flapping(p) return p.y < -2 and sin(p.y * 0.35) * 0.35 or 0.04 * p.breath end
 
+-- A heavy gold chain around the neck, and the loop a medallion hangs from
+local function gold_chain(D)
+  for pass = 0, 1 do   -- a heavy chain: every other link is edge on, through its neighbors
+    for i = -6, 6 do
+      if i % 2 == pass then
+        D.push()
+        D.translate(i * 5.2, 17 - i * i * 0.47)
+        D.rotate(math.atan(-i * 0.18))
+        if pass == 0 then D.ellipse(0, 0, 5, 3.7, GOLD, GOLD_EDGE, 1.5); D.ellipse(0, 0, 2.2, 1.1, GOLD_EDGE)
+        else D.ellipse(0, 0, 4.2, 1.9, GOLD_SHINE, GOLD_EDGE, 1.2) end
+        D.pop()
+      end
+    end
+  end
+end
+local function gold_loop(D)
+  D.ellipse(0, 2, 3.4, 3.8, nil, GOLD_EDGE, 3.6)
+  D.ellipse(0, 2, 3.4, 3.8, nil, GOLD, 1.6)
+end
+
 A.list = {
   {id = "beanie", name = "Beanie", slot = "head", price = 40,
     colors = shades({id = "teal", name = "Teal", fill = 0x4C8DA6FF, edge = 0x35687CFF}, "red", "yellow", "green", "purple", "black"), draw = function(D, p, fit, c)
@@ -457,7 +478,7 @@ A.list = {
     D.ellipse(0, -15, 10, 10, 0x59626BFF, 0x2F363CFF, 1.6)
     D.ellipse(0, -15, 6.8, 6.8, p.doze < 0.5 and 0xFFF9D8FF or 0xA9A78EFF)
   end},
-  {id = "gold_cans", name = "Golden headphones", slot = "head", cans = true, icon = {0, -22}, draw = function(D, p, fit)
+  {id = "gold_cans", name = "Golden headphones", slot = "head", group = "Golden", cans = true, icon = {0, -22}, draw = function(D, p, fit)
     headphones(D, fit, 0xD9A02EFF, 0xFFF0B8FF, 0xF6C94FFF, 0x6B4A12FF, p, function(q) D.shape(star(q, 0, 5.5, 0.5), 0xFFF6D0FF, nil, nil, true) end)
   end},
 
@@ -717,6 +738,21 @@ A.list = {
     D.ellipse(0, 22.5, 5.4, 5.8, 0xFFF9F2FF, 0xB8A99CFF, 1.3)
     D.ellipse(-1.7, 20.8, 1.6, 1.6, 0xFFFFFFFF)
   end},
+  {id = "gold_floppy", name = "Golden floppy disk", slot = "neck", group = "Golden", icon = {0, -10}, draw = function(D, p)
+    local EDGE, SHINE = GOLD_EDGE, GOLD_SHINE
+    gold_chain(D)
+    D.translate(0, 19)
+    D.rotate(-p.lean - p.head_tilt * 0.5)
+    gold_loop(D)
+    D.translate(0, 5)
+    D.shape({-15, 0, 11, 0, 15, 4, 15, 29, -15, 29}, GOLD, EDGE, 1.9)
+    D.line({-13, 27, -13, 2, 10, 2}, SHINE, 1.3)
+    box(D, -8, 0.8, 16, 9.4, 0xFFF3C4FF, EDGE, 1.2)   -- the shutter, and its window
+    box(D, 2, 2.6, 3.6, 5.8, EDGE)
+    box(D, -10.5, 14.5, 21, 13.6, 0xFFF8E0FF, EDGE, 1.2)   -- the label
+    D.line({-7.5, 18.8, 7.5, 18.8}, 0xC99A34FF, 1.5)
+    D.line({-7.5, 23, 3.5, 23}, 0xC99A34FF, 1.5)
+  end},
 
   {id = "cape", name = "Hero cape", slot = "back", price = 110,
     colors = shades({id = "red", name = "Red", fill = 0xC9404CFF, edge = 0x8F2635FF, light = 0xDD5A62FF}, "yellow", "green", "blue", "purple", "black"), draw = function(D, p, fit, c)
@@ -846,7 +882,7 @@ A.list = {
       D.pop()
     end
   end},
-  {id = "gold_reels", name = "Golden tape reels", slot = "back", icon = {0, 18}, draw = function(D, p)
+  {id = "gold_reels", name = "Golden tape reels", slot = "back", group = "Golden", icon = {0, 18}, draw = function(D, p)
     D.curve(-60, -28, 0, 8, 60, -28, 0x5A3A22FF, 4)   -- the tape between them
     for q = -1, 1, 2 do
       D.push()
@@ -1994,7 +2030,157 @@ A.list = {
     D.push(); D.translate(0, 6); D.scale(0.7); D.shape(HEART, 0xFFFFFFE0, nil, nil, true); D.pop()
     D.curve(-11, -4, -12, 6, -7, 13, 0xFFFFFFB0, 2.4)
   end},
+
+  {id = "gold_bowtie", name = "Golden bow tie", slot = "neck", group = "Golden", draw = function(D, p)
+    D.translate(0, 11)
+    for q = -1, 1, 2 do
+      D.blob({0, -3, q * 13, -12.5, q * 25, -12, q * 23, 0, q * 25, 12, q * 13, 12.5, 0, 3}, GOLD, GOLD_EDGE, 1.9)
+      D.line({q * 8, -1.5, q * 17, -5.5}, GOLD_EDGE, 1.5)   -- folds, and the light on the satin
+      D.line({q * 8, 1.5, q * 17, 5.5}, GOLD_EDGE, 1.5)
+      D.curve(q * 13, -9.6, q * 18, -10.6, q * 22.4, -9.4, GOLD_SHINE, 2)
+    end
+    D.ellipse(0, 0, 6, 6.8, 0xFFDC7AFF, GOLD_EDGE, 1.8)
+    D.ellipse(-1.8, -2.3, 1.8, 1.8, 0xFFFFFFFF)
+    D.shape(star(19.5, -9, 5 * (1 + p.breath * 0.1), 0.3), 0xFFFFFFFF, nil, nil, true)
+  end},
+  {id = "gold_paw", name = "Golden paw medallion", slot = "neck", group = "Golden", icon = {0, -10}, draw = function(D, p)
+    gold_chain(D)
+    D.translate(0, 19)
+    D.rotate(-p.lean - p.head_tilt * 0.5)
+    gold_loop(D)
+    D.translate(0, 19)
+    D.ellipse(0, 0, 15.5, 15.5, GOLD, GOLD_EDGE, 2)
+    D.ellipse(0, 0, 12.6, 12.6, 0xFFDC7AFF, GOLD_SHINE, 1.2)
+    D.blob({0, -1.5, 5, 1.5, 6, 6, 2.5, 7.6, 0, 6.8, -2.5, 7.6, -6, 6, -5, 1.5}, GOLD_EDGE)
+    for q = -1.5, 1.5 do D.ellipse(q * 4.6, -5.8 + q * q * 1.5, 2.1, 2.7, GOLD_EDGE) end
+  end},
+  {id = "gold_shades", name = "Golden shades", slot = "eyes", group = "Golden", draw = function(D, p, fit)
+    local gap, r = fit.eyes[1], fit.eyes[2]
+    for q = -1, 1, 2 do   -- mirrored lenses, in aviator frames
+      local x = q * gap
+      local o = q * r   -- toward the ear
+      D.blob({x - o * 1.05, -r * 0.8, x + o * 1.2, -r * 0.85, x + o * 1.2, r * 0.15, x + o * 0.6, r * 1.05, x - o * 0.35, r * 0.95, x - o * 1.0, r * 0.1}, 0xC98A1EFF, GOLD_EDGE, 5)
+      D.blob({x - o * 1.05, -r * 0.8, x + o * 1.2, -r * 0.85, x + o * 1.2, r * 0.15, x + o * 0.6, r * 1.05, x - o * 0.35, r * 0.95, x - o * 1.0, r * 0.1}, nil, 0xFFD665FF, 2.4)
+      D.line({x - r * 0.6, r * 0.35, x + r * 0.15, -r * 0.55}, 0xFFF3C4D0, 5)
+      D.line({x + r * 0.05, r * 0.5, x + r * 0.6, -r * 0.2}, 0xFFF3C4A0, 2.2)
+    end
+    D.curve(-gap + r * 0.9, -r * 0.75, 0, -r * 1.05, gap - r * 0.9, -r * 0.75, GOLD_EDGE, 4.4)   -- the double bridge
+    D.curve(-gap + r * 0.9, -r * 0.75, 0, -r * 1.05, gap - r * 0.9, -r * 0.75, 0xFFD665FF, 2.2)
+    glasses(D, gap, r * 1.1, 0xFFD665FF, 3)
+  end},
+  {id = "gold_wings", name = "Golden wings", slot = "back", group = "Golden", icon = {0, 21, 0.85}, draw = function(D, p)
+    local flap = flapping(p)
+    for q = -1, 1, 2 do
+      D.push()
+      D.translate(q * 26, -62)
+      D.scale(q, 1)
+      D.rotate(-0.1 - flap)
+      for layer = 1, 2 do   -- long feathers, then short ones over them
+        local n, long = layer == 1 and 6 or 4, layer == 1 and 1 or 0.6
+        for i = n, 0, -1 do
+          local k = i / n   -- 0 at the top, 1 at the bottom
+          local l = (80 - 38 * k) * long
+          D.push()
+          D.translate(8 - 4 * k, -6 + 16 * k)
+          D.rotate(-0.72 + 1.25 * k)
+          D.blob({0, -5, l * 0.55, -7.5, l * 0.92, -5, l, 1, l * 0.85, 5.5, l * 0.5, 6.5, 0, 5}, layer == 1 and GOLD or 0xFFDC7AFF, GOLD_EDGE, 1.7)
+          D.line({l * 0.45, -0.5, l * 0.86, -0.5}, layer == 1 and GOLD_SHINE or 0xFFF8E0FF, 1.5)
+          D.pop()
+        end
+      end
+      D.pop()
+    end
+  end},
+  {id = "gold_flag", name = "Golden flag", slot = "back", group = "Golden", icon = {-74, 46, 0.9}, draw = function(D, p)
+    D.translate(40, -24)
+    D.rotate(0.21 - p.lean * 0.4)
+    D.line({0, 6, 0, -144}, GOLD_EDGE, 6)
+    D.line({0, 6, 0, -144}, 0xFFDC7AFF, 3.2)
+    local function wave(x) return sin(x * 0.13 + p.lean * 9 + p.y * 0.1) * 2.6 * x / 44 + p.breath * x / 60 end
+    local pts = {}   -- it waves more the further it is from the pole
+    for x = 1, 37, 6 do pts[#pts + 1] = x; pts[#pts + 1] = -140 + wave(x) end
+    pts[#pts + 1] = 29; pts[#pts + 1] = -124 + wave(29)   -- the notch
+    for x = 37, 1, -6 do pts[#pts + 1] = x; pts[#pts + 1] = -108 + wave(x) end
+    D.shape(pts, GOLD, GOLD_EDGE, 2)
+    D.line({4, -136 + wave(4), 18, -136 + wave(18), 31, -136 + wave(31)}, GOLD_SHINE, 2)
+    D.shape(star(14, -123 + wave(14), 7.5, 0.48), 0xFFF8E0FF, GOLD_EDGE, 1.1, true)
+    D.ellipse(0, -147, 5, 5, 0xFFDC7AFF, GOLD_EDGE, 1.7)
+  end},
+  {id = "gold_scissors", name = "Golden scissors", slot = "hand", group = "Golden", icon = {0, -2}, draw = function(D, p)
+    D.rotate(0.22 - p.lean * 0.5)
+    D.translate(0, -15)   -- the screw. Held by the handles
+    local open = 0.2 + 0.05 * p.breath + 0.25 * p.level * abs(sin(p.roll * 2))   -- snips along with playback
+    for q = -1, 1, 2 do
+      D.push()
+      D.scale(q, 1)
+      D.rotate(open)
+      D.shape({-3, 3, -3.2, -7, -0.4, -42, 3.4, -9, 3, 3}, q < 0 and 0xE3A92FFF or 0xFFDC7AFF, GOLD_EDGE, 1.4)
+      D.line({0.6, -9, 0.2, -32}, GOLD_SHINE, 1.2)
+      D.line({0, 2, -5, 10}, GOLD_EDGE, 6.4)
+      D.line({0, 2, -5, 10}, GOLD, 4)
+      D.ellipse(-8.5, 17, 7, 8.4, nil, GOLD_EDGE, 6.2)
+      D.ellipse(-8.5, 17, 7, 8.4, nil, GOLD, 3.8)
+      D.pop()
+    end
+    D.ellipse(0, 0, 2.6, 2.6, 0xFFF8E0FF, GOLD_EDGE, 1.2)
+  end},
+  {id = "gold_hourglass", name = "Golden hourglass", slot = "hand", group = "Golden", icon = {0, -9, 0.95}, draw = function(D, p)
+    D.rotate(0.12 - p.lean * 0.5)
+    D.translate(0, -10)
+    for q = -1, 1, 2 do D.line({q * 14.5, -24, q * 14.5, 24}, GOLD_EDGE, 5); D.line({q * 14.5, -24, q * 14.5, 24}, GOLD, 2.6) end
+    for q = -1, 1, 2 do D.blob({-2, 0, -9, q * 8, -11.5, q * 16, -10.5, q * 23, 10.5, q * 23, 11.5, q * 16, 9, q * 8, 2, 0}, 0xE4F4FFD8, 0x9FB4C4FF, 1.3) end
+    D.blob({-7.5, -11, 0, -9.5, 7.5, -11, 4.6, -5, 1, 0, -1, 0, -4.6, -5}, 0xFFC22EFF)   -- golden sand, still running
+    D.line({0, -2, 0, 20}, 0xFFC22EFF, 1.6)
+    D.blob({-9.6, 21.5, -8, 15, 0, 10.5, 8, 15, 9.6, 21.5}, 0xFFC22EFF)
+    D.line({-7.6, -19, -8, -14}, 0xFFFFFFFF, 2)
+    for q = -1, 1, 2 do
+      box(D, -19, q * 26 - 4, 38, 8, GOLD, GOLD_EDGE, 1.8)
+      D.line({-16, q * 26 - 1.6, 13, q * 26 - 1.6}, GOLD_SHINE, 1.6)
+    end
+  end},
+  {id = "gold_glove", name = "Golden glove", slot = "hand", group = "Golden", icon = {0, 8, 0.9}, draw = function(D, p)
+    D.rotate(0.16 - p.lean * 0.6 + sin(p.roll * 2) * 0.14 * p.level)   -- cheers along with playback
+    local function finger(x, y, x1, y1, w)
+      D.line({x, y, x1, y1}, GOLD_EDGE, w + 3.6); D.ellipse(x1, y1, w / 2 + 1.8, w / 2 + 1.8, GOLD_EDGE)
+      D.line({x, y, x1, y1}, GOLD, w); D.ellipse(x1, y1, w / 2, w / 2, GOLD)
+    end
+    for i, f in ipairs({{-11, -50}, {-4, -56}, {4, -56}, {11.5, -49}}) do finger((i - 2.5) * 6.4, -28, f[1] * 1.25, f[2], 8.6) end
+    finger(-10, -18, -23, -31, 8.6)   -- the thumb
+    D.blob({-14, -30, 0, -34, 14, -30, 15, -16, 9, -4, -9, -4, -15, -16}, GOLD, GOLD_EDGE, 1.8)
+    for i = 1, 4 do D.line({(i - 2.5) * 6.4, -27, (i - 2.5) * 6.8, -36}, GOLD, 8.4) end   -- no line where the fingers start
+    D.line({-11, -19, -16, -24}, GOLD, 8)
+    D.shape(star(0, -19, 8.5, 0.48), 0xFFF8E0FF, GOLD_EDGE, 1.2, true)
+    for i, f in ipairs({{-11, -50}, {-4, -56}, {4, -56}, {11.5, -49}}) do D.line({f[1] * 1.25 - 1.6, f[2], f[1] * 1.2 - 1.6, f[2] + 8}, GOLD_SHINE, 1.8) end
+    box(D, -11.5, -6, 23, 10, 0xFFDC7AFF, GOLD_EDGE, 1.8)   -- the cuff
+  end},
+  {id = "gold_crown", name = "Golden crown", slot = "head", group = "Golden", turns = true, icon = {0, 9, 0.9}, draw = function(D, p)
+    -- Taller than the one that's sold, with jewels on every point and a twinkle
+    local TIPS = {{-34, -30}, {-18, -42}, {0, -48}, {18, -42}, {34, -30}}
+    D.blob({-26, -2, -20, -22, 0, -28, 20, -22, 26, -2, 0, -6}, 0xB03A48FF, 0x7A2432FF, 1.6)   -- velvet, inside
+    D.shape({-27, 7, TIPS[1][1], TIPS[1][2], -19, -16, TIPS[2][1], TIPS[2][2], -8, -19, TIPS[3][1], TIPS[3][2], 8, -19,
+      TIPS[4][1], TIPS[4][2], 19, -16, TIPS[5][1], TIPS[5][2], 27, 7}, GOLD, GOLD_EDGE, 2.2)
+    D.line({-27, -13, -23.5, -2}, GOLD_SHINE, 2.2)
+    D.line({-14, -28, -12, -13}, GOLD_SHINE, 2)
+    D.shape({-28, -3, 28, -3, 27, 8, -27, 8}, 0xFFDC7AFF, GOLD_EDGE, 2)
+    D.line({-25.5, -0.6, 25.5, -0.6}, 0xFFF8E0FF, 1.5)
+    for i = -2, 2 do
+      local col = i == 0 and 0xE8475BFF or i % 2 == 0 and 0x4FB0F0FF or 0x57C785FF
+      D.ellipse(i * 10.6, 3, i == 0 and 4.2 or 3.2, 3.2, col, GOLD_EDGE, 1.2)
+    end
+    for i, t in ipairs(TIPS) do D.ellipse(t[1], t[2], i == 3 and 5.2 or 4, i == 3 and 5.2 or 4, i == 3 and 0xE8475BFF or 0xFFF3C4FF, GOLD_EDGE, 1.6) end
+    for i, s in ipairs({{-24, -38, 8}, {12, -54, 7}, {29, -14, 7.5}, {-5, -15, 6}}) do   -- one sparkle after another
+      local k = max(0, cos(p.turn * 2 + (i - 1) * pi / 2))
+      if k > 0.1 then D.shape({s[1], s[2] - s[3] * k, s[1] + 1.8 * k, s[2] - 1.8 * k, s[1] + s[3] * k, s[2], s[1] + 1.8 * k, s[2] + 1.8 * k,
+        s[1], s[2] + s[3] * k, s[1] - 1.8 * k, s[2] + 1.8 * k, s[1] - s[3] * k, s[2], s[1] - 1.8 * k, s[2] - 1.8 * k}, 0xFFFFFFFF) end
+    end
+  end},
 }
+-- Everything golden goes last, so it's one section in each tab of the shop
+do
+  local rest, golden = {}, {}
+  for _, a in ipairs(A.list) do local to = a.group == "Golden" and golden or rest; to[#to + 1] = a end
+  A.list = table.move(golden, 1, #golden, #rest + 1, rest)
+end
 
 A.by_id = {}
 for _, item in ipairs(A.list) do
