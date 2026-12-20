@@ -359,9 +359,9 @@ end})
 
 SIZE = 170
 local DANCERS = {twirl = "bear", wave = "plush_frog", bow = "gear_dog", flex = "punk_shark", dab = "fox", doubledab = "plush_fox",
-  disco = "punk_cat", floss = "gear_rabbit", headbang = "punk_bear", robot = "gear_fox", pirouette = "plush_rabbit"}
+  disco = "punk_cat", floss = "gear_rabbit", headbang = "punk_bear", robot = "gear_fox", pirouette = "plush_rabbit", jetjump = "gear_owl"}
 for _, m in ipairs(Motion.EMOTES) do
-  moment("emote-" .. m.id, m.length + 1, {char = DANCERS[m.id] or "bear", room = m.id == "pirouette" and 20 or 0,
+  moment("emote-" .. m.id, m.length + 1, {char = DANCERS[m.id] or "bear", room = m.id == "pirouette" and 20 or m.id == "jetjump" and 60 or 0,
     script = function(t, b) if b:at(t, 0.3) then b.motion:play(m.id) end end})
 end
 
@@ -420,6 +420,29 @@ grid("holidays", 880, 480, function()
   end
 end)
 
+grid("game-night", 880, 480, function()
+  local LOOKS = {
+    {"fox", {head = "spiky_hair", back = "big_sword"}}, {"plush_cat", {head = "sneak_band", neck = "memory_card", hand = "gamepad"}},
+    {"gear_bear", {back = "save_crystal", hand = "key_sword"}}, {"punk_fox", {head = "straw_hat", hand = "katana"}},
+    {"bear", {head = "red_braids", back = "glow_bow"}}, {"plush_owl", {head = "tricorne", neck = "desert_scarf", hand = "potion"}},
+    {"gear_raccoon", {eyes = "thief_mask", back = "singing_blob", hand = "wrench"}}, {"dog", {head = "race_helmet", neck = "memory_card_green", hand = "monkey_net"}},
+  }
+  for k, l in ipairs(LOOKS) do
+    still({char = l[1], worn = l[2]}):draw(110 + (k - 1) % 4 * 220, 215 + (k - 1) // 4 * 240, 0.74)
+  end
+end)
+
+grid("golden", 880, 480, function()   -- all twelve
+  local LOOKS = {
+    {"fox", {head = "gold_crown", back = "gold_flag"}}, {"plush_cat", {eyes = "gold_shades", neck = "gold_floppy"}},
+    {"gear_bear", {neck = "gold_bowtie", hand = "gold_hourglass"}}, {"punk_rabbit", {back = "gold_wings", hand = "gold_scissors"}},
+    {"penguin", {neck = "gold_paw", hand = "gold_glove"}}, {"plush_dog", {head = "gold_cans", back = "gold_reels"}},
+  }
+  for k, l in ipairs(LOOKS) do
+    still({char = l[1], worn = l[2]}):draw(440 + ((k - 1) % 3 - 1) * 240, 215 + (k - 1) // 3 * 240, 0.74)
+  end
+end)
+
 -- rows: {{character, skin}, ...} each, centered
 local function skins(name, scale, tall, rows)
   grid(name, 880, #rows * tall + 8, function()
@@ -434,10 +457,11 @@ local function skins(name, scale, tall, rows)
     end
   end)
 end
-skins("skins-special", 0.68, 240, {
-  {{"fox", "gold"}, {"gear_cat", "chrome"}, {"plush_rabbit", "rosegold"}, {"punk_owl", "holo"}, {"axolotl", "galaxy"}},
-  {{"gear_frog", "aurora"}, {"plush_dog", "sunset"}, {"koala", "patchwork"}, {"punk_bear", "sundae"}},
-  {{"plush_pig", "cow"}, {"punk_shark", "candy"}, {"otter", "midnight"}, {"plush_redpanda", "rainbow"}}})
+skins("skins-special", 0.74, 240, {
+  {{"fox", "gold"}, {"gear_cat", "chrome"}, {"plush_rabbit", "rosegold"}, {"punk_owl", "holo"}},
+  {{"axolotl", "galaxy"}, {"gear_frog", "aurora"}, {"plush_dog", "sunset"}, {"punk_bear", "sundae"}},
+  {{"koala", "patchwork"}, {"gear_penguin", "littlebot"}, {"plush_pig", "cow"}, {"punk_shark", "candy"}},
+  {{"otter", "midnight"}, {"gear_beaver", "burlap"}, {"plush_redpanda", "rainbow"}, {"punk_cat", "spartan"}}})
 skins("skins", 0.68, 240, {
   {{"bear", "panda"}, {"plush_cat", "calico"}, {"gear_shark", "tiger"}, {"punk_fox", "ember"}, {"dog", "dalmatian"}},
   {{"plush_rabbit", "strawberry"}, {"frog", "dart"}, {"punk_redpanda", "matcha"}, {"gear_beaver", "lumberjack"}, {"penguin", "watermelon"}},

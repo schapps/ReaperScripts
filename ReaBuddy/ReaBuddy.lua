@@ -1,6 +1,6 @@
 -- @description ReaBuddy
 -- @author Stephen Schappler
--- @version 0.10.23
+-- @version 0.10.24
 -- @about
 --   # ReaBuddy
 --
@@ -24,6 +24,7 @@
 --   [nomain] Lib/*.lua
 --   [nomain] Lib/Characters/*.lua
 -- @changelog
+--   12/19/26 v0.10.24 - Fixed white wrists on Polygons.
 --   12/19/26 v0.10.23 - Added ten golden accessories to earn, like a floppy disk on a chain for 1000 saves, and a crown for collecting all the rest.
 --   12/19/26 v0.10.22 - Saving a project with unsaved changes earns 2 points, up to 40 a day.
 --   12/19/26 v0.10.21 - After a long render, your buddy holds up a paw. Click it for a high five.

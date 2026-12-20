@@ -101,7 +101,7 @@ return function(s, dir, finishes)
     if s.fold then on(JAW, HEAD_Y - ear[2] + s.fold[1]); s.folded(m, c) end
     local first = #m.d // 36
     local upper = c.arms
-    local arm = s.flippers and {{10, upper}, {12.5, upper, 0.6}, {12, upper, 0.5}, {7, c.paw, 0.5}} or {{11.5, upper}, {11.5, upper}, {11, c.arms.limb}, {10, c.paw}}
+    local arm = s.flippers and {{10, upper}, {12.5, upper, 0.6}, {12, upper, 0.5}, {7, c.paw, 0.5}} or {{11.5, upper}, {11.5, upper}, {11, c.arms.limb or upper}, {10, c.paw}}
     for i, y in ipairs({66, 56, 46, 38}) do arm[i][4] = y end
     for _, bone in ipairs({ARM_L, ARM_R}) do m:limb(arm, 7, bone) end
     local model = R.model(m.d, first)

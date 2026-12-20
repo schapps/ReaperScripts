@@ -48,8 +48,8 @@ if sys.argv[1] == "media":
     images = os.path.join(root, "ReaBuddy", "images")
     gallery(os.path.join(images, "style-polygons.png"), [f"poly_{a}" for a in ANIMALS], 4, 220, 240, 0.74, "name")
     looks = ["fox gold", "raccoon chrome", "bear rosegold", "owl holo", "axolotl galaxy", "shark aurora", "dog sunset", "koala patchwork", "frog sundae", "pig cow",
-             "cat candy", "otter midnight", "redpanda rainbow"]
-    gallery(os.path.join(images, "skins-polygons.png"), [f"poly_{l}" for l in looks], 5, 176, 240, 0.68, "skin")
+             "cat candy", "otter midnight", "redpanda rainbow", "beaver burlap", "rabbit spartan", "penguin littlebot"]
+    gallery(os.path.join(images, "skins-polygons.png"), [f"poly_{l}" for l in looks], 4, 220, 240, 0.74, "skin")
 else:
     env = os.environ.get
     gallery(sys.argv[1], sys.argv[2:], int(env("COLS", 9)), int(env("W", 120)), int(env("H", 150)), float(env("SCALE", 0.5)), env("LABEL", "skin"))

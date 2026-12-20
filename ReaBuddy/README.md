@@ -2,7 +2,7 @@
 
 A small animal that lives in REAPER, reacts to what you're doing and
 cheers you on. It sways along with playback, puts on headphones while you record,
-throws confetti when a render finishes, and falls asleep when you wander off.
+throws confetti when a render finishes, asks for a high five, and falls asleep when you wander off.
 
 ![Four buddies dancing: a bear in a scarf, a plush fox in star sunglasses, a robot cat with devil horns and wings, and a punk bear](images/hero.gif)
 
@@ -20,8 +20,10 @@ your buddy is just happy to see you.
 - **85 characters:** seventeen animals, each in five art styles
 - **Reacts to your session:** playback, recording, saving, rendering, fast editing, and more
 - **Reacts to the mixer and plugins:** panning, faders, width, FX knobs, mutes, solos, clipping and more
+- **Likes attention:** scratch its ears, tickle its belly, boop its nose or give it a high five
 - **Plays along:** takes out a little synth when you play a MIDI keyboard, and grooves to the project tempo
 - **A number of accessories for each slot** (head, glasses, neck, back and held) that fit every character, plus 16 special skins and 12 emotes
+- **Golden accessories:** twelve you can only earn, like a crown for collecting all the others
 - **Loadouts:** save your favorite looks and switch between them
 - **Focus timer:** rounds of work and breaks, with an hourglass next to your buddy
 - **Looks out for you:** break reminders, and a buddy that gets sleepy when it's late
@@ -111,7 +113,7 @@ Your buddy never speaks. It uses its body and small graphics over its head.
 </tr>
 <tr>
 <td align="center"><img src="images/saving.gif" width="220" alt="A cat giving a thumbs up with a star"><br><b>Saving</b><br>A thumbs up and a star, or a small nod if you save often</td>
-<td align="center"><img src="images/render.gif" width="220" alt="A robot frog waiting for a render, then dancing in confetti"><br><b>Rendering</b><br>Waits with you, then celebrates when it's done</td>
+<td align="center"><img src="images/render.gif" width="220" alt="A robot frog waiting for a render, then dancing in confetti"><br><b>Rendering</b><br>Waits with you, then celebrates when it's done. After a long one, it asks for a <a href="#getting-started">high five</a></td>
 <td align="center"><img src="images/greeting.gif" width="220" alt="A bear waving with sparkles"><br><b>Opening ReaBuddy</b><br>Waves hello</td>
 </tr>
 <tr>
@@ -267,10 +269,19 @@ Right-click your buddy and choose **Shop and wardrobe...**, or run the
 **ReaBuddy Shop and Wardrobe** action, which you can put on a toolbar or a shortcut.
 Click anything you own to put it on, and click an outfit piece again to take it off.
 Click something you don't own yet to try it on in the preview, then get it with the
-button. Buddies you've worn before show up in the skin you last gave them. At the right of the outfit tabs, **Randomize** puts on something you own in every slot,
-in a random color, and **Remove all** takes everything off at once. Everything is bought with points, never money.
+button. Everything is bought with points, never money.
 
-![The Buddies tab of the shop, with the fox being tried on](images/shop.png)
+The cards show what's what:
+
+- **A check:** it's yours
+- **Gold:** you have enough points for it
+- **Dimmed, with a lock:** you need more points, or it's a present you haven't earned yet
+
+Buddies you've worn before show up in the skin you last gave them. At the right of the
+outfit tabs, **Randomize** puts on something you own in every slot, in a random color, and
+**Remove all** takes everything off at once.
+
+![The Buddies tab of the shop, with the rabbit being tried on](images/shop.png)
 
 ### Outfits
 
@@ -295,7 +306,7 @@ the VU meter glasses and field recorder follow your playback.
 
 #### Holidays
 
-Each slot has a **Holidays** section at the end of its tab, with things for Valentine's
+Further down each tab is a **Holidays** section, with things for Valentine's
 Day, St. Patrick's Day, Easter, the Fourth of July, Halloween, Thanksgiving, Hanukkah,
 Christmas and New Year. They're there all year, so you can wear a Santa hat in July.
 
@@ -306,6 +317,8 @@ Christmas and New Year. They're there all year, so you can wear a Santa hat in J
 After the holidays, each slot has a **Game night** section: 26 nods to favorite games,
 like a sneaky bandana, a way too big sword, a save crystal that floats beside your
 buddy, and a singing blob that bounces along with playback. See if you can spot them all.
+
+![Eight characters dressed up as nods to games, with wigs, swords, a gamepad and a save crystal](images/game-night.png)
 
 #### Head
 
@@ -333,7 +346,9 @@ notes or clap, and picks it up again afterward.
 #### Earned accessories
 
 These accessories can't be bought. They arrive as presents, and the shop shows how far
-along you are. The golden ones have their own section at the end of each tab.
+along you are. The twelve golden ones have their own section at the end of each tab.
+
+![Six characters wearing all twelve golden accessories](images/golden.png)
 
 | Present | For |
 | --- | --- |
@@ -376,9 +391,9 @@ on the metal ones moves as your buddy looks around.
 | **Holographic**, **Rose gold**, **Chrome** | 400 |
 | **Gold** | 500 |
 
-![The 13 special skins on different characters](images/skins-special.png)
+![The 16 special skins on different characters](images/skins-special.png)
 
-![The 13 special skins on Polygons](images/skins-polygons.png)
+![The 16 special skins on Polygons](images/skins-polygons.png)
 
 ### Emotes
 
@@ -402,11 +417,9 @@ right-click menu.
 </tr>
 <tr>
 <td align="center"><img src="images/emote-doubledab.gif" width="130" alt="Double dab"><br><b>Double dab</b><br>80</td>
+<td align="center"><img src="images/emote-jetjump.gif" width="130" alt="Robot Jump"><br><b>Robot Jump</b><br>120</td>
 </tr>
 </table>
-
-New: **Robot Jump** (120). Your buddy crouches, blasts off on blue foot thrusters, hovers
-with its arms out, and floats back down.
 
 ### Loadouts
 
@@ -442,7 +455,7 @@ buddy reacts to.
 ### Reactions
 
 The **Reactions** tab has a checkbox for everything your buddy reacts to, from swaying
-with playback to wincing when the master clips. They're all on to start with. If there's one
+with playback to swiping at the cursor and asking for high fives. They're all on to start with. If there's one
 you'd rather do without, turn it off. **Turn all off** leaves a buddy that just sits with you,
 and **Turn all on** brings everything back. **Bedtime**, when late nights start, is here too.
 
