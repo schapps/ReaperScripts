@@ -76,7 +76,7 @@ return {
   end,
   back = function(D, c, p, P)
     D.push()
-    D.translate(46, -36); D.rotate(p.head_tilt * 0.5 - p.lean * 0.5 - (p.smile - 0.5) * 0.3); D.translate(-46, 36)
+    D.translate(46, -36); D.rotate(p.head_tilt * 0.5 - p.lean * 0.5 - (p.smile - 0.5) * 0.3 + p.tail); D.translate(-46, 36)
     local x, y = CURL[#CURL - 1], CURL[#CURL]
     if P.fine then
       D.line(CURL, P.INK, 15); D.ellipse(x, y, 7.5, 7.5, P.INK)

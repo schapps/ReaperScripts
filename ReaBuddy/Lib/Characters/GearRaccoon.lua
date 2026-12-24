@@ -57,7 +57,7 @@ return {
   end,
   back = function(D, c, p)
     D.translate(36, -28)
-    D.rotate(0.04 + p.head_tilt * 0.6 - p.lean * 0.8)
+    D.rotate(0.04 + p.head_tilt * 0.6 - p.lean * 0.8 + p.tail)
     D.curve(0, 4, 62, 16, 63, -50, c.rib, 8)
     local pale = D.mix(c.case, 0xFFFFFFFF, 0.25)
     for i, b in ipairs(CELLS) do

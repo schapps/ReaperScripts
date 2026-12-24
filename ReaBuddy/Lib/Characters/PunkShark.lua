@@ -50,7 +50,7 @@ return {
   end,
   back = function(D, c, p, P)
     D.push()
-    D.translate(28, -22); D.rotate(p.head_tilt * 0.7 - p.lean * 0.5); D.translate(-28, 22)
+    D.translate(28, -22); D.rotate(p.head_tilt * 0.7 - p.lean * 0.5 + p.tail); D.translate(-28, 22)
     P.shape(TAIL, c.b)
     D.pop()
   end,

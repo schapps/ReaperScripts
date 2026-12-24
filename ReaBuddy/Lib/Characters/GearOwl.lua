@@ -63,6 +63,7 @@ return {
     knob(D, 35, -51, 6, 0.2 + p.level * 0.7)
     for i = 0, 3 do D.ellipse(15 + i * 8, -35, 2.1, 2.1, c.bands and c.bands[i + 1] or c.dark) end
   end,
+  tail = false,   -- the back is wings
   back = function(D, c, p)   -- folded wings, with louvers
     for q = -1, 1, 2 do
       D.push(); D.scale(q, 1)

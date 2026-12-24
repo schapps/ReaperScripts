@@ -37,7 +37,7 @@ return {
     return {
       back = function(D, c, p)
         D.translate(36, -18)
-        D.rotate(p.head_tilt * 0.8 - p.lean * 0.6 + p.breath * 0.012)
+        D.rotate(p.head_tilt * 0.8 - p.lean * 0.6 + p.breath * 0.012 + p.tail)
         kit.draw(D, tail, p.puff, c.legs and type(c.legs) == "table" and c.legs[#c.legs] or c.fur, c.mark, c.dark)
       end,
       face = function(D, c)

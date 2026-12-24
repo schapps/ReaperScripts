@@ -36,7 +36,7 @@ return {
     return {
       back = function(D, c, p)
         D.translate(38, -18)
-        D.rotate(p.head_tilt * 0.6 - p.lean * 0.6 + (p.smile - 0.5) * 0.3)
+        D.rotate(p.head_tilt * 0.6 - p.lean * 0.6 + (p.smile - 0.5) * 0.3 + p.tail)
         kit.draw(D, tail, p.puff, c.fur, c.mark, c.dark)
         kit.draw(D, tip, p.puff, c.light, c.light_mark, c.light_dark)
       end,

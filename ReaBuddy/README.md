@@ -20,7 +20,7 @@ your buddy is just happy to see you.
 - **85 characters:** seventeen animals, each in five art styles
 - **Reacts to your session:** playback, recording, saving, rendering, fast editing, and more
 - **Reacts to the mixer and plugins:** panning, faders, width, FX knobs, mutes, solos, clipping and more
-- **Likes attention:** scratch its ears, tickle its belly, boop its nose or give it a high five
+- **Likes attention:** scratch its ears, tickle its belly or feet, boop its nose, pet its tail or give it a high five
 - **Plays along:** takes out a little synth when you play a MIDI keyboard, and grooves to the project tempo
 - **A number of accessories for each slot** (head, glasses, neck, back and held) that fit every character, plus 16 special skins and 12 emotes
 - **Golden accessories:** twelve you can only earn, like a crown for collecting all the others
@@ -66,6 +66,11 @@ Where you click matters:
 | :---: | :---: | :---: |
 | ![A bear giggling and squirming](images/petting-belly.gif) | ![A plush fox leaning into an ear scratch](images/petting-ear.gif) | ![A robot cat surprised by a boop, then rubbing its nose](images/petting-nose.gif) |
 | **Belly:** tickles, more each time | **Ears:** leans into the scratch | **Nose:** boop |
+
+| | |
+| :---: | :---: |
+| ![A plush raccoon giggling, then laughing as its feet kick](images/petting-feet.gif) | ![A beagle looking round, then wagging its tail](images/petting-tail.gif) |
+| **Feet:** tries not to laugh | **Tail:** wags, faster each time |
 
 Its eyes follow the cursor when it's close. Wiggle the cursor beside your buddy and, now
 and then, it takes a swipe at it:

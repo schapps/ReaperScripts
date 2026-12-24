@@ -43,7 +43,7 @@ return {
   end,
   back = function(D, c, p)
     D.translate(36, -28)
-    D.rotate(0.08 + p.head_tilt * 0.6 - p.lean * 0.8)
+    D.rotate(0.08 + p.head_tilt * 0.6 - p.lean * 0.8 + p.tail)
     D.curve(0, 0, X1, Y1, X2, Y2, c.shade, 31)
     D.curve(0, 0, X1, Y1, X2, Y2, c.case, 26)
     local v = p.level > 0.03 and p.level or 0.28 + p.breath * 0.1

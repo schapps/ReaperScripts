@@ -37,7 +37,7 @@ return {
   end,
   back = function(D, c, p)
     D.translate(34, -26)
-    D.rotate(p.head_tilt * 0.6 - p.lean * 0.8)
+    D.rotate(p.head_tilt * 0.6 - p.lean * 0.8 + p.tail)
     for i = 0, 4 do
       local col = c.bands and c.bands[i + 1] or i % 2 == 0 and c.accent or c.shade
       local o = i * 6.4

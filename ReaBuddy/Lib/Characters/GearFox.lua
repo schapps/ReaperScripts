@@ -24,7 +24,7 @@ return {
   back = function(D, c, p, box)
     D.curve(28, -22, 62, -6, 80, -44, c.hose, 7)
     D.translate(82, -44)
-    D.rotate(0.28 + p.head_tilt * 0.6 - p.lean)
+    D.rotate(0.28 + p.head_tilt * 0.6 - p.lean + p.tail)
     D.blob({-15, 32, -19, 10, -19, -54, 0, -72, 19, -54, 19, 10, 15, 32, 0, 36}, 0x2F363CFF, 0x565F67FF, 1.5)
     for row = 0, 4 do
       for col = -1, 1 do D.line({col * 9 - 2, -36 + row * 11, col * 9 + 2, -31 + row * 11}, 0x6B757DFF, 2) end

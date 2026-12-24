@@ -233,10 +233,10 @@ return function(s, dir, finishes)
       local turn = q * ((s.ear_angle or 0) - perk * (s.ear_swing or 0.3)) + (q < 0 and p.ear_l or p.ear_r)
       bones[#bones + 1] = M(head, R.move(q * ear[1], -ear[2] + p.ear_perk * 3, 0), R.rz(-turn), R.scale(1, 1 + p.ear_perk * 0.14, 1))
     end
-    bones[#bones + 1] = M(root, R.move(0, 16, -26), R.rz(-(p.head_tilt * 0.5 - p.lean * 0.5 + p.feet_swing * 0.5 - p.ear_perk * 0.08)), R.ry(b * 0.05 + p.head_tilt * 0.8), R.move(0, -16, 26))
+    bones[#bones + 1] = M(root, R.move(0, 16, -26), R.rz(-(p.head_tilt * 0.5 - p.lean * 0.5 + p.feet_swing * 0.5 - p.ear_perk * 0.08 + p.tail)), R.ry(b * 0.05 + p.head_tilt * 0.8), R.move(0, -16, 26))
     for q = -1, 1, 2 do
       local d = p.feet_drop
-      bones[#bones + 1] = M(root, R.move(q * (27 - 8 * d), 14 - 13 * d, 36 - 12 * d), R.rz(-q * 0.1 - p.feet_swing), R.rx(d * 0.5))
+      bones[#bones + 1] = M(root, R.move(q * (27 - 8 * d), 14 - 13 * d, 36 - 12 * d), R.rz(-q * 0.1 - p.feet_swing - (q < 0 and p.foot_l or p.foot_r)), R.rx(d * 0.5))
     end
     for q = -1, 1, 2 do   -- arms follow a curve from the shoulder to the paw
       local x, y = q < 0 and p.hand_lx or p.hand_rx, -(q < 0 and p.hand_ly or p.hand_ry)
@@ -279,6 +279,22 @@ return function(s, dir, finishes)
   local out = fit.ear_cans and 14 or -2   -- on headphones, from outside
   char.hands.cans = {-fit.cans - out, -169 + fit.cans_y, fit.cans + out, -169 + fit.cans_y}
   for k, v in pairs(s.hands or {}) do char.hands[k] = v end
+
+  char.feet, char.half = {27, -13, 21, 17}, 46
+  char.tail = s.tail and function(D)   -- flat, only for clicks: the mesh is drawn with the rest
+    local pts = s.tail({})
+    for i = 1, #pts - 1 do
+      local a, b = pts[i], pts[i + 1]
+      D.line({a[1], -a[2], b[1], -b[2]}, nil, a[4] + b[4])
+    end
+    if s.tail_end then
+      s.tail_end({slab = function(_, flat)
+        local o = {}
+        for i = 1, #flat, 2 do o[i], o[i + 1] = flat[i], -flat[i + 1] end
+        D.shape(o)
+      end}, {})
+    end
+  end
 
   function char.colors(D, skin)
     local fur, line = skin.fur, skin.line or D.mix(skin.fur, 0x2A1420FF, 0.62)

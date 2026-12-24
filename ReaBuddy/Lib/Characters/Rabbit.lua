@@ -47,7 +47,8 @@ return {
     D.shape({-4.2, -1, 4.2, -1, 3.8, 6, -3.8, 6}, 0xFFFFFFFF, c.line, 1.5)
     D.line({0, 0, 0, 6}, c.line, 1.2)
   end,
-  tail = function(D, c)
+  tail = function(D, c, p)
+    D.translate(p.tail * 14, 0)   -- turning a ball wouldn't show
     D.blob({0, -14, 10, -12, 15, -2, 11, 9, 0, 13, -11, 9, -15, -2, -10, -12}, c.light, c.line, 2.6)
   end,
   tail_pos = {46, -17},

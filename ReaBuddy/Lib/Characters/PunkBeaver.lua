@@ -64,7 +64,7 @@ return {
   end,
   back = function(D, c, p, P)
     D.push()
-    D.translate(30, -18); D.rotate(p.head_tilt * 0.5 - p.level * 0.08); D.translate(-30, 18)
+    D.translate(30, -18); D.rotate(p.head_tilt * 0.5 - p.level * 0.08 + p.tail); D.translate(-30, 18)
     P.shape(TAIL, c.s)
     if P.fine then
       for i = 0, 3 do D.line({48 + i * 13, -14 - i * 11, 60 + i * 12, -44 - i * 8}, P.INK, 2.6) end

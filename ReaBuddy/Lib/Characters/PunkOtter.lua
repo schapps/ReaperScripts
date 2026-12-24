@@ -57,7 +57,7 @@ return {
   end,
   back = function(D, c, p, P)
     D.push()
-    D.translate(28, -24); D.rotate(p.head_tilt * 0.6 - p.lean * 0.5); D.translate(-28, 24)
+    D.translate(28, -24); D.rotate(p.head_tilt * 0.6 - p.lean * 0.5 + p.tail); D.translate(-28, 24)
     P.shape(TAIL, c.b)
     if P.fine then D.curve(60, -16, 84, -24, 96, -48, c.s, 6) end
     D.pop()

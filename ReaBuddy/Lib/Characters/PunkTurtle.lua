@@ -38,6 +38,7 @@ return {
     D.shape({-20, -96, 20, -96, 18, -86, -18, -86}, P.INK)   -- studded collar
     for i = -2, 2 do P.stud(i * 7.5, -91, 2.2) end
   end,
+  tail = false,   -- the back is a shell
   back = function(D, c, p, P)
     for q = -1, 1, 2 do
       for _, s in ipairs(SPIKES) do P.shape({q * s[1], s[2], q * s[3], s[4], q * s[5], s[6]}, 0xE9EDF2FF, 4) end

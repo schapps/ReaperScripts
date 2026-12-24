@@ -76,7 +76,7 @@ return {
   end,
   back = function(D, c, p, P)
     D.push()
-    D.translate(X0, Y0); D.rotate(p.head_tilt * 0.5 - p.lean * 0.5); D.translate(-X0, -Y0)
+    D.translate(X0, Y0); D.rotate(p.head_tilt * 0.5 - p.lean * 0.5 + p.tail); D.translate(-X0, -Y0)
     P.limb(X0, Y0, X1, Y1, X2, Y2, c.b, 34)
     if P.fine then
       for i = 0, 2 do

@@ -30,7 +30,7 @@ return {
   end,
   back = function(D, c, p)
     D.translate(30, -24)
-    D.rotate(p.head_tilt * 0.6 - p.lean - p.ear_perk * 0.05)
+    D.rotate(p.head_tilt * 0.6 - p.lean - p.ear_perk * 0.05 + p.tail)
     D.curve(0, 0, 50, 22, 50, -26, c.hose, 7)
     D.translate(50, -26)
     D.shape({-8, 4, -8, -20, 8, -20, 8, 4}, c.dark, c.dark, 3)

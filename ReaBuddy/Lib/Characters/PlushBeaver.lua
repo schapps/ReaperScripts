@@ -37,7 +37,7 @@ return {
     return {
       back = function(D, c, p)
         D.translate(34, -16)
-        D.rotate(p.head_tilt * 0.4 - p.level * 0.08 + p.breath * 0.008)
+        D.rotate(p.head_tilt * 0.4 - p.level * 0.08 + p.breath * 0.008 + p.tail)
         kit.draw(D, tail, p.puff * 0.4, c.pad, c.mark, c.dark)
         for i = 0, 3 do   -- quilting
           D.line({18 + i * 11, -4 - i * 7, 30 + i * 10, 14 - i * 5}, c.stitch, 1.2)

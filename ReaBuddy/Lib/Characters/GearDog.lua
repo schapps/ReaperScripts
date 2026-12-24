@@ -34,7 +34,7 @@ return {
   end,
   back = function(D, c, p)
     D.translate(38, -30)
-    D.rotate(0.5 + p.head_tilt * 0.6 - p.lean + (p.smile - 0.5) * 0.5 + p.ear_l * 0.5)
+    D.rotate(0.5 + p.head_tilt * 0.6 - p.lean + (p.smile - 0.5) * 0.5 + p.ear_l * 0.5 + p.tail)
     D.line({0, 4, 0, -30}, c.hose, 7)
     D.line({0, -28, 0, -54}, c.rib, 4.4)
     D.ellipse(0, -30, 5.5, 4, c.dark)

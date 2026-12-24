@@ -4,6 +4,7 @@
 -- also comes from the body: ears droop, and the fur puffs up when startled.
 -- A species supplies its name, skins, ears, muzzle and nose; see PlushBear.lua. Optional:
 --   fluff, curls   its fabric: how tall the fur is and how many marks it has (1 = the bear)
+--   tail = false   what's behind the body isn't a tail that can be petted
 --   extra(kit)     returns {back, face}: draws behind the body, and on the head under the
 --                  eyes. kit has piece, oval and mirrored to make fur, and draw to draw it
 --   ear_out, ear_swing, ear_lift   lean of the ears, how far they drop when sleepy, and
@@ -296,7 +297,7 @@ return function(species)
     D.push()
     D.translate(side * 28, -19)
     -- Sitting, the legs splay outward; picked up, they hang
-    D.rotate(side * 1.05 * p.feet_drop + p.feet_swing)
+    D.rotate(side * 1.05 * p.feet_drop + p.feet_swing + (side < 0 and p.foot_l or p.foot_r))
     draw_limb(D, legs[side], p.puff, 0, 0, side * 14, -7, side * 28, 6, 13, 16, c, c.legs)
     local x, y = side * 31, 7
     D.ellipse(x, y, 10.6, 11.8, c.pad)
@@ -555,6 +556,8 @@ return function(species)
     },
     colors = colors,
     draw = draw,
+    feet = {51, -12, 24, 17}, half = 47,
+    tail = extra.back and species.tail ~= false and function(D, c, p) D.push(); extra.back(D, c, p); D.pop() end,
     hit = hit,
   }
 end

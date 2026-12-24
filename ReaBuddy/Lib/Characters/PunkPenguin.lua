@@ -66,6 +66,7 @@ return {
       D.shape({-40, -58, -28, -58, -28, -47, -40, -47}, c.h, P.INK, 2.4)   -- patch
     end
   end,
+  tail = false,   -- the back is a coat
   back = function(D, c, p, P)   -- coat tails
     for q = -1, 1, 2 do
       D.push()

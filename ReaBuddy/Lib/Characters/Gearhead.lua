@@ -3,7 +3,7 @@
 -- knobs, faders, speaker grilles, level meters. The meter follows playback, and the head
 -- pops up on a spring when startled.
 -- A species supplies its name, skins, half body width, ears, chin, and optionally a panel
--- and a back (tail or fin); see GearBear.lua. Only the eyes, cheeks and brows show on the screen.
+-- and a back (tail or fin; tail = false if it's neither); see GearBear.lua. Only the eyes, cheeks and brows show on the screen.
 -- The nose and mouth are real parts below it, drawn by chin(D, c, p, mouth), where mouth(y, w, ink)
 -- draws an ordinary one that smiles and yawns. c.ink shows up on any case. accent_feet colors the feet.
 
@@ -114,7 +114,7 @@ return function(species)
     for side = -1, 1, 2 do
       D.push()
       D.translate(side * W * 0.5, -16)
-      D.rotate(p.feet_swing)
+      D.rotate(p.feet_swing + (side < 0 and p.foot_l or p.foot_r))
       local drop = 11 + 13 * p.feet_drop
       D.curve(0, 0, 0, drop / 2, 0, drop, HOSE, 12)
       D.translate(0, drop)
@@ -295,6 +295,8 @@ return function(species)
     },
     colors = colors,
     draw = draw,
+    feet = {W * 0.5, -6, 19, 14}, half = W + 1,
+    tail = species.back and species.tail ~= false and function(D, c, p) D.push(); species.back(D, c, p, box); D.pop() end,
     hit = hit,
   }
 end

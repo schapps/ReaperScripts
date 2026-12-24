@@ -340,21 +340,22 @@ if id == "working" or id == "resting" then   -- everyone, recording and editing,
   for _, p in ipairs(problems) do print("  ! " .. p) end
   return
 end
-if id == "petting" then   -- everyone, petted in each place. On the first: what's a nose (red), ear (blue), belly (green) or head (yellow)
-  local COLOR = {nose = "#f33", ear_l = "#39f", ear_r = "#06c", belly = "#3c3", head = "#fd3"}
-  for _, cid in ipairs(Characters.order) do
+if id == "petting" then   -- everyone, petted in each place. On the first: what's a nose (red), ear (blue), belly (green), foot (purple), tail (cyan) or head (yellow)
+  local COLOR = {nose = "#f33", ear_l = "#39f", ear_r = "#06c", belly = "#3c3", head = "#fd3", foot_l = "#f0f", foot_r = "#a0f", tail = "#0ff"}
+  for _, cid in ipairs(Characters.order) do if not os.getenv("ONLY") or cid:gsub("^%l+_", "") == os.getenv("ONLY") then   -- ONLY=<animal>
     char = Characters[cid]
     local body = draw(POSES[1], char.skins[1])
     local pose, dots = Motion.new(char).pose, {}
-    for x = -100, 100, 5 do for y = -250, 10, 5 do
+    for x = -120, 120, 5 do for y = -250, 15, 5 do
       local on = char.touch(pose, x, y)
       if on then dots[#dots + 1] = ('<circle cx="%d" cy="%d" r="1.6" fill="%s"/>'):format(x, y, COLOR[on]) end
     end end
     put(char.name, body .. table.concat(dots), 0.6)
-    for _, p in ipairs({{"head", 0.9}, {"belly", 0.5}, {"belly", 0.72, 5}, {"ear_l", 0.8}, {"ear_r", 0.9}, {"nose", 0.14}, {"nose", 0.5}, {"nose", 1.25}}) do
-      put(p[1], (draw({p[1], secs = p[2], pet = p[1], times = p[3]}, char.skins[1])), 0.6)
+    for _, p in ipairs({{"head", 0.9}, {"belly", 0.5}, {"belly", 0.72, 5}, {"ear_l", 0.8}, {"ear_r", 0.9}, {"nose", 0.14}, {"nose", 0.5}, {"nose", 1.25},
+        {"foot_l", 0.8}, {"foot_r", 0.8}, {"foot_r", 0.6, 4}, {"tail", 0.35}, {"tail", 0.6, 4}, {"tail", 0.75, 4}}) do
+      if p[1] ~= "tail" or char.has_tail() then put(p[1], (draw({p[1], secs = p[2], pet = p[1], times = p[3]}, char.skins[1])), 0.6) end
     end
-  end
+  end end
   local f = assert(io.open(out_path, "w")); f:write(table.concat(html)); f:close()
   for _, p in ipairs(problems) do print("  ! " .. p) end
   return

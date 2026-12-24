@@ -68,6 +68,7 @@ return {
       D.ellipse(q * 13, -59, 2.4, 2.4, P.PAPER)
     end
   end,
+  tail = false,   -- the back is wings
   back = function(D, c, p, P)   -- wing tips
     for q = -1, 1, 2 do
       D.push()

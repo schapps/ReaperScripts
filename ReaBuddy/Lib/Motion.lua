@@ -32,6 +32,8 @@ M.REST = {
   hand_lx = 0, hand_ly = 0, hand_rx = 0, hand_ry = 0,
   feet_drop = 0,           -- 0 sitting, 1 legs dangling
   feet_swing = 0,
+  foot_l = 0, foot_r = 0,  -- extra angle per foot
+  tail = 0,                -- extra angle, for wagging
   puff = 0,                -- startled: fur stands on end, a robot's head pops up
   level = 0,               -- how loud playback is, for meters
   roll = 0,                -- turns while it plays, for reels and wheels
@@ -83,7 +85,7 @@ local SPRING = {
   doze = {6, 1}, cap = {11, 0.6}, blanket = {8, 0.75},
   glass = {15, 0.6}, calm = {8, 1}, tip = {11, 0.5},
   flag1 = {19, 0.5}, flag2 = {19, 0.5}, flag3 = {19, 0.5}, flag_up = {15, 0.7},
-  held = {18, 0.6}, feet_swing = {9, 0.25}, hand_lx = {13, 0.7}, hand_ly = {13, 0.7}, hand_rx = {13, 0.7}, hand_ry = {13, 0.7},
+  held = {18, 0.6}, feet_swing = {9, 0.25}, foot_l = {30, 0.5}, foot_r = {30, 0.5}, tail = {30, 0.6}, hand_lx = {13, 0.7}, hand_ly = {13, 0.7}, hand_rx = {13, 0.7}, hand_ry = {13, 0.7},
 }
 -- Driven directly by their clips
 local DIRECT = {y = true, spin = true, yaw = true, breath = true, ink = true, level = true, roll = true, turn = true,
@@ -441,7 +443,7 @@ function M.new(character)
   self.next_look, self.look_x, self.look_y = 3, 0, 0
   self.next_twitch, self.next_yawn = 5, 20
   self.next_swipe, self.lure, self.moved_t = SWIPE.first, 0, -1e9
-  self.pet, self.pet_t, self.pet_n = 0, 0, 0
+  self.pet, self.pet_t, self.pet_n, self.wag = 0, 0, 0, 0
   self.sway, self.slow_db, self.quiet_t, self.play_t = 0, -60, 0, 0
   self.perk, self.startle_cool, self.was_dragging = 0, 0, false
   self.level = 0
@@ -478,9 +480,10 @@ function M:plant(kind)
 end
 
 -- Where it's petted decides what it does: "belly" tickles, "ear_l" and "ear_r" get a scratch,
--- "nose" is a boop, and anything else is a pat on the head. Again in the same place before it's
--- over keeps it going, and a belly gets more ticklish each time.
-local PETS = {head = 1.6, belly = 1.7, ear_l = 1.9, ear_r = 1.9, nose = 1.8}
+-- "nose" is a boop, "foot_l" and "foot_r" tickle, "tail" gets a wag, and anything else is a pat
+-- on the head. Again in the same place before it's over keeps it going: a belly and feet get
+-- more ticklish each time, and a tail wags faster.
+local PETS = {head = 1.6, belly = 1.7, ear_l = 1.9, ear_r = 1.9, nose = 1.8, foot_l = 1.7, foot_r = 1.7, tail = 2.2}
 function M:petted(where)
   if not PETS[where] then where = "head" end
   if self.pet > 0 and where == self.pet_where and where ~= "nose" then self.pet_n = self.pet_n + 1
@@ -856,6 +859,39 @@ function M:update(dt, i)
         q.front_r = e > 0.3 and 1 or 0
         q.head_tilt, q.ear_perk = 0.1 * e, 0.4
       end
+    elseif where == "foot_l" or where == "foot_r" then   -- ticklish: that foot kicks, and it tries not to laugh
+      local side, k = where == "foot_l" and -1 or 1, min(1, 0.45 + 0.2 * self.pet_n)
+      q[where] = sin(n * 26) * 0.34 * k
+      q.lean, q.head_tilt = -side * 0.06 * k, side * 0.08 + sin(n * 17) * 0.03 * k
+      q.head_y = q.head_y + sin(n * 24) * 2 * k
+      q.face_x, q.face_y = side * 0.45, 0.6   -- looks down at it
+      q.squash, q.ear_perk = q.squash + 0.03 + sin(n * 24) * 0.015 * k, 0.5
+      if self.pet_n < 3 then   -- a paw over its mouth
+        hands(q, {q.hand_lx, q.hand_ly, 4, s.cheeks[4] - 8 + sin(n * 24) * 1.5})
+        q.front_r = n > 0.12 and 1 or 0
+      else   -- no use: laughs out loud, both feet going and its arms flapping
+        local flap = sin(n * 19) * 9
+        hands(q, {s.wide[1] + 8, s.wide[2] + 16 + flap, s.wide[3] - 8, s.wide[4] + 16 - flap})
+        q[side < 0 and "foot_r" or "foot_l"] = sin(n * 26 + 2) * 0.26
+        q.mouth_open, q.face_y = 0.55 + 0.12 * sin(n * 24), 0.1
+        if self.pet_n > 3 then q.tear = 1 end
+      end
+    elseif where == "tail" then   -- looks round to see who that was, then wags it
+      if n < 0.45 then
+        q.eye_happy, q.eye_open, q.brow, q.smile, q.blush = 0, 1.18, 0.8, 0.5, 0.35
+        q.face_x, q.face_y, q.head_tilt, q.ear_perk = 0.9, 0.35, 0.1, 1
+        q.tail, self.wag = -0.16, 0
+      else
+        local k = min(1, 0.55 + 0.15 * self.pet_n)
+        self.wag = self.wag + dt * (11 + 2.5 * min(self.pet_n, 5))   -- faster each time, without a jump
+        local w = sin(self.wag) * min(1, self.pet / 0.4)
+        q.tail = w * 0.34 * k
+        q.lean, q.head_x, q.head_tilt = -w * 0.035 * k, w * 3 * k, 0.05 - w * 0.05 * k   -- so happy that all of it wags
+        q.squash = q.squash + abs(cos(self.wag)) * 0.03 * k
+        q.face_x, q.face_y, q.ear_perk = 0.25, 0, 0.6
+        hands(q, s.cheeks, 0.3)
+        if self.pet_n > 2 then q.mouth_open = 0.35 end
+      end
     else   -- melts into it
       q.head_tilt = sin(t * 7) * 0.07
       q.squash = q.squash + 0.045 + sin(t * 14) * 0.012
@@ -1120,7 +1156,7 @@ end
 local REACH = {
   lean = 170, head_tilt = 60, squash = 170, spin = 80, yaw = 60, breath = 1.2, face_x = 8, face_y = 6,
   eye_open = 10, eye_happy = 14, brow = 8, mouth_open = 20, smile = 5, blush = 6, tear = 4,
-  ear_perk = 8, ear_l = 22, ear_r = 22, feet_drop = 40, feet_swing = 45, puff = 6,
+  ear_perk = 8, ear_l = 22, ear_r = 22, feet_drop = 40, feet_swing = 45, foot_l = 25, foot_r = 25, tail = 60, puff = 6,
   peer = 40, prop = 45, thumb = 20, palm = 25, cans = 45, focus = 10, doze = 25, held = 60, turn = 12, cap = 50, blanket = 70, ink = 30, level = 25, roll = 8,
   glass = 60, sand = 40, calm = 20, flip = 90, tip = 50, flag1 = 70, flag2 = 70, flag3 = 70, flag_up = 45, flag_grip = 20,
 }

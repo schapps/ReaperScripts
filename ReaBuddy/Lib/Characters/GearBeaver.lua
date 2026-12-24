@@ -45,7 +45,7 @@ return {
   end,
   back = function(D, c, p)
     D.translate(48, -22)
-    D.rotate(0.95 + p.head_tilt * 0.5 - p.level * 0.1)
+    D.rotate(0.95 + p.head_tilt * 0.5 - p.level * 0.1 + p.tail)
     D.blob({-10, 4, -20, -26, -18, -54, 0, -66, 18, -54, 20, -26, 10, 4}, c.shade, 0x4A2E1EFF, 2)
     for row = 0, 3 do
       for col = -1, 1 do

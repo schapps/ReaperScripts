@@ -275,6 +275,8 @@ end
 petting("belly", "bear", "belly", 12, -40, {0.8, 1.2, 1.6, 2}, 45)
 petting("ear", "plush_fox", "ear_r", 40, -172, {0.8, 1.7}, 18, 38)
 petting("nose", "gear_cat", "nose", 2, -114, {0.9}, 8, 0, 1, 0.8)
+petting("feet", "plush_raccoon", "foot_r", 52, -12, {0.8, 1.2, 1.6, 2}, 45)
+petting("tail", "dog", "tail", 72, -44, {0.8, 1.6, 2}, 45, 0, 3, 0.4)
 moment("swipe", 4.4, {char = "cat", script = function(t, b, e, i)   -- the cursor wiggles beside it
   local near = math.min(1, math.max(0, (t + 0.1) / 0.6)) * math.min(1, math.max(0, (4.3 - t) / 0.6))
   local hit = math.max(0, 1 - math.abs(t - 2.02) / 0.12) + math.max(0, 1 - math.abs(t - 2.42) / 0.12)   -- knocked about a little

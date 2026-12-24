@@ -2,7 +2,7 @@
 -- Punks: graffiti characters. Flat loud color, thick black ink, and a spray-paint outline
 -- around the whole figure that pulses with playback.
 -- A species supplies its name, skins, half body width, the head shape with what's behind
--- and on it, the outfit, and optionally a tail; see PunkBear.lua. cat_mouth (its width) and
+-- and on it, the outfit, and optionally a back, its tail (or tail = false if it isn't one); see PunkBear.lua. cat_mouth (its width) and
 -- brows (always showing) are optional, and so is beak(D, c, open, smile) instead of a mouth.
 -- fangs = {{x, width, length}, ...} are the teeth sticking out of a closed mouth, upward if the
 -- length is negative. Give each character its own; teeth(D, c, p, y) draws something else.
@@ -96,7 +96,7 @@ return function(species)
     for q = -1, 1, 2 do
       D.push()
       D.translate(q * 17, -34 + p.feet_drop * 9)
-      D.rotate(p.feet_swing * 0.8)
+      D.rotate(p.feet_swing * 0.8 + (q < 0 and p.foot_l or p.foot_r) * 0.8)
       local l = (w - 9) / 2
       P.shape(species.jeans[q], c.jeans)
       P.shape(species.boots[q], c.boots)
@@ -390,6 +390,11 @@ return function(species)
     hands = hands,
     colors = colors,
     draw = draw,
+    feet = {29, -9, 27, 14}, half = w + 5,
+    tail = species.back and species.tail ~= false and function(D2, c2, p2)
+      D, c, p, P.fine, parts = D2, c2, p2, true, 0
+      species.back(D, c, p, P)
+    end,
     hit = hit,
   }
 end

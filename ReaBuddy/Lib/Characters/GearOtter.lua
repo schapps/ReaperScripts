@@ -74,7 +74,7 @@ return {
   end,
   back = function(D, c, p)
     D.translate(42, -26)
-    D.rotate(p.head_tilt * 0.6 - p.lean * 0.8 + p.level * 0.05)
+    D.rotate(p.head_tilt * 0.6 - p.lean * 0.8 + p.level * 0.05 + p.tail)
     D.curve(0, 4, 18, 10, 28, 0, c.hose, 9)
     D.translate(26, 2); D.rotate(0.78)
     D.blob({-11, 6, -13, -14, -8, -38, 0, -46, 8, -38, 13, -14, 11, 6, 0, 10}, c.shade)

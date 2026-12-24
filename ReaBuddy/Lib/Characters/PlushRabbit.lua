@@ -32,7 +32,7 @@ return {
     local tail = kit.piece(kit.oval(15, 14), 42, 4, 8, 3.4)
     return {
       back = function(D, c, p)
-        D.translate(56, -32 + p.breath * 0.4)
+        D.translate(56 + p.tail * 14, -32 + p.breath * 0.4)   -- turning a ball wouldn't show
         kit.draw(D, tail, p.puff, c.light, c.light_mark, c.light_dark)
       end,
     }

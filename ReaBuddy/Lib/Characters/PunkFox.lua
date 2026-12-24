@@ -60,7 +60,7 @@ return {
   end,
   back = function(D, c, p, P)
     D.push()
-    D.translate(24, -38); D.rotate(p.head_tilt * 0.5 - p.lean * 0.5); D.translate(-24, 38)
+    D.translate(24, -38); D.rotate(p.head_tilt * 0.5 - p.lean * 0.5 + p.tail); D.translate(-24, 38)
     P.shape(TAIL, c.b)
     if P.fine then D.shape(TIP, c.light, P.INK, 4.5, true) end
     D.pop()

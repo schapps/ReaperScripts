@@ -74,6 +74,13 @@ for _, id in ipairs(Characters.order) do
     is(id .. " left ear", c.touch(p, -b[1], c.nose - 58 + b[2]), "ear_l")
     is(id .. " right ear", c.touch(p, b[1], c.nose - 58 + b[2]), "ear_r")
   end
+  is(id .. " left foot", c.touch(p, -c.feet[1], c.feet[2]), "foot_l")
+  is(id .. " right foot", c.touch(p, c.feet[1], c.feet[2]), "foot_r")
+  local tail, left = 0, 0
+  for x = -140, 140, 4 do for y = -140, 10, 4 do
+    if c.touch(p, x, y) == "tail" then tail = tail + 1; if x < 0 then left = left + 1 end; if c.hit(p, x, y) ~= "body" then left = 1e9 end end
+  end end
+  is(id .. " tail", tail > 3, c.has_tail()); is(id .. " tail only on its side", left, 0)
   p.lean = 0.12
   is(id .. " nose, leaning", c.touch(p, -c.nose * math.sin(0.12), c.nose * math.cos(0.12)), "nose")
 end
@@ -82,6 +89,12 @@ m:petted("belly"); run(m, 0.5, {}); m:petted("belly"); is("more ticklish", m.pet
 m:petted("nose"); is("starts over somewhere else", m.pet_n, 1); run(m, 0.5, {}); is("surprised by a boop", m.pose.eye_open > 1.1, true)
 run(m, 1, {}); is("then happy", m.pose.eye_happy > 0.8, true); run(m, 3, {}); is("over", m.pet, 0)
 m:petted("ear_l"); run(m, 0.8, {}); is("leans into a scratch", m.pose.head_tilt < -0.08, true)
+m:petted("foot_l"); run(m, 0.5, {}); is("kicks that foot", math.abs(m.pose.foot_l) + math.abs(m.vel.foot_l) > 0.1, true); is("not the other", math.abs(m.pose.foot_r) < 0.01, true)
+for _ = 1, 3 do m:petted("foot_l") end; run(m, 0.5, {}); is("laughs out loud", m.pose.mouth_open > 0.3 and m.pose.tear > 0.5, true); run(m, 4, {}); is("feet still again", math.abs(m.pose.foot_l) < 0.01, true)
+m:petted("tail"); run(m, 0.4, {}); is("looks round", m.pose.face_x > 0.4 and m.pose.eye_open > 1.05, true)
+local lo, hi = 0, 0
+for _ = 1, 40 do run(m, 1 / 30, {}); lo, hi = math.min(lo, m.pose.tail), math.max(hi, m.pose.tail) end
+is("wags", lo < -0.15 and hi > 0.15, true); run(m, 4, {}); is("tail still again", math.abs(m.pose.tail) < 0.01, true)
 m:petted("elbow"); is("anything else is the head", m.pet_where, "head")
 
 -- The cursor dangled beside it gets a swipe, now and then

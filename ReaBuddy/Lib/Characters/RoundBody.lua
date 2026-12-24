@@ -163,7 +163,7 @@ local function draw_feet(D, species, c, p)
   for side = -1, 1, 2 do
     D.push()
     D.translate(side * (27 - 8 * p.feet_drop), -11 + 13 * p.feet_drop)
-    D.rotate(side * (0.22 - 0.1 * p.feet_drop) + p.feet_swing)
+    D.rotate(side * (0.22 - 0.1 * p.feet_drop) + p.feet_swing + (side < 0 and p.foot_l or p.foot_r))
     local ry = 14 + 3 * p.feet_drop
     if species.foot then species.foot(D, c, ry)
     else
@@ -196,6 +196,15 @@ local function draw_arms(D, c, p, raised)
   end
 end
 
+local function draw_tail(D, species, c, p)
+  local at = species.tail_pos
+  D.push()
+  D.translate(at[1], at[2])
+  D.rotate(p.head_tilt * 0.5 - p.lean * 0.5 + p.feet_swing * 0.5 - p.ear_perk * 0.08 + p.tail)
+  species.tail(D, c, p)
+  D.pop()
+end
+
 local function draw(D, species, c, p, with_shadow, attach)
   if with_shadow then
     local k = max(0.35, 1 + p.y / 90)
@@ -209,14 +218,7 @@ local function draw(D, species, c, p, with_shadow, attach)
 
   attach("back")
 
-  if species.tail then
-    local at = species.tail_pos
-    D.push()
-    D.translate(at[1], at[2])
-    D.rotate(p.head_tilt * 0.5 - p.lean * 0.5 + p.feet_swing * 0.5 - p.ear_perk * 0.08)
-    species.tail(D, c, p)
-    D.pop()
-  end
+  if species.tail then draw_tail(D, species, c, p) end
   if species.shell then species.shell(D, c, p) end
 
   -- Body
@@ -334,6 +336,8 @@ return function(species)
     },
     colors = function(D, skin) return colors(D, skin, species) end,
     draw = function(D, c, p, with_shadow, attach) draw(D, species, c, p, with_shadow, attach) end,
+    feet = {27, -11, 21, 16}, half = 45,
+    tail = species.tail and function(D, c, p) draw_tail(D, species, c, p) end,
     hit = function(p, x, y) return hit(species.ear_hit or EAR_HIT, p, x, y) end,
   }
   for k, v in pairs(own) do char.hands[k] = v end

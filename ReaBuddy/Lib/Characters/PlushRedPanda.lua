@@ -40,7 +40,7 @@ return {
     return {
       back = function(D, c, p)
         D.translate(32, -16)
-        D.rotate(0.1 + p.head_tilt * 0.6 - p.lean * 0.6 + p.breath * 0.01)
+        D.rotate(0.1 + p.head_tilt * 0.6 - p.lean * 0.6 + p.breath * 0.01 + p.tail)
         if not rings or rings.c ~= c then
           local pale = c.ring or D.mix(c.fur, c.light, 0.6)
           rings = {c = c, c.tummy, pale, c.fur, pale, c.fur, pale, c.fur}

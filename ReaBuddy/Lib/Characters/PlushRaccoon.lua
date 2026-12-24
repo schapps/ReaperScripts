@@ -41,7 +41,7 @@ return {
     return {
       back = function(D, c, p)
         D.translate(34, -16)
-        D.rotate(0.1 + p.head_tilt * 0.6 - p.lean * 0.6 + p.breath * 0.01)
+        D.rotate(0.1 + p.head_tilt * 0.6 - p.lean * 0.6 + p.breath * 0.01 + p.tail)
         if not rings or rings.c ~= c then rings = {c = c, c.mask, c.fur, c.mask, c.fur, c.mask, c.fur} end
         kit.draw(D, tail, p.puff, rings, c.mark, c.dark)
       end,

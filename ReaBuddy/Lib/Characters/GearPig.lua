@@ -43,7 +43,7 @@ return {
   end,
   back = function(D, c, p)
     D.translate(54, -26)
-    D.rotate(p.head_tilt * 0.6 - p.lean * 0.8 - (p.smile - 0.5) * 0.3)
+    D.rotate(p.head_tilt * 0.6 - p.lean * 0.8 - (p.smile - 0.5) * 0.3 + p.tail)
     D.line(COIL, c.dark, 7)
     D.line(COIL, c.accent, 4)
     D.translate(PX, PY); D.rotate(0.6)

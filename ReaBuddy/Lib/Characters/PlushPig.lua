@@ -43,7 +43,7 @@ return {
     return {
       back = function(D, c, p)
         D.translate(45, -24)
-        D.rotate(p.head_tilt * 0.5 - p.lean * 0.5 - p.smile * 0.2)
+        D.rotate(p.head_tilt * 0.5 - p.lean * 0.5 - p.smile * 0.2 + p.tail)
         D.line(CURL, c.edge, 12)
         D.ellipse(CURL[#CURL - 1], CURL[#CURL], 6, 6, c.edge)
         D.line(CURL, c.fur, 8.4)

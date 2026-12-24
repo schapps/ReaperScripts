@@ -53,7 +53,7 @@ return {
   end,
   back = function(D, c, p)
     D.translate(36, -24)
-    D.rotate(p.head_tilt * 0.5 - p.lean * 0.5)
+    D.rotate(p.head_tilt * 0.5 - p.lean * 0.5 + p.tail)
     D.blob({-6, -10, 14, -8, 28, -10, 22, 5, 6, 11, -6, 8}, c.shade)
   end,
 }

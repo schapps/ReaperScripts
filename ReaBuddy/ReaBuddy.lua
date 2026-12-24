@@ -1,6 +1,6 @@
 -- @description ReaBuddy
 -- @author Stephen Schappler
--- @version 0.10.24
+-- @version 0.10.25
 -- @about
 --   # ReaBuddy
 --
@@ -24,6 +24,7 @@
 --   [nomain] Lib/*.lua
 --   [nomain] Lib/Characters/*.lua
 -- @changelog
+--   12/24/26 v0.10.25 - More places to pet: tickle its feet, or pet its tail to make it wag.
 --   12/19/26 v0.10.24 - Fixed white wrists on Polygons.
 --   12/19/26 v0.10.23 - Added ten golden accessories to earn, like a floppy disk on a chain for 1000 saves, and a crown for collecting all the rest.
 --   12/19/26 v0.10.22 - Saving a project with unsaved changes earns 2 points, up to 40 a day.
@@ -286,6 +287,7 @@ local function pet(where)   -- see touch in Characters.lua
   local h = char.hearts
   if where == "nose" then expressions:hearts(8, h.y, 0, 1, 0.8)   -- once it's over the surprise
   elseif where == "ear_l" or where == "ear_r" then expressions:hearts(18, h.y, where == "ear_l" and -38 or 38)
+  elseif where == "tail" then expressions:hearts(h.spread, h.y, 0, 3, 0.4)   -- after it has looked round
   else expressions:hearts(h.spread, h.y) end
   hands_until = reaper.time_precise() + buddy.pet
 end
@@ -463,7 +465,7 @@ local function dev_commands()
   reaper.SetExtState(EXT, "dev", "", false)
   local key, val = cmd:match("^(%w+)=?(.*)$")
   if key == "hour" then dev_hour = tonumber(val)
-  elseif key == "pet" then pet(val)   -- or pet=belly, ear_l, ear_r, nose
+  elseif key == "pet" then pet(val)   -- or pet=belly, ear_l, ear_r, nose, foot_l, foot_r, tail
   elseif key == "five" and val == "" then high_five()   -- event=rendered makes it ask for one
   elseif key == "dock" then set_dock = tonumber(val)
   elseif key == "at" then back_x, back_y = (val:match("^%-?%d+") or 0) + 0, (val:match(",(%-?%d+)$") or 0) + 0   -- window corner, as if dropped there
@@ -614,7 +616,7 @@ local function step(d, dt)
 end
 
 local hover_t = 0
-local TIP = "Click: pet. Try its ears, nose and belly\nDouble-click" .. (reaper.JS_Mouse_GetState and ((reaper.GetOS():find("OSX") or reaper.GetOS():find("mac")) and " or Cmd+click" or " or Ctrl+click") or "") .. ": emote\nDrag: pick up\nRight-click: menu"
+local TIP = "Click: pet. Try its %s\nDouble-click" .. (reaper.JS_Mouse_GetState and ((reaper.GetOS():find("OSX") or reaper.GetOS():find("mac")) and " or Cmd+click" or " or Ctrl+click") or "") .. ": emote\nDrag: pick up\nRight-click: menu"
 
 -- See-through when floating, to see the arrange view behind it. Fading each shape would show
 -- the ones behind it, so this fades the whole window instead, with js_ReaScriptAPI. With
@@ -744,7 +746,7 @@ local function frame(dt)
   elseif hover_t < 1.2 then hover_t = 0 end
   if hover_t > 1.2 and hover_t < 6 then
     local cc, vc = theme.Push(ctx)
-    ImGui.SetTooltip(ctx, on_paw and "Click: high five!" or TIP)
+    ImGui.SetTooltip(ctx, on_paw and "Click: high five!" or TIP:format(table.concat({char.ears and "ears, " or "", "nose, belly", char.has_tail() and ", feet and tail" or " and feet"})))
     theme.Pop(ctx, cc, vc)
   end
 

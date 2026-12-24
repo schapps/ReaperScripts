@@ -34,6 +34,7 @@ return {
     for _, y in ipairs({-60, -38}) do D.line({-31, y, 31, y}, 0x00000026, 1.6) end
     meter(D, c, p, -16, -76)
   end,
+  tail = false,   -- the back is a shell
   back = function(D, c, p)
     D.blob(SHELL, c.body, c.body_shade, 2.4)
     -- The pads chase around the rim with the music; otherwise one glows now and then

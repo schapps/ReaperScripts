@@ -25,8 +25,13 @@
 --   draw(D, c, pose, with_shadow, attach)
 --   pixelate(D, key, f)   draws what f does in the character's big pixels; optional
 --   hit(pose, x, y)  "head", "body", or nil when the point misses
---   touch(pose, x, y)   what a click there pets: "nose", "ear_l", "ear_r", "belly", "head" or
---                    nil. Made here from hit, nose and fit.buds, which is where its ears are
+--   feet             {x, y, width, height}: the right foot sitting, an ellipse; the left mirrors it
+--   half             half the width of the body, down where a tail comes out from behind it
+--   tail(D, c, pose) draws only the tail, in the body's space; nil for none (see Tails.lua)
+--   touch(pose, x, y)   what a click there pets: "nose", "ear_l", "ear_r", "belly", "foot_l",
+--                    "foot_r", "tail", "head" or nil. Made here from hit, nose, feet, tail and
+--                    fit.buds, which is where its ears are
+--   has_tail()       whether there's a tail to click. Made here too
 --   on_paw(pose, x, y)   whether that's on its right paw, for a high five. Made here too
 --
 -- Units: the ground between the feet is 0,0 and y gets more negative going up. Aim for
@@ -69,16 +74,21 @@ local function around(x, y, cx, cy, a)
   return cx + x * math.cos(a) + y * math.sin(a), cy + y * math.cos(a) - x * math.sin(a)
 end
 
-local function touch(char, hit, p, x, y)
+local function touch(char, hit, Tails, p, x, y)
   local part = hit(p, x, y)
   local ears = char.ears
   if not part and ears then   -- ears reach past the head on some
     local ex, ey = math.abs(x - p.x - p.head_x) - ears[1], y - p.y - p.head_y - char.nose + 58 - ears[2]
     if ex * ex + ey * ey < 17 ^ 2 then part = "head" end
   end
-  if not part then return end
   local mid = char.nose - 12   -- about the middle of the head
   x, y = around(x, y, p.x, p.y, p.lean)   -- as if it sat up straight
+  if part ~= "head" then
+    local bx, by, f = x - p.x, y - p.y, char.feet
+    if ((math.abs(bx) - f[1]) / f[3]) ^ 2 + ((by - f[2]) / f[4]) ^ 2 <= 1 then return bx < 0 and "foot_l" or "foot_r" end
+    if Tails.hit(char, bx, by) then return "tail" end
+  end
+  if not part then return end
   x, y = around(x - p.x - p.head_x, y - p.y - p.head_y, 0, mid + 40, p.head_tilt)
   if ((x - p.face_x * 10) / 15) ^ 2 + ((y - char.nose - p.face_y * 7) / 11) ^ 2 <= 1 then return "nose" end
   if part == "body" then return "belly" end
@@ -96,6 +106,7 @@ end
 return function(dir)
   local Finish = dofile(dir .. "Finish.lua")
   local Skins = dofile(dir .. "Skins.lua")(Finish)
+  local Tails = dofile(dir .. "Tails.lua")
   local function family(file)
     local build = dofile(dir .. "Characters/" .. file)
     return function(species)
@@ -131,14 +142,15 @@ return function(dir)
       end
       local hit, buds = char.hit, char.fit.buds
       char.ears = buds and not buds.side and buds or animal == "axolotl" and {59, 27} or nil   -- gills count
-      function char.touch(p, x, y) return touch(char, hit, p, x, y) end
+      function char.touch(p, x, y) return touch(char, hit, Tails, p, x, y) end
+      function char.has_tail() return Tails.of(char) and true or false end
       function char.on_paw(p, x, y)
         x, y = around(x, y, p.x, p.y, p.lean)
         return (x - p.x - p.hand_rx) ^ 2 + (y - p.y - p.hand_ry + 4) ^ 2 < 24 ^ 2
       end
       function char.hit(p, x, y)
         local on = char.touch(p, x, y)
-        return on and (on == "belly" and "body" or "head")
+        return on and ((on == "belly" or on == "tail" or on:find("^foot")) and "body" or "head")
       end
       return char
     end
