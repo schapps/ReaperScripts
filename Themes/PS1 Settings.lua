@@ -1,8 +1,8 @@
 -- @description PS1 theme
 -- @author Stephen Schappler
--- @version 1.0.1
+-- @version 1.0.2
 -- @changelog
---   Remove the brackets around the selected track number; sharper edges on some images at 150%
+--   Smallest tracks show pan and width before the other buttons
 -- @provides
 --   [theme] PS1.ReaperThemeZip
 --   [theme] PS1 Light.ReaperThemeZip
