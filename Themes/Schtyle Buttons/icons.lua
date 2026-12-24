@@ -1,0 +1,2 @@
+-- @noindex
+return {"mixer", "folder", "fx", "metronome", "snap", "grid", "lock", "ripple", "crossfade", "link", "envelope", "matrix", "region", "marker", "tracks", "keys", "layout", "list", "undo", "redo", "save", "render", "fit", "zoom", "solo", "mute", "split", "glue", "punch", "microphone", "headphones", "eye", "color", "tag", "script", "bolt", "star", "heart", "clock", "one", "two", "three", "four"}
