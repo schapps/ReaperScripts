@@ -1,8 +1,8 @@
 -- @description Schtyle theme
 -- @author Stephen Schappler
--- @version 1.0
+-- @version 1.0.1
 -- @changelog
---   First release
+--   Remove the brackets around the selected track number; sharper edges on some images at 150%
 -- @provides
 --   [theme] Schtyle.ReaperThemeZip
 --   [main] Schtyle Buttons/Schtyle transport button *.lua
