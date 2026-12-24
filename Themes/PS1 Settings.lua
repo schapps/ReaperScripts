@@ -1,8 +1,8 @@
 -- @description PS1 theme
 -- @author Stephen Schappler
--- @version 1.0.2
+-- @version 1.0.3
 -- @changelog
---   Smallest tracks show pan and width before the other buttons
+--   Embedded FX UIs now show in the track panel and on the master track
 -- @provides
 --   [theme] PS1.ReaperThemeZip
 --   [theme] PS1 Light.ReaperThemeZip
