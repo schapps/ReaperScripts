@@ -281,6 +281,7 @@ return function(s, dir, finishes)
   for k, v in pairs(s.hands or {}) do char.hands[k] = v end
 
   char.feet, char.half = {27, -13, 21, 17}, 46
+  function char.sole(p) return 27 - 8 * p.feet_drop, 13 * p.feet_drop end   -- under the right foot, like pose_bones
   char.tail = s.tail and function(D)   -- flat, only for clicks: the mesh is drawn with the rest
     local pts = s.tail({})
     for i = 1, #pts - 1 do

@@ -391,6 +391,7 @@ return function(species)
     colors = colors,
     draw = draw,
     feet = {29, -9, 27, 14}, half = w + 5,
+    sole = function(p) return 29, 9 * p.feet_drop end,   -- under the right boot, like draw_legs
     tail = species.back and species.tail ~= false and function(D2, c2, p2)
       D, c, p, P.fine, parts = D2, c2, p2, true, 0
       species.back(D, c, p, P)

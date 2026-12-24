@@ -337,6 +337,7 @@ return function(species)
     colors = function(D, skin) return colors(D, skin, species) end,
     draw = function(D, c, p, with_shadow, attach) draw(D, species, c, p, with_shadow, attach) end,
     feet = {27, -11, 21, 16}, half = 45,
+    sole = function(p) return 27 - 8 * p.feet_drop, 3 + 16 * p.feet_drop end,   -- under the right foot, like draw_feet
     tail = species.tail and function(D, c, p) draw_tail(D, species, c, p) end,
     hit = function(p, x, y) return hit(species.ear_hit or EAR_HIT, p, x, y) end,
   }

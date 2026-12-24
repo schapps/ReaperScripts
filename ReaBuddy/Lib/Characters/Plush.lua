@@ -557,6 +557,10 @@ return function(species)
     colors = colors,
     draw = draw,
     feet = {51, -12, 24, 17}, half = 47,
+    sole = function(p)   -- under the right foot, like draw_leg: in the air the legs swing down
+      local a = 1.05 * p.feet_drop
+      return 28 + 29 * cos(a) - 7 * sin(a), -7 + 29 * sin(a) + 7 * cos(a)
+    end,
     tail = extra.back and species.tail ~= false and function(D, c, p) D.push(); extra.back(D, c, p); D.pop() end,
     hit = hit,
   }

@@ -1,6 +1,6 @@
 -- @description ReaBuddy
 -- @author Stephen Schappler
--- @version 0.10.25
+-- @version 0.10.26
 -- @about
 --   # ReaBuddy
 --
@@ -24,6 +24,7 @@
 --   [nomain] Lib/*.lua
 --   [nomain] Lib/Characters/*.lua
 -- @changelog
+--   12/24/26 v0.10.26 - Robot Jump: the jets come out of the feet on every character.
 --   12/24/26 v0.10.25 - More places to pet: tickle its feet, or pet its tail to make it wag.
 --   12/19/26 v0.10.24 - Fixed white wrists on Polygons.
 --   12/19/26 v0.10.23 - Added ten golden accessories to earn, like a floppy disk on a chain for 1000 saves, and a crown for collecting all the rest.

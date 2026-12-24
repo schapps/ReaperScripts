@@ -296,6 +296,7 @@ return function(species)
     colors = colors,
     draw = draw,
     feet = {W * 0.5, -6, 19, 14}, half = W + 1,
+    sole = function(p) return W * 0.5, 13 * p.feet_drop end,   -- under the right shoe, like draw_legs
     tail = species.back and species.tail ~= false and function(D, c, p) D.push(); species.back(D, c, p, box); D.pop() end,
     hit = hit,
   }
