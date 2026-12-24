@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="SPS Scripts" commit="16803a95853e88b4d0a098b2d023a61af8ad3b67">
+<index version="1" name="SPS Scripts" commit="4a9a72453abe973598b0f9975e93eadda7587956">
   <category name="Common">
     <reapack name="ReaImGuiTheme.lua" type="script" desc="Schapps ReaImGUI Theme">
       <metadata>
@@ -17912,6 +17912,91 @@ v1.5 Visual Editor: drag and drop support]]></changelog>
         <source file="PS1 Buttons/icons/track_recmode_in.png">https://github.com/schapps/ReaperScripts/raw/be5773eb4557d99f3e2f9ed230b573609d928ec9/Themes/PS1%20Buttons/icons/track_recmode_in.png</source>
         <source file="PS1 Buttons/icons/track_solo_off.png">https://github.com/schapps/ReaperScripts/raw/be5773eb4557d99f3e2f9ed230b573609d928ec9/Themes/PS1%20Buttons/icons/track_solo_off.png</source>
       </version>
+      <version name="1.0.1" author="Stephen Schappler" time="2026-12-24T19:35:30Z">
+        <changelog><![CDATA[Remove the brackets around the selected track number; sharper edges on some images at 150%]]></changelog>
+        <source main="main">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Settings.lua</source>
+        <source type="theme" file="PS1.ReaperThemeZip">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1.ReaperThemeZip</source>
+        <source type="theme" file="PS1 Light.ReaperThemeZip">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Light.ReaperThemeZip</source>
+        <source main="main" file="PS1 Buttons/PS1 transport button 01.lua">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/PS1%20transport%20button%2001.lua</source>
+        <source main="main" file="PS1 Buttons/PS1 transport button 02.lua">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/PS1%20transport%20button%2002.lua</source>
+        <source main="main" file="PS1 Buttons/PS1 transport button 03.lua">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/PS1%20transport%20button%2003.lua</source>
+        <source main="main" file="PS1 Buttons/PS1 transport button 04.lua">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/PS1%20transport%20button%2004.lua</source>
+        <source main="main" file="PS1 Buttons/PS1 transport button 05.lua">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/PS1%20transport%20button%2005.lua</source>
+        <source main="main" file="PS1 Buttons/PS1 transport button 06.lua">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/PS1%20transport%20button%2006.lua</source>
+        <source main="main" file="PS1 Buttons/PS1 transport button 07.lua">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/PS1%20transport%20button%2007.lua</source>
+        <source main="main" file="PS1 Buttons/PS1 transport button 08.lua">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/PS1%20transport%20button%2008.lua</source>
+        <source main="main" file="PS1 Buttons/PS1 transport button 09.lua">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/PS1%20transport%20button%2009.lua</source>
+        <source main="main" file="PS1 Buttons/PS1 transport button 10.lua">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/PS1%20transport%20button%2010.lua</source>
+        <source main="main" file="PS1 Buttons/PS1 transport button 11.lua">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/PS1%20transport%20button%2011.lua</source>
+        <source main="main" file="PS1 Buttons/PS1 transport button 12.lua">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/PS1%20transport%20button%2012.lua</source>
+        <source file="PS1 Buttons/PS1 Button States.lua">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/PS1%20Button%20States.lua</source>
+        <source file="PS1 Buttons/PS1 Buttons.lua">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/PS1%20Buttons.lua</source>
+        <source file="PS1 Buttons/icons.lua">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons.lua</source>
+        <source file="PS1 Buttons/tab.lua">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/tab.lua</source>
+        <source file="PS1 Buttons/icons/ps1_lanes.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_lanes.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_bolt.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_bolt.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_button.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_button.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_card.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_card.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_circle.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_circle.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_clock.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_clock.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_color.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_color.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_controller.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_controller.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_cross.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_cross.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_crossfade.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_crossfade.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_disc.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_disc.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_envelope.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_envelope.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_eye.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_eye.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_fit.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_fit.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_folder.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_folder.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_four.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_four.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_fx.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_fx.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_glue.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_glue.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_grid.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_grid.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_headphones.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_headphones.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_heart.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_heart.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_keys.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_keys.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_layout.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_layout.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_link.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_link.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_list.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_list.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_lock.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_lock.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_marker.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_marker.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_matrix.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_matrix.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_metronome.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_metronome.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_microphone.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_microphone.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_mixer.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_mixer.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_mute.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_mute.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_one.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_one.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_punch.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_punch.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_redo.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_redo.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_region.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_region.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_render.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_render.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_ripple.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_ripple.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_save.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_save.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_script.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_script.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_snap.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_snap.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_solo.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_solo.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_split.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_split.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_square.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_square.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_star.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_star.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_tag.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_tag.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_three.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_three.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_tracks.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_tracks.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_triangle.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_triangle.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_two.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_two.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_undo.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_undo.png</source>
+        <source file="PS1 Buttons/icons/ps1_ti_zoom.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/ps1_ti_zoom.png</source>
+        <source file="PS1 Buttons/icons/track_env.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/track_env.png</source>
+        <source file="PS1 Buttons/icons/track_fx_empty.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/track_fx_empty.png</source>
+        <source file="PS1 Buttons/icons/track_fx_in_empty.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/track_fx_in_empty.png</source>
+        <source file="PS1 Buttons/icons/track_fxon_h.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/track_fxon_h.png</source>
+        <source file="PS1 Buttons/icons/track_io.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/track_io.png</source>
+        <source file="PS1 Buttons/icons/track_monitor_on.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/track_monitor_on.png</source>
+        <source file="PS1 Buttons/icons/track_mute_off.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/track_mute_off.png</source>
+        <source file="PS1 Buttons/icons/track_phase_norm.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/track_phase_norm.png</source>
+        <source file="PS1 Buttons/icons/track_recarm_off.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/track_recarm_off.png</source>
+        <source file="PS1 Buttons/icons/track_recmode_in.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/track_recmode_in.png</source>
+        <source file="PS1 Buttons/icons/track_solo_off.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/PS1%20Buttons/icons/track_solo_off.png</source>
+      </version>
     </reapack>
     <reapack name="ReArk_PlayStationStudios_Sound.lua" type="script" desc="ReARK PlayStation Studios Sound">
       <version name="1.0" author="Stephen Schappler" time="2024-10-31T18:57:56Z">
@@ -18013,6 +18098,83 @@ v1.5 Visual Editor: drag and drop support]]></changelog>
         <source file="Schtyle Buttons/icons/track_recarm_off.png">https://github.com/schapps/ReaperScripts/raw/be5773eb4557d99f3e2f9ed230b573609d928ec9/Themes/Schtyle%20Buttons/icons/track_recarm_off.png</source>
         <source file="Schtyle Buttons/icons/track_recmode_in.png">https://github.com/schapps/ReaperScripts/raw/be5773eb4557d99f3e2f9ed230b573609d928ec9/Themes/Schtyle%20Buttons/icons/track_recmode_in.png</source>
         <source file="Schtyle Buttons/icons/track_solo_off.png">https://github.com/schapps/ReaperScripts/raw/be5773eb4557d99f3e2f9ed230b573609d928ec9/Themes/Schtyle%20Buttons/icons/track_solo_off.png</source>
+      </version>
+      <version name="1.0.1" author="Stephen Schappler" time="2026-12-24T19:35:30Z">
+        <changelog><![CDATA[Remove the brackets around the selected track number; sharper edges on some images at 150%]]></changelog>
+        <source main="main">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Settings.lua</source>
+        <source type="theme" file="Schtyle.ReaperThemeZip">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle.ReaperThemeZip</source>
+        <source main="main" file="Schtyle Buttons/Schtyle transport button 01.lua">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/Schtyle%20transport%20button%2001.lua</source>
+        <source main="main" file="Schtyle Buttons/Schtyle transport button 02.lua">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/Schtyle%20transport%20button%2002.lua</source>
+        <source main="main" file="Schtyle Buttons/Schtyle transport button 03.lua">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/Schtyle%20transport%20button%2003.lua</source>
+        <source main="main" file="Schtyle Buttons/Schtyle transport button 04.lua">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/Schtyle%20transport%20button%2004.lua</source>
+        <source main="main" file="Schtyle Buttons/Schtyle transport button 05.lua">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/Schtyle%20transport%20button%2005.lua</source>
+        <source main="main" file="Schtyle Buttons/Schtyle transport button 06.lua">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/Schtyle%20transport%20button%2006.lua</source>
+        <source main="main" file="Schtyle Buttons/Schtyle transport button 07.lua">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/Schtyle%20transport%20button%2007.lua</source>
+        <source main="main" file="Schtyle Buttons/Schtyle transport button 08.lua">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/Schtyle%20transport%20button%2008.lua</source>
+        <source main="main" file="Schtyle Buttons/Schtyle transport button 09.lua">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/Schtyle%20transport%20button%2009.lua</source>
+        <source main="main" file="Schtyle Buttons/Schtyle transport button 10.lua">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/Schtyle%20transport%20button%2010.lua</source>
+        <source main="main" file="Schtyle Buttons/Schtyle transport button 11.lua">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/Schtyle%20transport%20button%2011.lua</source>
+        <source main="main" file="Schtyle Buttons/Schtyle transport button 12.lua">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/Schtyle%20transport%20button%2012.lua</source>
+        <source file="Schtyle Buttons/Schtyle Button States.lua">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/Schtyle%20Button%20States.lua</source>
+        <source file="Schtyle Buttons/Schtyle Buttons.lua">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/Schtyle%20Buttons.lua</source>
+        <source file="Schtyle Buttons/icons.lua">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons.lua</source>
+        <source file="Schtyle Buttons/tab.lua">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/tab.lua</source>
+        <source file="Schtyle Buttons/icons/sch_lanes.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_lanes.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_bolt.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_bolt.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_button.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_button.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_clock.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_clock.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_color.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_color.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_crossfade.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_crossfade.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_envelope.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_envelope.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_eye.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_eye.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_fit.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_fit.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_folder.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_folder.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_four.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_four.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_fx.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_fx.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_glue.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_glue.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_grid.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_grid.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_headphones.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_headphones.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_heart.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_heart.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_keys.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_keys.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_layout.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_layout.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_link.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_link.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_list.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_list.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_lock.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_lock.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_marker.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_marker.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_matrix.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_matrix.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_metronome.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_metronome.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_microphone.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_microphone.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_mixer.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_mixer.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_mute.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_mute.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_one.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_one.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_punch.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_punch.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_redo.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_redo.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_region.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_region.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_render.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_render.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_ripple.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_ripple.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_save.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_save.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_script.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_script.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_snap.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_snap.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_solo.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_solo.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_split.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_split.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_star.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_star.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_tag.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_tag.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_three.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_three.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_tracks.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_tracks.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_two.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_two.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_undo.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_undo.png</source>
+        <source file="Schtyle Buttons/icons/sch_ti_zoom.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/sch_ti_zoom.png</source>
+        <source file="Schtyle Buttons/icons/track_env.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/track_env.png</source>
+        <source file="Schtyle Buttons/icons/track_fx_empty.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/track_fx_empty.png</source>
+        <source file="Schtyle Buttons/icons/track_fx_in_empty.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/track_fx_in_empty.png</source>
+        <source file="Schtyle Buttons/icons/track_fxon_h.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/track_fxon_h.png</source>
+        <source file="Schtyle Buttons/icons/track_io.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/track_io.png</source>
+        <source file="Schtyle Buttons/icons/track_monitor_on.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/track_monitor_on.png</source>
+        <source file="Schtyle Buttons/icons/track_mute_off.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/track_mute_off.png</source>
+        <source file="Schtyle Buttons/icons/track_phase_norm.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/track_phase_norm.png</source>
+        <source file="Schtyle Buttons/icons/track_recarm_off.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/track_recarm_off.png</source>
+        <source file="Schtyle Buttons/icons/track_recmode_in.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/track_recmode_in.png</source>
+        <source file="Schtyle Buttons/icons/track_solo_off.png">https://github.com/schapps/ReaperScripts/raw/4a9a72453abe973598b0f9975e93eadda7587956/Themes/Schtyle%20Buttons/icons/track_solo_off.png</source>
       </version>
     </reapack>
   </category>
