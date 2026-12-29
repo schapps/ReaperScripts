@@ -1,8 +1,8 @@
 -- @description PS1 theme
 -- @author Stephen Schappler
--- @version 1.0.3
+-- @version 1.0.4
 -- @changelog
---   Embedded FX UIs now show in the track panel and on the master track
+--   New big meter layouts for the track panel and mixer. Track panel layouts are no longer missing from the Track layout menu (to make room, colored faders have no 150% version any more)
 -- @provides
 --   [theme] PS1.ReaperThemeZip
 --   [theme] PS1 Light.ReaperThemeZip
@@ -325,7 +325,7 @@ local function tabs()
     ImGui.EndTabItem(ctx)
   end
   if ImGui.BeginTabItem(ctx, "Mixer") then
-    checkbox("Meter scale and peak level", "mcp_scale")
+    checkbox("Meter scale and peak level (also in the track panel's Meter layouts)", "mcp_scale")
     controls("vis_m", MIXER_GROUPS, "A row closes up when everything in it is set to Never.")
     ImGui.EndTabItem(ctx)
   end
