@@ -1,8 +1,8 @@
 -- @description PS1 theme
 -- @author Stephen Schappler
--- @version 1.0.4
+-- @version 1.0.5
 -- @changelog
---   New big meter layouts for the track panel and mixer. Track panel layouts are no longer missing from the Track layout menu (to make room, colored faders have no 150% version any more)
+--   More of the custom toolbar icons now show (needs Schapps Toolbar Icons 1.27). Colored faders have their 150% version back; the narrow colored mixer layouts are gone
 -- @provides
 --   [theme] PS1.ReaperThemeZip
 --   [theme] PS1 Light.ReaperThemeZip
