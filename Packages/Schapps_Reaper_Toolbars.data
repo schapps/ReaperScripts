@@ -1,8 +1,8 @@
 -- @description Schapps Toolbars
 -- @author Stephen Schappler
--- @version 2.10
+-- @version 2.11
 -- @changelog
---    Subproject Manager button uses the renamed icon (needs Schapps Toolbar Icons 1.27)
+--    Automation toolbar: icons for the bezier and LFO buttons (needs Schapps Toolbar Icons 1.28)
 -- @provides
 --    [data] reaper-menu.ini > CA_Toolbar/reaper-menu.ini
 

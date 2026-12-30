@@ -1,8 +1,8 @@
 -- @description Schapps Toolbar Icons
 -- @author Stephen Schappler
--- @version 1.27
+-- @version 1.28
 -- @changelog
---    ReaBuddy, minoLINK and Subproject Manager icons are also available with names starting with toolbar_, so themes can restyle them
+--    New icons: insert automation item, max/min envelope height, increase/decrease bezier tension, LFO
 -- @provides
 --    [data] toolbar_icons/*.png
 --    [data] toolbar_icons/150/*.png
