@@ -1,8 +1,8 @@
 -- @description Schtyle theme
 -- @author Stephen Schappler
--- @version 1.0.6
+-- @version 1.0.7
 -- @changelog
---   All of REAPER's toolbar icons are redrawn to match the theme, at 100, 150 and 200%
+--   New FX envelope toolbar icon
 -- @provides
 --   [theme] Schtyle.ReaperThemeZip
 --   [main] Schtyle Buttons/Schtyle transport button *.lua

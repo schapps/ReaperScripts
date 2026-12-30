@@ -1,8 +1,8 @@
 -- @description PS1 theme
 -- @author Stephen Schappler
--- @version 1.0.6
+-- @version 1.0.7
 -- @changelog
---   All of REAPER's toolbar icons are redrawn to match the theme, at 100, 150 and 200%. Lettering on icons uses the right font
+--   New FX envelope toolbar icon
 -- @provides
 --   [theme] PS1.ReaperThemeZip
 --   [theme] PS1 Light.ReaperThemeZip
