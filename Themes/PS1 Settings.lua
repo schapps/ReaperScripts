@@ -1,8 +1,8 @@
 -- @description PS1 theme
 -- @author Stephen Schappler
--- @version 1.0.5
+-- @version 1.0.6
 -- @changelog
---   More of the custom toolbar icons now show (needs Schapps Toolbar Icons 1.27). Colored faders have their 150% version back; the narrow colored mixer layouts are gone
+--   All of REAPER's toolbar icons are redrawn to match the theme, at 100, 150 and 200%. Lettering on icons uses the right font
 -- @provides
 --   [theme] PS1.ReaperThemeZip
 --   [theme] PS1 Light.ReaperThemeZip
