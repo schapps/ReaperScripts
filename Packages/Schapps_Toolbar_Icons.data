@@ -1,8 +1,8 @@
 -- @description Schapps Toolbar Icons
 -- @author Stephen Schappler
--- @version 1.26
+-- @version 1.27
 -- @changelog
---    Adding more iconscan
+--    ReaBuddy, minoLINK and Subproject Manager icons are also available with names starting with toolbar_, so themes can restyle them
 -- @provides
 --    [data] toolbar_icons/*.png
 --    [data] toolbar_icons/150/*.png

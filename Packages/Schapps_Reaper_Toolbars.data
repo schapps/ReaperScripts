@@ -1,8 +1,8 @@
 -- @description Schapps Toolbars
 -- @author Stephen Schappler
--- @version 2.9
+-- @version 2.10
 -- @changelog
---    Updating the toolbar
+--    Subproject Manager button uses the renamed icon (needs Schapps Toolbar Icons 1.27)
 -- @provides
 --    [data] reaper-menu.ini > CA_Toolbar/reaper-menu.ini
 
