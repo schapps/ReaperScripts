@@ -412,7 +412,7 @@ return function(species)
 
     D.push()
     D.translate(p.x, p.y)
-    D.rotate(p.lean)
+    D.rotate(p.lean + p.over)
     D.scale((1 + p.squash * 0.5) * p.spin, 1 - p.squash)
     attach("back")
     if extra.back then D.push(); extra.back(D, c, p); D.pop() end

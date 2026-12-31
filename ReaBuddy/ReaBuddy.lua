@@ -1,6 +1,6 @@
 -- @description ReaBuddy
 -- @author Stephen Schappler
--- @version 0.10.26
+-- @version 0.11.0
 -- @about
 --   # ReaBuddy
 --
@@ -24,6 +24,8 @@
 --   [nomain] Lib/*.lua
 --   [nomain] Lib/Characters/*.lua
 -- @changelog
+--   12/30/26 v0.11.0 - 14 new emotes: Facepalm, Shrug, Peekaboo, Chef's kiss, Raise the roof, Belly laugh, Air guitar, Air drums, Conductor, DJ, The wave, Backflip, Mic drop and Bubble gum.
+--   12/30/26 v0.11.0 - Fixed tails and scarves swinging wildly during the polarity flip tumble.
 --   12/24/26 v0.10.26 - Robot Jump: the jets come out of the feet on every character.
 --   12/24/26 v0.10.25 - More places to pet: tickle its feet, or pet its tail to make it wag.
 --   12/19/26 v0.10.24 - Fixed white wrists on Polygons.

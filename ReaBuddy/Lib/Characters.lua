@@ -107,6 +107,7 @@ return function(dir)
   local Finish = dofile(dir .. "Finish.lua")
   local Skins = dofile(dir .. "Skins.lua")(Finish)
   local Tails = dofile(dir .. "Tails.lua")
+  local EmoteProps = dofile(dir .. "EmoteProps.lua")
   local function family(file)
     local build = dofile(dir .. "Characters/" .. file)
     return function(species)
@@ -123,7 +124,7 @@ return function(dir)
 
       local char = build(species, dir, Finish)
       local draw = char.draw
-      function char.draw(D, c, p, ...)   -- finishes work on the character, and on nothing else
+      function char.draw(D, c, p, with_shadow, attach)   -- finishes work on the character, and on nothing else
         D.finish, Finish.shine = Finish, p.face_x + p.head_tilt * 2
         D.stand(p.x, p.y)
         if p.jets and p.jets > 0.02 then   -- blue thruster flames under the feet, behind the body
@@ -139,8 +140,12 @@ return function(dir)
             D.blob({x - w * 0.28, y, x, y + len * 0.4, x + w * 0.28, y, x, y - 1}, D.alpha(0xFFFFFFFF, p.jets))
           end
         end
-        draw(D, c, p, ...)
+        draw(D, c, p, with_shadow, function(spot)
+          attach(spot)
+          if spot == "hand" then EmoteProps.hand(D, p, c) end
+        end)
         D.finish = nil
+        EmoteProps.scene(D, p, char)
       end
       local hit, buds = char.hit, char.fit.buds
       char.ears = buds and not buds.side and buds or animal == "axolotl" and {59, 27} or nil   -- gills count

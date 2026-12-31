@@ -299,7 +299,7 @@ return function(species)
     end
     D.push()
     D.translate(p.x, p.y)
-    D.rotate(p.lean)
+    D.rotate(p.lean + p.over)
     D.scale((1 + p.squash * 0.5) * p.spin, 1 - p.squash)
     attach("back")
     for _, s in ipairs(SPRAY) do D.ellipse(s[1], s[2], s[3], s[3], c.halo) end

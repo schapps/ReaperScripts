@@ -22,7 +22,7 @@ your buddy is just happy to see you.
 - **Reacts to the mixer and plugins:** panning, faders, width, FX knobs, mutes, solos, clipping and more
 - **Likes attention:** scratch its ears, tickle its belly or feet, boop its nose, pet its tail or give it a high five
 - **Plays along:** takes out a little synth when you play a MIDI keyboard, and grooves to the project tempo
-- **A number of accessories for each slot** (head, glasses, neck, back and held) that fit every character, plus 16 special skins and 12 emotes
+- **A number of accessories for each slot** (head, glasses, neck, back and held) that fit every character, plus 16 special skins and 26 emotes
 - **Golden accessories:** twelve you can only earn, like a crown for collecting all the others
 - **Loadouts:** save your favorite looks and switch between them
 - **Focus timer:** rounds of work and breaks, with an hourglass next to your buddy
@@ -410,19 +410,39 @@ right-click menu.
 <td align="center"><img src="images/emote-twirl.gif" width="130" alt="Twirl"><br><b>Twirl</b><br>Free</td>
 <td align="center"><img src="images/emote-wave.gif" width="130" alt="Wave"><br><b>Wave</b><br>Free</td>
 <td align="center"><img src="images/emote-bow.gif" width="130" alt="Take a bow"><br><b>Take a bow</b><br>40</td>
-<td align="center"><img src="images/emote-flex.gif" width="130" alt="Flex"><br><b>Flex</b><br>60</td>
-<td align="center"><img src="images/emote-dab.gif" width="130" alt="Dab"><br><b>Dab</b><br>60</td>
+<td align="center"><img src="images/emote-facepalm.gif" width="130" alt="Facepalm"><br><b>Facepalm</b><br>40</td>
+<td align="center"><img src="images/emote-shrug.gif" width="130" alt="Shrug"><br><b>Shrug</b><br>40</td>
 </tr>
 <tr>
+<td align="center"><img src="images/emote-peekaboo.gif" width="130" alt="Peekaboo"><br><b>Peekaboo</b><br>40</td>
+<td align="center"><img src="images/emote-flex.gif" width="130" alt="Flex"><br><b>Flex</b><br>60</td>
+<td align="center"><img src="images/emote-dab.gif" width="130" alt="Dab"><br><b>Dab</b><br>60</td>
+<td align="center"><img src="images/emote-kiss.gif" width="130" alt="Chef's kiss"><br><b>Chef's kiss</b><br>60</td>
+<td align="center"><img src="images/emote-roof.gif" width="130" alt="Raise the roof"><br><b>Raise the roof</b><br>60</td>
+</tr>
+<tr>
+<td align="center"><img src="images/emote-laugh.gif" width="130" alt="Belly laugh"><br><b>Belly laugh</b><br>60</td>
+<td align="center"><img src="images/emote-doubledab.gif" width="130" alt="Double dab"><br><b>Double dab</b><br>80</td>
 <td align="center"><img src="images/emote-disco.gif" width="130" alt="Disco"><br><b>Disco</b><br>80</td>
 <td align="center"><img src="images/emote-floss.gif" width="130" alt="Floss"><br><b>Floss</b><br>80</td>
 <td align="center"><img src="images/emote-headbang.gif" width="130" alt="Headbang"><br><b>Headbang</b><br>80</td>
-<td align="center"><img src="images/emote-robot.gif" width="130" alt="The robot"><br><b>The robot</b><br>80</td>
-<td align="center"><img src="images/emote-pirouette.gif" width="130" alt="Triple spin"><br><b>Triple spin</b><br>120</td>
 </tr>
 <tr>
-<td align="center"><img src="images/emote-doubledab.gif" width="130" alt="Double dab"><br><b>Double dab</b><br>80</td>
+<td align="center"><img src="images/emote-robot.gif" width="130" alt="The robot"><br><b>The robot</b><br>80</td>
+<td align="center"><img src="images/emote-guitar.gif" width="130" alt="Air guitar"><br><b>Air guitar</b><br>80</td>
+<td align="center"><img src="images/emote-drums.gif" width="130" alt="Air drums"><br><b>Air drums</b><br>80</td>
+<td align="center"><img src="images/emote-conductor.gif" width="130" alt="Conductor"><br><b>Conductor</b><br>80</td>
+<td align="center"><img src="images/emote-dj.gif" width="130" alt="DJ"><br><b>DJ</b><br>80</td>
+</tr>
+<tr>
+<td align="center"><img src="images/emote-armwave.gif" width="130" alt="The wave"><br><b>The wave</b><br>80</td>
+<td align="center"><img src="images/emote-pirouette.gif" width="130" alt="Triple spin"><br><b>Triple spin</b><br>120</td>
 <td align="center"><img src="images/emote-jetjump.gif" width="130" alt="Robot Jump"><br><b>Robot Jump</b><br>120</td>
+<td align="center"><img src="images/emote-backflip.gif" width="130" alt="Backflip"><br><b>Backflip</b><br>120</td>
+<td align="center"><img src="images/emote-micdrop.gif" width="130" alt="Mic drop"><br><b>Mic drop</b><br>120</td>
+</tr>
+<tr>
+<td align="center"><img src="images/emote-bubble.gif" width="130" alt="Bubble gum"><br><b>Bubble gum</b><br>120</td>
 </tr>
 </table>
 

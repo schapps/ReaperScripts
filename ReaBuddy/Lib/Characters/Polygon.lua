@@ -224,7 +224,7 @@ return function(s, dir, finishes)
 
   local function pose_bones(p)
     local M, b = R.mul, p.breath
-    local root = M(R.rx(0.07), R.move(p.x, -p.y, 0), R.rz(-p.lean), R.ry(p.yaw), R.scale(1 + p.squash * 0.5, 1 - p.squash, 1 + p.squash * 0.5))
+    local root = M(R.rx(0.07), R.move(p.x, -p.y, 0), R.rz(-p.lean - p.over), R.ry(p.yaw), R.scale(1 + p.squash * 0.5, 1 - p.squash, 1 + p.squash * 0.5))
     local puff = 1 + p.puff * 0.05
     local head = M(root, R.move(p.head_x, HEAD_Y - 40 - p.head_y + b * 1.2, 0), R.rz(-p.head_tilt), R.ry(p.face_x * 0.5), R.rx(p.face_y * 0.3), R.move(0, 40, 4), R.scale(puff, puff, puff))
     local bones = {M(root, R.scale(1 + b * 0.008, 1 + b * 0.008, 1 + b * 0.012)), head}
@@ -357,7 +357,7 @@ return function(s, dir, finishes)
       if facing < 0.15 then return end
       D.push(); D.translate(px, py); D.rotate(turn); D.scale(k * min(1, facing), k); attach(spot); D.pop()
     end
-    local lean = p.lean
+    local lean = p.lean + p.over
     at("back", root, lean, 0, 0, 0)
     at("head_back", bones[2], lean + p.head_tilt, 0, 48, 0)   -- wig hair, and hats behind the head (fit.behind)
 

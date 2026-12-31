@@ -14,6 +14,7 @@ M.__index = M
 M.REST = {
   x = 0, y = 0,            -- whole body offset (y < 0 is in the air)
   lean = 0,                -- whole body rotation, around the feet
+  over = 0,                -- turned head over heels, on top of lean. Tails and scarves swing with lean, not with this
   squash = 0,              -- > 0 shorter and wider, < 0 stretched
   spin = 1,                -- horizontal scale, for twirls
   yaw = 0,                 -- the same twirl as an angle, for characters that can really turn
@@ -58,6 +59,9 @@ M.REST = {
   flag1 = 0, flag2 = 0, flag3 = 0,   -- flags for new markers and regions: how far out they are
   flag_up = 0, flag_grip = 0,        -- the first one is still in the air; the paw is on it
   jets = 0,                -- blue thruster flames under the feet, 0..1
+  mic = 0, mic_turn = 0,   -- a microphone in the right paw: how far out it is, and its angle (see EmoteProps.lua)
+  mic_free = 0, mic_x = 0, mic_y = 0,   -- 1: it's been let go of, and is there instead
+  gum = 0, gum_pop = 0, gum_mess = 0,   -- a gum bubble's size, how far its bits have flown, gum stuck to the face
 }
 
 -- Moves the hands from where they are toward one of the character's named spots.
@@ -85,11 +89,12 @@ local SPRING = {
   doze = {6, 1}, cap = {11, 0.6}, blanket = {8, 0.75},
   glass = {15, 0.6}, calm = {8, 1}, tip = {11, 0.5},
   flag1 = {19, 0.5}, flag2 = {19, 0.5}, flag3 = {19, 0.5}, flag_up = {15, 0.7},
-  held = {18, 0.6}, feet_swing = {9, 0.25}, foot_l = {30, 0.5}, foot_r = {30, 0.5}, tail = {30, 0.6}, hand_lx = {13, 0.7}, hand_ly = {13, 0.7}, hand_rx = {13, 0.7}, hand_ry = {13, 0.7},
+  held = {18, 0.6}, mic = {22, 0.6}, gum_mess = {26, 0.6}, feet_swing = {9, 0.25}, foot_l = {30, 0.5}, foot_r = {30, 0.5}, tail = {30, 0.6}, hand_lx = {13, 0.7}, hand_ly = {13, 0.7}, hand_rx = {13, 0.7}, hand_ry = {13, 0.7},
 }
 -- Driven directly by their clips
 local DIRECT = {y = true, spin = true, yaw = true, breath = true, ink = true, level = true, roll = true, turn = true,
   sand = true, flip = true, flag_grip = true, jets = true,
+  mic_free = true, mic_x = true, mic_y = true, mic_turn = true, gum = true, gum_pop = true,
   press_l = true, press_r = true, front_r = true, knob_v = true, knob_grip = true, sleepy = true}
 
 local CLIPS = {yawn = 3.6, hop = 0.62, startle = 0.75, twirl = 0.8, land = 0.5, cheer = 1.5,
@@ -113,11 +118,12 @@ local SWIPE = {near = 62, far = 190, above = 80, below = 110, speed = 50, lured 
 
 -- Clips that can be done with something in the right paw. For the rest it's put away first.
 local KEEPS_HELD = {twirl = true, hop = true, startle = true, land = true, cheer = true, nod = true, proud = true,
-  flip = true, nodoff = true, disco = true, headbang = true, pirouette = true}
+  flip = true, nodoff = true, disco = true, headbang = true, pirouette = true, backflip = true}
 
 -- Emotes: dances and poses to pick from in the shop. t: seconds since it started, n: 0..1
 -- through it. They only set pose numbers, so every character can do all of them.
 -- check: moments worth looking at on the check sheet.
+-- quick: paws move too fast for the usual springs. flips: sets over and x directly.
 local function beat(t, bpm) return t * bpm / 60 end
 -- Face tucked into one elbow, the other arm flung up and out. side 1: face to the right paw
 local function dab(q, s, e, side)
@@ -127,6 +133,8 @@ local function dab(q, s, e, side)
   q.lean, q.face_x, q.face_y = 0.1 * e * side, 0.8 * e * side, 0.8 * e
   q.eye_happy, q.smile = e, 1
 end
+-- Bits for the emotes below
+local function strike(t) t = t % 1; return t < 0.25 and smooth(t / 0.25) or 1 - smooth((t - 0.25) / 0.75) end   -- 0 up .. 1 down, down fast
 M.EMOTES = {
   {id = "twirl", name = "Twirl", price = 0, length = 0.8},   -- a clip of its own, below
   {id = "wave", name = "Wave", price = 0, length = 2.2, check = {0.4}, move = function(q, s, t)
@@ -143,6 +151,39 @@ M.EMOTES = {
     q.squash, q.face_y = 0.13 * e, 0.9 * e
     q.eye_happy, q.smile = e, 1
   end},
+  {id = "facepalm", name = "Facepalm", price = 40, length = 2.8, check = {0.5}, move = function(q, s, t, n)
+    local e = envelope(n, 0.06, 0.2, 0.78, 0.95)
+    local shake = sin(t * 7.5) * envelope(n, 0.28, 0.36, 0.66, 0.76)   -- no, no, no
+    q.head_x, q.head_y, q.head_tilt = shake * 5, 7 * e, 0.07 * e + shake * 0.03
+    hands(q, {s.rest[1], s.rest[2], s.rub[3] * 0.45 + q.head_x, s.rub[4] + 3 + q.head_y}, e)
+    q.front_r = e > 0.3 and 1 or 0
+    q.face_x, q.face_y, q.lean = shake * 0.4, 0.5 * e, 0.03 * e
+    q.eye_open, q.eye_happy, q.smile = 1 - e, 0, 0.5 - 0.45 * e
+    q.ear_perk, q.squash = -0.8 * e, 0.05 * e
+  end},
+  {id = "shrug", name = "Shrug", price = 40, length = 2, check = {0.45}, move = function(q, s, t, n)
+    local e = envelope(n, 0.05, 0.22, 0.68, 0.9)
+    local up = 5 * sin(clamp((n - 0.2) / 0.3, 0, 1) * pi)   -- and a bit more
+    hands(q, {s.wide[1] - 2, s.wide[2] + 20 - up, s.wide[3] + 2, s.wide[4] + 20 - up}, e)
+    q.head_y, q.head_tilt, q.squash = 4 * e, 0.15 * e, -0.03 * e
+    q.face_x, q.face_y = 0.35 * e, -0.15 * e
+    q.brow, q.smile, q.eye_open, q.ear_perk = e, 0.5 - 0.25 * e, 1, -0.3 * e
+  end},
+  {id = "peekaboo", name = "Peekaboo", price = 40, length = 3, check = {0.3, 0.68}, move = function(q, s, t, n)
+    local hide = envelope(n, 0.03, 0.12, 0.5, 0.55)
+    local boo = envelope(n, 0.52, 0.57, 0.82, 0.96)
+    local x, y = s.rub[3] - 2, s.rub[4] + 1
+    q.front_r = hide > 0.2 and 1 or 0
+    hands(q, {-x, y, x, y}, hide)
+    hands(q, {s.up[1] + 4, s.up[2] + 2, s.up[3] - 4, s.up[4] + 2}, boo)
+    local hop = clamp((n - 0.53) / 0.14, 0, 1)
+    q.y = -4 * hop * (1 - hop) * 14
+    q.head_y, q.squash = 4 * hide, 0.07 * hide - 0.05 * boo
+    q.lean = sin(t * 6) * 0.025 * hide   -- can't wait
+    q.face_x, q.face_y, q.ear_perk = 0, 0, 0.9 * boo - 0.3 * hide
+    q.eye_open, q.eye_happy = 1 + 0.2 * boo - 0.9 * hide, n > 0.7 and boo or 0
+    q.brow, q.mouth_open, q.smile, q.blush = boo, 0.45 * boo, 1, 0.35 + 0.3 * boo
+  end},
   {id = "flex", name = "Flex", price = 60, length = 2.8, check = {0.25, 0.6}, move = function(q, s, t)
     local pump = max(0, sin(t * 7))
     local side = t < 1.4 and -1 or 1
@@ -155,6 +196,41 @@ M.EMOTES = {
   end},
   {id = "dab", name = "Dab", price = 60, length = 1.9, check = {0.5}, move = function(q, s, t, n)
     dab(q, s, envelope(n, 0.06, 0.16, 0.78, 0.92), 1)
+  end},
+  {id = "kiss", name = "Chef's kiss", price = 60, length = 2.4, check = {0.25, 0.55}, move = function(q, s, t, n)
+    local lips = envelope(n, 0.05, 0.18, 0.36, 0.42)
+    local fling = envelope(n, 0.38, 0.46, 0.78, 0.95)
+    hands(q, {s.rest[1], s.rest[2], 5, s.cheeks[4] - 8}, lips)
+    hands(q, {s.rest[1], s.rest[2], s.up[3] + 8, s.up[4] - 4}, fling)
+    q.front_r = lips > 0.3 and 1 or 0
+    q.palm = 0.9 * fling
+    q.eye_happy, q.smile, q.blush = max(lips, fling), 0.3 + 0.7 * fling, 0.35 + 0.35 * fling
+    q.head_y, q.head_tilt, q.lean = 3 * lips - 2 * fling, -0.05 * lips + 0.12 * fling, 0.07 * fling - 0.02 * lips
+    q.face_x, q.face_y = 0.5 * fling, 0.2 * lips - 0.4 * fling
+    q.squash, q.ear_perk = 0.05 * lips - 0.05 * fling, 0.7 * fling
+    q.mouth_open = 0.22 * fling
+  end},
+  {id = "roof", name = "Raise the roof", price = 60, length = 3.6, check = {0.12, 0.2}, move = function(q, s, t)
+    local b = beat(t, 126)
+    local push = 0.5 - 0.5 * cos(b * 2 * pi)
+    local side = floor(b / 2) % 2 == 0 and 1 or -1
+    hands(q, {s.up[1] + 8, s.up[2] + 6 - push * 24, s.up[3] - 8, s.up[4] + 6 - push * 24})
+    q.squash, q.head_y = 0.06 - 0.12 * push, 3 - 5 * push
+    q.lean, q.head_tilt, q.head_x = side * 0.05, -side * 0.07, side * 3
+    q.face_x, q.face_y = side * 0.3, -0.3 * push
+    q.eye_happy, q.smile, q.mouth_open, q.ear_perk = 1, 1, 0.2 + 0.2 * push, push
+  end},
+  {id = "laugh", name = "Belly laugh", price = 60, length = 3.4, check = {0.25, 0.6}, move = function(q, s, t, n)
+    local e = envelope(n, 0.03, 0.14, 0.8, 0.97)
+    local ha = abs(sin(t * 11)) * e
+    local rock = sin(t * 2.6) * e
+    hands(q, {s.gift[1] * 0.55, s.gift[2] - 4 + ha * 5, s.gift[3] * 0.55, s.gift[4] - 4 + ha * 5}, e)
+    q.lean, q.head_tilt = rock * 0.1, rock * 0.1
+    q.head_y, q.squash = -5 * ha, 0.05 * e - 0.09 * ha
+    q.face_x, q.face_y = rock * 0.3, -0.45 * e
+    q.eye_happy, q.smile, q.mouth_open = e, 1, (0.35 + 0.35 * ha) * e
+    q.blush, q.tear = 0.35 + 0.5 * e, envelope(n, 0.35, 0.5, 0.85, 1)
+    q.ear_perk, q.foot_l, q.foot_r = -0.3 * e, 0.25 * ha, 0.25 * ha
   end},
   {id = "doubledab", name = "Double dab", price = 80, length = 2.6, check = {0.3, 0.72}, move = function(q, s, t, n)
     local l, r = envelope(n, 0.04, 0.12, 0.4, 0.5), envelope(n, 0.5, 0.58, 0.86, 0.96)
@@ -204,6 +280,117 @@ M.EMOTES = {
     q.lean = k % 2 == 0 and -side * 0.06 or side * 0.03
     q.eye_open, q.smile, q.blush, q.brow = 1, 0.1, 0, 0
   end},
+  {id = "guitar", name = "Air guitar", price = 80, length = 4.4, quick = true, check = {0.2, 0.68, 0.9}, move = function(q, s, t, n)
+    -- One paw up the neck, the other strumming; then a windmill, and it lets the last chord ring
+    local b = beat(t, 150)
+    local e = smooth(t / 0.25) * (1 - smooth((n - 0.94) / 0.06))
+    local neck = {s.wide[1] + 2 + sin(floor(b / 2) * 2.3) * 7, s.wide[2] + 10}
+    local bob = sin(b * 2 * pi)
+    if n < 0.55 then
+      hands(q, {neck[1], neck[2], 13 - bob * 3, s.gift[4] - 6 + bob * 11}, e)
+      q.head_y, q.head_tilt = 3 + bob * 6, -0.1 + bob * 0.04
+      q.lean, q.squash = -0.06, 0.03 + bob * 0.025
+      q.face_x, q.face_y, q.eye_happy = -0.3, 0.3 + bob * 0.3, 1
+    else
+      local k = clamp((n - 0.55) / 0.28, 0, 1)
+      local a = pi * 0.75 + k * 4 * pi   -- twice around, ending down across the strings
+      local x, y = s.rest[3] + 8, s.rest[4] - 34
+      local r = 36
+      local ring = smooth((n - 0.83) / 0.03)
+      hands(q, {neck[1], neck[2] - 8 * ring, x - sin(a) * r, y - cos(a) * r}, e)
+      hands(q, {neck[1], neck[2] - 8, s.up[3], s.up[4] - 6}, smooth((n - 0.85) / 0.05) * e)
+      q.lean, q.squash = -0.06 - 0.05 * ring, -0.05 * (1 - ring) + 0.03 * ring
+      q.head_tilt, q.head_y = -0.08 - 0.05 * ring, -3
+      q.face_x, q.face_y = -0.1, -0.35
+      q.eye_happy, q.mouth_open = 1, 0.35 + 0.2 * ring
+    end
+    q.smile, q.ear_perk = 1, 0.5
+  end},
+  {id = "drums", name = "Air drums", price = 80, length = 4.2, quick = true, check = {0.2, 0.62, 0.84}, move = function(q, s, t, n)
+    -- A beat, a fill from one side to the other, both paws up, and a crash
+    local e = smooth(t / 0.2) * (1 - smooth((n - 0.93) / 0.07))
+    local lx, rx, y = s.gift[1] - 6, s.gift[3] + 6, s.gift[2] + 4
+    local l, r, side
+    if n < 0.45 then
+      local b = beat(t, 260)
+      l, r, side = strike(b / 2), strike(b / 2 + 0.5), 0
+    elseif n < 0.72 then
+      local b = beat(t, 460)
+      l, r, side = strike(b / 2), strike(b / 2 + 0.5), clamp((n - 0.45) / 0.25, 0, 1) * 2 - 1
+      lx, rx = -14 + side * 32, 14 + side * 32
+    else
+      l = smooth((n - 0.8) / 0.02); r, side = l, 0
+      lx, rx = s.wide[1] + 8, s.wide[3] - 8
+    end
+    local crash = n >= 0.72
+    local lift = crash and y - s.up[2] + 14 or 30
+    local down = crash and 26 or 0   -- cymbals are higher than drums
+    hands(q, {lx, y - down - (lift - down) * (1 - l), rx, y - down - (lift - down) * (1 - r)}, e)
+    local hit = max(l, r)
+    q.head_y, q.squash = (crash and -4 + 9 * l or 1 + hit * 4) * e, (crash and -0.05 + 0.13 * l or hit * 0.035) * e
+    q.head_tilt, q.lean = side * 0.08 + (l - r) * 0.04, side * 0.06
+    q.face_x, q.face_y = side * 0.7, crash and -0.5 + l or 0.45
+    q.eye_happy, q.focus = crash and 1 or 0, crash and 0 or 0.8 * e
+    q.smile, q.mouth_open, q.ear_perk = 1, crash and 0.4 or 0.12, crash and 1 or 0.3
+  end},
+  {id = "conductor", name = "Conductor", price = 80, length = 5, check = {0.12, 0.45, 0.8, 0.9}, move = function(q, s, t, n)
+    -- Two bars of four: down, in, out, up. Then it holds the last note, and cuts it off
+    local e = smooth(t / 0.3) * (1 - smooth((n - 0.94) / 0.06))
+    local PATH = {{0, 0}, {-16, -14}, {18, -16}, {4, -48}}
+    local x, y = s.rest[3] + 16, s.rest[4] - 12
+    local px, py
+    if n < 0.7 then
+      local b = t / (0.7 * 5) * 8
+      local from, to = PATH[(floor(b) - 1) % 4 + 1], PATH[floor(b) % 4 + 1]
+      local k = smooth(b % 1)
+      px, py = from[1] + (to[1] - from[1]) * k, from[2] + (to[2] - from[2]) * k + sin(k * pi) * 9
+      local big = b < 4 and 0.8 or 1.15   -- the second time with feeling
+      px, py = px * big, py * big
+      q.lean, q.head_tilt = sin(b * pi / 2) * 0.05, sin(b * pi / 2) * 0.09
+      q.head_y, q.squash = 2 + sin(k * pi) * 3, 0.02 + py * 0.0012
+    else
+      local hold, cut = smooth((n - 0.7) / 0.06), smooth((n - 0.855) / 0.025)
+      local tremble = sin(t * 38) * 1.6 * hold * (1 - cut)
+      px, py = 4 + 12 * hold - 26 * cut + tremble, -48 * 1.15 - 6 * hold + 42 * cut
+      q.head_y, q.squash = -5 * hold + 10 * cut, -0.07 * hold + 0.12 * cut
+      q.face_y, q.ear_perk = -0.5 * hold + 0.8 * cut, 0.6 * hold - 0.4 * cut
+    end
+    hands(q, {-x - px, y + py, x + px, y + py}, e)   -- the other paw mirrors it
+    q.face_x, q.eye_happy, q.eye_open, q.smile = 0, 0, 1 - e, 0.6
+    q.brow = 0.8 * e
+    if n > 0.94 then q.eye_happy, q.smile = 1, 1 end
+  end},
+  {id = "dj", name = "DJ", price = 80, length = 4.6, quick = true, check = {0.3, 0.6, 0.8}, move = function(q, s, t, n)
+    -- Headphones on, one paw on them and the other scratching a record. Then a paw up for the drop
+    local e = envelope(n, 0.02, 0.1, 0.9, 1)
+    local b = beat(t, 128)
+    local bob = 0.5 - 0.5 * cos(b * 2 * pi)
+    local scratch = floor(b / 2) % 2 == 0 and sin(b * 2 * pi) * 8 or sin(b * 4 * pi) * 6
+    local drop = envelope(n, 0.68, 0.74, 0.88, 0.95)
+    q.cans = n > 0.03 and n < 0.94 and 1 or 0
+    q.head_y, q.head_tilt, q.head_x = 2 + bob * 5, -0.12 * (1 - drop) * e, -3 * (1 - drop)
+    hands(q, {s.cans[1] + q.head_x, s.cans[2] + 4 + q.head_y, s.gift[3] + 6 + scratch, s.gift[4] + 4 + abs(scratch) * 0.25}, e)
+    hands(q, {s.cans[1], s.cans[2] + 4 + q.head_y, s.up[3], s.up[4] - 14 + bob * 16}, drop)
+    q.lean, q.squash = 0.04 * (1 - drop), 0.02 + bob * 0.04
+    q.face_x, q.face_y = 0.5 * (1 - drop), 0.6 - 0.9 * drop
+    q.eye_happy, q.smile, q.mouth_open, q.ear_perk = drop > 0.5 and 1 or 0, 0.7 + 0.3 * drop, 0.35 * drop, 0.4
+    q.eye_open = 0.8
+  end},
+  {id = "armwave", name = "The wave", price = 80, length = 3.6, quick = true, check = {0.14, 0.27, 0.39}, move = function(q, s, t, n)
+    -- A ripple goes in one paw, through the body and out the other, then back
+    local e = envelope(n, 0, 0.08, 0.9, 1)
+    local k = clamp((n - 0.08) / 0.82, 0, 1) * 2
+    local back = k > 1
+    local at = (back and 2 - k or k) * 2.4 - 1.2   -- where it is: -1 one paw, 1 the other
+    local function lift(x) local d = (at - x) / 0.42; return exp(-d * d) end
+    local l, mid, r = lift(-1), lift(0), lift(1)
+    local y = s.wide[2] + 14
+    hands(q, {s.wide[1] - 2 + 5 * l, y - 40 * l + 13 * lift(-0.45), s.wide[3] + 2 - 5 * r, y - 40 * r + 13 * lift(0.45)}, e)
+    q.squash, q.head_y = 0.03 - 0.1 * mid, 2 - 6 * mid
+    q.lean, q.head_x, q.head_tilt = at * 0.05 * e, at * 4 * e, (l - r) * 0.1
+    q.face_x, q.face_y = clamp(at, -1, 1) * 0.8 * e, 0.15 - 0.3 * mid
+    q.smile, q.brow, q.ear_l, q.ear_r = 0.9, 0.5 * e, 0.12 * lift(-0.3), -0.12 * lift(0.3)
+  end},
   {id = "pirouette", name = "Triple spin", price = 120, length = 2, check = {0.25, 0.8}, move = function(q, s, t, n)
     local turn = smooth(clamp((n - 0.05) / 0.65, 0, 1))
     q.yaw = turn * 6 * pi
@@ -231,6 +418,83 @@ M.EMOTES = {
     q.face_y, q.face_x = -0.4 * up + 0.5 * down * (1 - land), 0
     q.eye_open, q.eye_happy = 1 + 0.15 * up * (1 - down), land
     q.smile, q.mouth_open, q.brow, q.ear_perk = 1, 0.35 * air, 0.7 * air, 0.7 * air - 0.3 * crouch
+  end},
+  {id = "backflip", name = "Backflip", price = 120, length = 1.9, flips = true, check = {0.36, 0.15, 0.45, 0.85}, move = function(q, s, t, n)
+    -- Turns to the side, crouches, goes over backwards, and sticks the landing
+    local k = clamp((n - 0.2) / 0.46, 0, 1)
+    local a, H = -(smooth(k) % 1) * 2 * pi, 80   -- turning around its middle, H up
+    q.over, q.x = a, -(H + 2) * sin(a)
+    q.y = -H * (1 - cos(a)) - 4 * k * (1 - k) * 50
+    local crouch, land = envelope(n, 0, 0.1, 0.15, 0.22), envelope(n, 0.64, 0.69, 0.7, 0.8)
+    local air, pose = k > 0 and k < 1, envelope(n, 0.72, 0.78, 0.92, 1)
+    q.squash = 0.17 * crouch + 0.17 * land + (air and 0.13 or 0)
+    hands(q, {s.rest[1] - 8, s.rest[2] + 6, s.rest[3] + 8, s.rest[4] + 6}, crouch)
+    if air then hands(q, s.gift) end   -- tucked in
+    hands(q, {s.up[1], s.up[2] - 6, s.up[3], s.up[4] - 6}, pose)
+    local turned = 1 - smooth((n - 0.64) / 0.08)
+    q.face_x, q.face_y = 0.95 * turned * smooth(n / 0.1), 0
+    q.feet_drop = air and 0.6 or 0
+    q.focus, q.eye_happy, q.eye_open = crouch, pose, 1
+    q.smile, q.mouth_open, q.ear_perk = 1, air and 0.25 or 0.3 * pose, air and 0.6 or 0.8 * pose - 0.5 * crouch
+  end},
+  {id = "micdrop", name = "Mic drop", price = 120, length = 4.2, check = {0.8, 0.2, 0.4, 0.5}, move = function(q, s, t, n)
+    -- A few words, an arm out to the side, and it lets go. Walks away in spirit
+    local DROP, GROUND = 1.8, -7
+    local talk, out = envelope(t, 0.1, 0.4, 1.15, 1.4), envelope(t, 1.15, 1.5, 2.4, 2.8)
+    local hx, hy = s.wide[3] + 2, s.wide[4] + 2
+    hands(q, {s.rest[1], s.rest[2], 20, s.cheeks[4] + 6}, talk)
+    hands(q, {s.rest[1], s.rest[2], hx, hy}, out)
+    q.front_r = talk > 0.3 and 1 or 0
+    q.mic = t > 0.12 and t < 3.9 and 1 or 0
+    q.mic_turn = -0.55 + 3.3 * smooth((t - 1.2) / 0.35)   -- hanging head down by the time it's out
+    if t >= DROP then
+      local f, h = t - DROP, GROUND - hy
+      local y = GROUND
+      if f < 0.34 then y = hy + h * (f / 0.34) ^ 2
+      elseif f < 0.64 then local k = (f - 0.34) / 0.3; y = GROUND - 4 * k * (1 - k) * 15
+      elseif f < 0.8 then local k = (f - 0.64) / 0.16; y = GROUND - 4 * k * (1 - k) * 4 end
+      q.mic_free, q.mic_x, q.mic_y = 1, hx + 5 * smooth(f / 0.8), y
+      q.mic_turn = 2.75 - (2.75 - pi / 2) * smooth((f - 0.3) / 0.35)   -- ends up on its side
+      q.squash = 0.05 * envelope(f, 0.32, 0.36, 0.38, 0.5)
+      q.palm = out * smooth(f / 0.06)
+    end
+    local cool = envelope(t, 1.3, 1.6, 3.7, 4.1)
+    local word = talk * abs(sin(t * 9))
+    q.mouth_open, q.smile = 0.35 * word, 0.5 + 0.4 * cool
+    q.head_tilt, q.head_y = 0.06 * talk - 0.1 * cool, 2 * word - 2 * cool
+    q.face_x, q.face_y = 0.15 * talk - 0.85 * cool, -0.25 * cool   -- doesn't even look
+    q.eye_open, q.eye_happy, q.brow = 1 - 0.45 * cool, 0, 0.8 * cool
+    q.lean = -0.03 * envelope(t, 2.4, 2.8, 3.7, 4.1)
+  end},
+  {id = "bubble", name = "Bubble gum", price = 120, length = 4.6, check = {0.55, 0.3, 0.645, 0.75}, move = function(q, s, t, n)
+    -- Chews, blows a bubble in three breaths, and it pops all over its face
+    local POP = 2.85
+    local chew = envelope(t, 0, 0.1, 0.6, 0.75)
+    q.face_x, q.face_y, q.smile = 0, 0, 0.6
+    if t < POP then
+      local size = 0
+      for i = 0, 2 do size = size + smooth((t - 0.75 - i * 0.65) / 0.42) / 3 end
+      local puff = t > 0.75 and sin(clamp((t - 0.75) / 0.65 % 1 / 0.65, 0, 1) * pi) or 0
+      q.gum = size * (1 + sin(t * 15) * 0.025) + 0.12 * smooth((t - 2.5) / 0.35)
+      q.mouth_open = 0.16 * chew * abs(sin(t * 12)) + (size > 0 and 0.1 or 0)
+      q.squash, q.head_y = -0.04 * size + 0.03 * puff, -3 * size
+      q.eye_open, q.brow = 1 + 0.18 * size, 0.9 * size   -- look at the size of it
+      q.face_y, q.ear_perk = 0.25 * size, 0.7 * size
+      hands(q, {s.gift[1] * 0.8, s.gift[2], s.gift[3] * 0.8, s.gift[4]}, size)
+    else
+      local f = t - POP
+      q.gum_pop = clamp(f / 0.4, 0, 1)
+      q.gum_mess = f < 1.1 and 1 or 0
+      local shock, glad = 1 - smooth((f - 0.45) / 0.15), envelope(f, 0.95, 1.15, 1.55, 1.75)
+      local hop = clamp(f / 0.3, 0, 1)
+      q.y = -4 * hop * (1 - hop) * 10
+      q.puff, q.brow, q.ear_perk = shock, shock, shock - 0.2 * (1 - shock) + 0.6 * glad
+      q.eye_open, q.eye_happy = 1 + 0.25 * shock, glad
+      hands(q, s.up, 0.6 * shock)
+      local lick = envelope(f, 0.5, 0.6, 0.95, 1.1)
+      q.head_tilt, q.mouth_open = sin(f * 13) * 0.07 * lick, 0.25 * lick * abs(sin(f * 13))
+      q.smile, q.blush = 0.4 + 0.6 * glad, 0.35 + 0.3 * glad
+    end
   end},
 }
 local EMOTE = {}
@@ -906,11 +1170,10 @@ function M:update(dt, i)
     if self.hold then self.clip_t = min(self.clip_t, self.hold * CLIPS[self.clip]) end  -- testing: freeze partway
     local n = self.clip_t / CLIPS[self.clip]
     if n >= 1 then
-      if self.clip == "tumble" then self.pose.lean = self.pose.lean - 2 * pi end   -- all the way round is upright
       self.clip = nil
     elseif self.clip == "tumble" then   -- a track's polarity flipped: so does it, head over heels
-      local a, H = smooth((n - 0.1) / 0.72) * 2 * pi, 88   -- turning around its middle, H up
-      q.lean, q.x = a, -H * sin(a)
+      local a, H = smooth((n - 0.1) / 0.72) % 1 * 2 * pi, 88   -- turning around its middle, H up
+      q.over, q.x = a, -H * sin(a)
       q.y = -H * (1 - cos(a)) - 4 * n * (1 - n) * 34
       hands(q, self.spots.up)
       q.eye_open, q.eye_happy, q.mouth_open, q.ear_perk = 0, 0, 0.3, 1
@@ -1133,10 +1396,11 @@ function M:update(dt, i)
   -- Springs, in small fixed steps so a slow frame can't blow them up
   local steps = max(1, math.ceil(dt / 0.008))
   local h = dt / steps
+  local doing = EMOTE[self.clip] or {}
   for k, target in pairs(q) do
-    if DIRECT[k] or self.clip == "tumble" and (k == "lean" or k == "x") then self.pose[k] = target
+    if DIRECT[k] or (self.clip == "tumble" or doing.flips) and (k == "over" or k == "x") then self.pose[k] = target
     else
-      local s = (self.clip == "clap" or self.clip == "swipe" or self.playing_keys) and k:find("^hand") and CLAPPING or SPRING[k] or SPRING.default
+      local s = (self.clip == "clap" or self.clip == "swipe" or self.playing_keys or doing.quick) and k:find("^hand") and CLAPPING or SPRING[k] or SPRING.default
       local w, x, v = s[1], self.pose[k], self.vel[k]
       for _ = 1, steps do
         v = v + (w * w * (target - x) - 2 * s[2] * w * v) * h
@@ -1147,18 +1411,19 @@ function M:update(dt, i)
   end
   self.pose.eye_open = clamp(self.pose.eye_open, 0, 1.3)
   self.pose.eye_happy = clamp(self.pose.eye_happy, 0, 1)
-  for _, k in ipairs({"prop", "held", "glass", "flag1", "flag2", "flag3"}) do self.pose[k] = max(0, self.pose[k]) end
+  for _, k in ipairs({"prop", "held", "mic", "gum_mess", "glass", "flag1", "flag2", "flag3"}) do self.pose[k] = max(0, self.pose[k]) end
   self.pose.mouth_open = max(0, self.pose.mouth_open)
   return self.pose
 end
 
 -- Roughly how many units the edge of the buddy moves per unit of each pose value
 local REACH = {
-  lean = 170, head_tilt = 60, squash = 170, spin = 80, yaw = 60, breath = 1.2, face_x = 8, face_y = 6,
+  lean = 170, over = 170, head_tilt = 60, squash = 170, spin = 80, yaw = 60, breath = 1.2, face_x = 8, face_y = 6,
   eye_open = 10, eye_happy = 14, brow = 8, mouth_open = 20, smile = 5, blush = 6, tear = 4,
   ear_perk = 8, ear_l = 22, ear_r = 22, feet_drop = 40, feet_swing = 45, foot_l = 25, foot_r = 25, tail = 60, puff = 6,
   peer = 40, prop = 45, thumb = 20, palm = 25, cans = 45, focus = 10, doze = 25, held = 60, turn = 12, cap = 50, blanket = 70, ink = 30, level = 25, roll = 8,
   glass = 60, sand = 40, calm = 20, flip = 90, tip = 50, flag1 = 70, flag2 = 70, flag3 = 70, flag_up = 45, flag_grip = 20,
+  mic = 30, mic_turn = 25, mic_free = 20, gum = 45, gum_pop = 50, gum_mess = 20,
 }
 
 -- How far, in units, the buddy has visibly moved between two poses.

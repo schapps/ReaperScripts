@@ -105,7 +105,7 @@ return function(ctx, ImGui, theme, host)
       local b = Motion.new(Characters[char_id])
       b.next_blink, b.next_look, b.next_twitch = 1e9, 1e9, 1e9
       if emote then b.hold = hold; b:play(emote) end
-      for _ = 1, 48 do b:update(1 / 30, {holding = holding}) end
+      for _ = 1, math.max(48, emote and Motion.length(emote) * hold * 30 + 15 or 0) do b:update(1 / 30, {holding = holding}) end
       POSE[key] = b.pose
     end
     return POSE[key]
@@ -162,7 +162,8 @@ return function(ctx, ImGui, theme, host)
       local scale = min((h - 6) / (40 - char.top), w / 214)
       D.translate(x + w / 2, y + h - 12 * scale)
       D.scale(scale)
-      char.draw(D, palette(D, char, skin), still(id, item.kind == "emote" and item.id, (item.check or {0.6})[1]), true, function() end)
+      local pose, c = still(id, item.kind == "emote" and item.id, (item.check or {0.6})[1]), palette(D, char, skin)
+      char.draw(D, c, pose, true, function(spot) Accessories.draw(D, {}, spot, pose, char, c) end)   -- headphones, for DJ
     end
     spent = spent + reaper.time_precise() - began
   end

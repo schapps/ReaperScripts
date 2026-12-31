@@ -83,7 +83,7 @@ Without a price it has to be earned: add it to `MILESTONES` in `Lib/Progress.lua
 
 ## A new emote
 
-Add an entry to `EMOTES` in `Lib/Motion.lua`. `move(q, s, t, n)` sets pose numbers, with `s` as the character's hand spots. Move hands relative to those spots, never to fixed positions, so every body can do it. `check` lists the moments to put on the sheet.
+Add an entry to `EMOTES` in `Lib/Motion.lua`. `move(q, s, t, n)` sets pose numbers, with `s` as the character's hand spots. Move hands relative to those spots, never to fixed positions, so every body can do it. `check` lists the moments to put on the sheet. `quick = true` lets paws keep up with fast moves, and `flips = true` is for going head over heels with `over`. Things it holds or blows up go in `Lib/EmoteProps.lua`. See it on everyone with `EMOTE=<id> DevTools/ReaBuddy/sheet emote out.png`.
 
 ## A new prop for a tool
 

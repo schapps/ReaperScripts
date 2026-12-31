@@ -213,7 +213,7 @@ local function draw(D, species, c, p, with_shadow, attach)
 
   D.push()
   D.translate(p.x, p.y)
-  D.rotate(p.lean)
+  D.rotate(p.lean + p.over)
   D.scale((1 + p.squash * 0.5) * p.spin, 1 - p.squash)
 
   attach("back")

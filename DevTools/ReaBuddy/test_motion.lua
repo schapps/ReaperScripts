@@ -141,5 +141,21 @@ end
 m = Motion.new(Characters.bear); m:play("five"); run(m, 0.15, {}); is("smack", m.pose.palm > 0.5 and m.pose.eye_happy > 0.5, true)
 run(m, 3, {}); is("over with", m.clip == nil and m.pose.palm < 0.05, true)
 
+-- Every emote ends, and leaves nothing behind, even when something else cuts it short
+for _, e in ipairs(Motion.EMOTES) do
+  for _, cut in ipairs({false, 0.35, 0.5, 0.7}) do
+    local b = Motion.new(Characters.bear)
+    b.next_yawn = 1e9
+    b:play(e.id)
+    if cut then run(b, e.length * cut, {}); b:play("nod") end
+    run(b, (cut and 0 or e.length) + 3, {})
+    local p, name = b.pose, e.id .. (cut and " cut at " .. cut or "")
+    is(name .. " is over", b.clip, nil)
+    local left = 0
+    for _, k in ipairs({"over", "x", "y", "mic", "mic_free", "gum", "gum_pop", "gum_mess", "palm", "cans", "jets"}) do left = math.max(left, math.abs(p[k])) end
+    is(name .. " leaves nothing", left < 0.05, true)
+  end
+end
+
 print(("%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0)

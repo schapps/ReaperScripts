@@ -86,7 +86,7 @@ local POSES = {
   {"Box", secs = 2, i = {activity = "box"}}, {"Painting", secs = 4.4, i = {activity = "paint"}}, {"Snipping", secs = 2.2, i = {activity = "split"}},
 }
 for _, e in ipairs(Motion.EMOTES or {}) do
-  for _, h in ipairs(e.check or {0.3, 0.6}) do POSES[#POSES + 1] = {e.name .. (" %d%%"):format(h * 100), clip = e.id, hold = h} end
+  for _, h in ipairs(e.check or {0.3, 0.6}) do POSES[#POSES + 1] = {e.name .. (" %.0f%%"):format(h * 100), clip = e.id, hold = h} end
 end
 
 local problems = {}
@@ -385,12 +385,12 @@ if id == "five" then   -- everyone, asking for a high five and getting it. The r
   for _, p in ipairs(problems) do print("  ! " .. p) end
   return
 end
-if id == "emote" then   -- everyone doing one emote, at its check moments: EMOTE=<id>
-  local want = assert(os.getenv("EMOTE"), "set EMOTE=<id>")
+if id == "emote" then   -- everyone doing one emote, at its check moments: EMOTE=<id>, or several with commas. CHARS=<ids> for some
+  local want, only = "," .. assert(os.getenv("EMOTE"), "set EMOTE=<id>") .. ",", os.getenv("CHARS")
   for _, cid in ipairs(Characters.order) do
-    if not cid:match("^poly_") then
+    if not only or ("," .. only .. ","):find("," .. cid .. ",", 1, true) then
       char = Characters[cid]
-      for _, p in ipairs(POSES) do if p.clip == want then put(p[1] == POSES[#POSES][1] and "" or p[1], (draw(p, char.skins[1])), 0.6) end end
+      for _, p in ipairs(POSES) do if p.clip and want:find("," .. p.clip .. ",", 1, true) then put(p[1], (draw(p, char.skins[1])), 0.6) end end
     end
   end
   local f = assert(io.open(out_path, "w")); f:write(table.concat(html)); f:close()
